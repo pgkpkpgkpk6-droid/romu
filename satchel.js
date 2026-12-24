@@ -126,6 +126,7 @@ function paintBag(cv,card,q,lying){
   const s=new Path2D();s.moveTo(hx,hy);if(lying){s.bezierCurveTo(hx-4,hy-20,hx+16,hy-26,hx+8,-6);const s2=new Path2D();s2.moveTo(hx,hy);s2.bezierCurveTo(hx+5,hy-18,hx-14,hy-30,hx-3,-6);for(const z of [s2])cord(z)}else{s.bezierCurveTo(hx-6,hy-16,hx+12,y-10,hx+2,y-26)}cord(s);function cord(z){g.lineWidth=4.600;g.strokeStyle=INK;g.stroke(z);g.lineWidth=2.400;g.strokeStyle='#e9d3a2';g.stroke(z);g.save();g.setLineDash([2,3]);g.lineWidth=2.400;g.strokeStyle='#b08a52';g.stroke(z);g.restore()}
   if(!lying)H.dot(hx+2,y-26,4.2)}
 }
+window.realmStuff={twill:TWILL.toDataURL(),hide:HIDE.toDataURL()} // cloth and leather, for the other windows
 window.makeBag=api=>{const bag=make(api),win=document.getElementById('bagWin'),card=win.querySelector('.bagCard'),stage=win.querySelector('.stage'),parts={kinds:win.querySelector('.kinds'),cells:win.querySelector('.cells'),tell:win.querySelector('.tell')}
  document.head.append(Object.assign(document.createElement('style'),{id:'satchel',textContent:style()}))
  document.body.append(Object.assign(document.createElement('i'),{className:'fine satWarm',ariaHidden:'true'}));document.querySelector('.satWarm').style.background=keep.map((u,i)=>`var(--s${i})`).join(',')

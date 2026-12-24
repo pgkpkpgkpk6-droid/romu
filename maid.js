@@ -16,19 +16,24 @@ const lit={value:new V(-.5,.7,.5)},tA={value:new V(1,1,1)},tB={value:new V(1,1,1
  sh.fragmentShader='varying vec3 vN;uniform vec3 lit,tA,tB;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','{vec3 q=normalize(vN);float d=dot(q,lit);diffuseColor.rgb*=mix(vec3(.80,.79,.92)*tA,vec3(1.02,1.01,1.)*tB,smoothstep(-.30,.45,d+q.y*.12));}\n#include <alphatest_fragment>')}
 if(light)lit.value.copy(light).normalize()
 const mat=src=>{const m=new T.MeshBasicMaterial({map:pic(src),skinning:true,side:T.DoubleSide});m.onBeforeCompile=shade;return m}
-const [skin,face]=custom?custom.materials:[mat(data.skin),mat(data.face)],lid={value:0}
+const [skin,face]=custom?custom.materials:[mat(data.skin),mat(data.face)],lid={value:0},jaw={value:0},lips={value:new T.Vector2(1,0)} // lips: how wide, how glad
 const own0=custom?face.onBeforeCompile:shade
 // Blinking: a painted eyelid slides over the eyes of the picture
-face.onBeforeCompile=sh=>{own0(sh);sh.uniforms.lid=lid
+face.onBeforeCompile=sh=>{own0(sh);sh.uniforms.lid=lid;sh.uniforms.jaw=jaw;sh.uniforms.lips=lips
  sh.vertexShader='varying vec3 rest;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n rest=position;')
- sh.fragmentShader='varying vec3 rest;uniform float lid;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ sh.fragmentShader='varying vec3 rest;uniform float lid,jaw;uniform vec2 lips;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  { vec2 e=vec2((abs(rest.x)-EYEX)/EYEW,rest.y);float arc=1.-e.x*e.x;
    float hi=EYEY+EYEH*(.30+.80*arc),lo=EYEY-EYEH*(.55+.45*arc),line=mix(hi+.004,lo+EYEH*.35,lid);
    float inside=step(abs(e.x),1.06)*step(rest.y,hi+.008)*step(lo-.003,rest.y)*step(.02,lid);
    vec3 skinTone=mix(vec3(.985,.885,.855),vec3(.975,.80,.79),smoothstep(.2,1.,e.x*sign(1.))*0.35);
    if(inside>.5&&rest.y>line)diffuseColor.rgb=skinTone;
    float lash=smoothstep(.0042,.0022,abs(rest.y-line))*step(abs(e.x),1.10)*step(.02,lid);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.09,.10),lash); }`.replace(/EYEX/g,'.0470').replace(/EYEW/g,'.0300').replace(/EYEY/g,'.6880').replace(/EYEH/g,'.0230'))}
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.09,.10),lash); }
+ // her mouth when she speaks: the painted line gives way to an open one, drawn in place
+ if(jaw>.02||lips.y>.02){float k=max(smoothstep(.02,.10,jaw),smoothstep(.02,.4,lips.y)),x=(rest.x-.0013),q=abs(x)/.0240,y=rest.y;vec3 bare=vec3(1.,.885,.855);diffuseColor.rgb=mix(diffuseColor.rgb,bare,k*smoothstep(1.,.86,q)*smoothstep(.0066,.0044,abs(y-.6300)));
+   float w=.0125*lips.x,m=x/w,top=.6320-.0012*(1.-m*m)+.0022*lips.y*m*m,arc=sqrt(max(0.,1.-m*m)),bot=top-(.0175*jaw+.0006)*pow(arc,.85),fw=.00055;
+   float in_=smoothstep(1.02,.96,abs(m))*smoothstep(top+fw,top-fw,y)*smoothstep(bot-fw,bot+fw,y);vec3 deep=mix(vec3(.56,.17,.21),vec3(.93,.52,.51),smoothstep(.0,.0030,(bot+.0052*jaw+.0010)-y));diffuseColor.rgb=mix(diffuseColor.rgb,deep,in_*step(.05,jaw));
+   float line_=smoothstep(1.06,.98,abs(m))*max(smoothstep(.00085,.00035,abs(y-top)),step(.05,jaw)*.75*smoothstep(.00075,.00030,abs(y-bot)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.20,.20),line_*k);}`.replace(/EYEX/g,'.0470').replace(/EYEW/g,'.0300').replace(/EYEY/g,'.6880').replace(/EYEH/g,'.0230'))}
 if(wrap)for(const [m,key] of [[skin,'maid-body'],[face,'maid-face']]){const own=m.onBeforeCompile;wrap(m);const more=m.onBeforeCompile;m.onBeforeCompile=sh=>{own(sh);more(sh)};m.customProgramCacheKey=()=>key}
 /* ---- bones: every bone rests without rotation, so a bone's world turn is also the turn of the flesh around it ---- */
 const at=data.joints.map(j=>new V(...j)),B={},bones=data.names.map((k,i)=>{const b=new T.Bone(),p=data.par[i];b.name=k;b.position.copy(at[i]);if(p>=0)b.position.sub(at[p]);b.i=i;b.up_=p;b.w=new Q();b.p=new V();b.off=b.position.clone();B[k]=b;return b})
@@ -60,9 +65,11 @@ const v=(x,y,z)=>new V(x,y,z)
 const REST=[[v(.098,.150,.262),v(.75,-.45,-.45),v(-.86,-.50,.02),v(-.10,.10,-1)],[v(.092,.166,.240),v(.75,-.45,-.45),v(-.86,-.50,.02),v(-.10,.10,-1)]]
 const WAI=[v(.020,.425,.262),v(.80,-.62,-.05),v(-.045,.985,.10),v(-1,-.05,.0)],LIFT=v(.13,.29,.315)
 const tmp=[v(),v(),v(),v()]
-let clock=0,blinkAt=1.6,blink=0,act=-1,look=0,lookX=0,lookY=0,sway=0,swayV=0,lastBow=0,smile=0
+let clock=0,blinkAt=1.6,blink=0,act=-1,look=0,lookX=0,lookY=0,sway=0,swayV=0,lastBow=0,smile=0,saying=0,shut=0,beat=0,wide_=1,word='',nod=0
 const GREET=3.5
 const api={turn:(...a)=>turn(...a),place,B,arm,sides:SIDES,q:(x,y,z)=>new Q().setFromEuler(new T.Euler(x,y,z))}
+const VOWEL={};for(const [t,v] of [['าะัำไใa',1],['แเิีึืei',.5],['โอุูวou',.62]])for(const c of t)VOWEL[c]=v
+let glad=0
 function pose(dt){
  if(custom){custom.poser(dt,api,clock);flush();return}
  const b=sin(clock*1.75),slow=sin(clock*.62)
@@ -74,7 +81,7 @@ function pose(dt){
  B.root.w.identity();B.root.p.copy(B.root.off)
  turn(B.hips,bow*.05,0,slow*.012);B.hips.p.x+=hx;B.hips.p.z-=bow*.022
  turn(B.spine,.012*b+bow*.15,lookX*.10,-slow*.010);turn(B.chest,-.016*b+bow*.17,lookX*.12,-slow*.010)
- turn(B.neck,bow*.10+lookY*.3,lookX*.28,slow*.012);turn(B.head,bow*.15+lookY*.5+.02*sin(clock*.9),lookX*.42,slow*.030+(up-bow)*.035)
+ turn(B.neck,bow*.10+lookY*.3,lookX*.28,slow*.012);turn(B.head,bow*.15+lookY*.5+.02*sin(clock*.9)+nod,lookX*.42,slow*.030+(up-bow)*.035)
  // hair hangs from the head but keeps to the back
  for(const [k,s,f] of [['L',1,1],['C',0,1],['R',-1,1]]){const h1=B['hair'+k+'1'],h2=B['hair'+k+'2'],ph=clock*1.25+s*.9
   place(h1);h1.w.copy(B.chest.w).slerp(B.head.w,.06).multiply(qa.setFromEuler(new T.Euler(sway*.16+.010*sin(ph),0,s*.012*sin(ph*.8)+lookX*.03)))
@@ -91,10 +98,13 @@ function pose(dt){
  blinkAt-=dt;if(blinkAt<0){blink=.001;blinkAt=2.2+3.2*Math.random();if(Math.random()<.18)blinkAt=.32}
  if(blink>0){blink+=dt/.17;if(blink>=1)blink=0}
  lid.value=max(blink>0?1-abs(blink*2-1):0,ease((bow-.12)/.5))
+ // lips follow the words; between them a small smile
+ {let to=0,w=1;if(saying>0){saying-=dt;beat-=dt;if(beat<=0){const v=VOWEL[word];beat=(v?.085:.055)+.03*Math.random();shut=v||(Math.random()<.6?0:.45);wide_=v===.62?.66:v===.5?1.12:1;word=''}to=shut;w=wide_}nod+=((saying>0?.022*sin(clock*5.3)+.014*sin(clock*3.1):0)-nod)*(1-exp(-9*dt));const k=1-exp(-26*dt);jaw.value+=(to-jaw.value)*k;lips.value.x+=(w-lips.value.x)*k;lips.value.y+=((glad>0?1:0)-lips.value.y)*(1-exp(-7*dt))}
 }
 return {root,body,bones:B,lid,pics:[skin.map,face.map],
  // the light where she stands
  tone(a,b,d){tA.value.copy(a);tB.value.copy(b);lit.value.copy(d)},
+ speak(c){if(/[\s.,!?…]/.test(c)){saying=max(saying,.05);return}if(VOWEL[c])word=c;saying=.17},hush(){saying=0;word=''},mood(k){glad=k==='joy'||k==='smile'?1:0},
  greet(){if(act<0)act=0},get greeting(){return act>=0},get time(){return act},set time(t){act=t},
  // eye = where she looks (world); null = straight ahead
  frame(dt,eye){clock+=dt;let x=0,y=0;if(eye){va.copy(eye).sub(root.position);const a=atan2(va.x,va.z)-root.rotation.y;x=clamp(atan2(sin(a),cos(a)),-1,1);y=clamp((height*.86-va.y)*.18,-.12,.12)}
