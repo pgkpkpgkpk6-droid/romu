@@ -1,0 +1,23 @@
+body.vista #talk,body.vista #speech,#talk [hidden],#speech[hidden]{display:none}
+#talk{position:fixed;left:max(4vw,env(safe-area-inset-left));top:calc(5vh + clamp(42px,6vmin,60px));z-index:12;font:15px/1.5 system-ui;color:#f4fcff}
+#talk button{position:static;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;height:auto;aspect-ratio:auto;background:#0c2541df;border:1px solid #abedff;border-radius:20px;font:600 15px system-ui;color:white;padding:7px 13px;box-shadow:0 2px 9px #06142970;touch-action:manipulation}
+#talk button:active{filter:brightness(1.4)}
+#talk #unread{background:#dc3948;border:1px solid white;border-radius:16px;padding:0 6px;font-size:13px}
+#talkPanel{width:min(355px,92vw);background:linear-gradient(145deg,#143757f5,#061729ee);border:1px solid #96dcff;border-radius:15px;padding:0 12px 12px;box-shadow:0 5px 22px #00132977,inset 0 0 15px #3789de30;display:flex;flex-direction:column;max-height:var(--room,70dvh)}
+#talk header{display:flex;align-items:center;justify-content:space-between;color:#ffe4ad;font-weight:700;border-bottom:1px solid #a2dcff44}
+#talk #talkClose{background:none;border:none;box-shadow:none;font-size:24px;width:40px;height:40px}
+#messages{height:clamp(100px,26vh,230px);overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:7px 0;overflow-wrap:anywhere}
+#messages *{touch-action:pan-y;user-select:text;-webkit-user-select:text}
+#messages:empty:before{content:"ยังไม่มีข้อความ ทักเพื่อนในเกมได้เลย";font-size:14px;color:#b8cee2}
+#messages div{padding:4px 0;font-weight:400}
+#messages b{color:#8edfff;font-size:14px;margin-right:7px}
+#messages .mine{color:#ffda8f}
+#messages time{color:#a6c1d8;font-size:12px;margin-right:6px}
+#talkStatus{color:#c0d8ea;font-size:12px;padding:4px 0 7px}
+#chatForm{display:flex;gap:8px}
+#talk #say{user-select:text;-webkit-user-select:text;touch-action:auto;min-width:0;flex:1;font:16px system-ui;border:1px solid #80c6e68f;border-radius:10px;padding:7px 10px;background:#071524;color:white}
+#say::placeholder{color:#acc4d5}
+#talk #sendChat{border-radius:10px;background:linear-gradient(#167dba,#12568f);min-width:56px}
+#speech{position:fixed;pointer-events:none;transform:translate(-50%,-100%);max-width:min(65vw,310px);width:max-content;color:#102741;background:#fffffff5;border-radius:14px;padding:7px 13px;box-shadow:0 2px 7px #07192d5e;font:600 15px/1.45 system-ui;overflow-wrap:anywhere;z-index:3}
+#speech:after{content:"";position:absolute;top:100%;left:50%;border:7px solid transparent;border-top-color:white;margin-left:-7px}
+@media(max-height:500px){#talk{top:calc(5vh + 34px)}#talkPanel{width:min(330px,92vw)}}

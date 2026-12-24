@@ -1,0 +1,17 @@
+/* Keeps one whole copy of the game on the device, so it opens fast and without a signal. VERSION is made from the files
+   themselves: a new build brings a new copy and the old one is thrown away. Files keep their name as long as their content
+   is the same, so only what changed is fetched. Saves are not here: they live in localStorage. */
+const VERSION='nine-realm-c584d1c1d0d1',FILES=["./", "manifest.webmanifest", "icon-180.png", "icon-192.png", "turn.js?v=791f5ca2", "boot.data.js?v=6ae6846f", "boot.tall.js?v=87dc3da3", "boot.wide.js?v=363fdf2b", "door.js?v=631b1bac", "thrift.js?v=b67784e8", "update.js?v=7306d91d", "title.data.js?v=1a6164a9", "living.js?v=1bfff041", "road.tall.js?v=59a18b8d", "road.wide.js?v=70863429", "app.js?v=5b2dc655", "chat.js?v=fbf12389", "three.min.js?v=9274bbce", "swordfx.js?v=5d4b252e", "santa.js?v=f9b87230", "meadow.js?v=7f4f2497", "slashfx.js?v=c5b10c34", "attacks.js?v=2fabbed6", "maid.js?v=9d699d5a", "maid.data.js?v=431b54de", "nrvfx.pack.js?v=1794c206", "nrvfx.js?v=1e152d34", "power.js?v=1e1c56af", "edge.js?v=12d2056c", "combo.js?v=e62e45f6", "steps.js?v=464fa77f", "gate.data.js?v=105f4ea8", "cloud.js?v=33c57b30", "gate.js?v=073234ce", "angel.data.js?v=8d6e8227", "angel.js?v=3553ee57", "vanguard.js?v=8eca4c95", "vanguard.data.js?v=2af8df87", "alive.data.js?v=710c15d5", "alive.js?v=a68c44e8", "settings.js?v=613f485f", "show.js?v=cad1c446", "bag.js?v=5f11fac6", "satchel.js?v=acfe1f9a", "hud.js?v=016ddd8d", "orbs.js?v=532d721d", "blade.js?v=bed08742", "hours.js?v=e5bc6bf9", "village.data.js?v=eec05ac9", "village.js?v=a1e261fa", "warp.js?v=d26dca82", "world.js?v=4a5eb072", "game.js?v=3d3b4905", "chat.css?v=fdddaa9e", "vfx/Aura.png", "vfx/Line2.png", "vfx/Line4.png", "vfx/Line6.png", "vfx/Particle02.png", "vfx/ShockWave7.png", "vfx/impact2.png", "vfx/star.png"]
+const HOME=new URL('./',location.href),changing=u=>!/\?v=/.test(u)
+self.addEventListener('install',e=>{e.waitUntil((async()=>{
+ const c=await caches.open(VERSION),todo=[];for(const u of FILES)if(changing(u)||!await c.match(u))todo.push(u)
+ const one=async()=>{while(todo.length){const u=todo.shift();let r=changing(u)?null:await caches.match(u);if(!r){r=await fetch(u,{cache:changing(u)?'no-cache':'default'});if(!r.ok)throw Error(u+' '+r.status)}await c.put(u,r)}}
+ await Promise.all([one(),one(),one()]);await self.skipWaiting()})())})
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('nine-realm-')&&n!==VERSION).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))})
+self.addEventListener('fetch',e=>{
+ const u=new URL(e.request.url)
+ if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/')||u.pathname.endsWith('/version.json'))return
+ // the page itself: the newest one if there is a signal, or else the copy
+ if(e.request.mode==='navigate'){if(u.pathname===HOME.pathname||u.pathname===HOME.pathname+'index.html')e.respondWith((async()=>{const old=()=>caches.match(HOME.href,{cacheName:VERSION});let late;const slow=new Promise(ok=>late=setTimeout(async()=>{const o=await old();if(o)ok(o)},6000));try{return await Promise.race([fetch(e.request.url,{cache:'no-cache',credentials:'include',redirect:'manual'}),slow])}catch{return await old()||Response.error()}finally{clearTimeout(late)}})());return}
+ e.respondWith(caches.match(e.request,{cacheName:VERSION}).then(r=>r||fetch(e.request)))
+})
