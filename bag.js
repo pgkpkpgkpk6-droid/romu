@@ -148,4 +148,5 @@ function got(k,n,note){const t=ITEM[k],hue=t?RANK[t.rank][1]:LOOK[k][1],name=t?t
  clearTimeout(c.end);c.end=setTimeout(()=>{c.box.classList.add('bye');setTimeout(()=>c.box.remove(),380)},t?3000:2100)}
 function add(k,n=1){if(!ITEM[k])return;have[k]=Math.min(999,(have[k]||0)+n);fresh.add(k);save();badge();got(k,n,'เข้ากระเป๋าแล้ว');button.classList.remove('hop');void button.offsetWidth;button.classList.add('hop')}
 read()
-return {get isOpen(){return open},open:show,close:hide,frame,add,got,read,get have(){return {...have}},get weapon(){return weapon},paint}}
+const take=(k,n=1)=>{if((have[k]||0)<n)return false;have[k]-=n;if(!have[k]){delete have[k];fresh.delete(k)}save();badge();return true}
+return {get isOpen(){return open},open:show,close:hide,frame,add,take,got,read,get have(){return {...have}},get weapon(){return weapon},paint}}

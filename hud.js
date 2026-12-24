@@ -54,8 +54,8 @@ body.hud{--sl:max(12px,env(safe-area-inset-left));--sr:max(12px,env(safe-area-in
 .hud #toast{font-family:NineUI,system-ui,sans-serif}.hud #bossBar{font-family:NineUI,system-ui,sans-serif}
 /* upright phone */
 .tall{--map:0px;--stick:92px;--stickUp:calc(var(--sb) + 98px)}.tall #mini,.tall #menuBar .shutDoor{display:none}.tall #menuBar{right:var(--sr);flex-direction:column;gap:9px;padding:0}.hud.tall #menuBar button{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 18%,#2d5f9ce6,#0b2145eb 70%);box-shadow:inset 0 0 0 1px #9fdcff,0 2px 9px #06142970,0 0 8px #2f9bff4d}.hud.tall #menuBar button svg{width:25px;height:25px}.tall #menuBar{filter:none}.tall #menuBar:before,.tall #menuBar:after{display:none}.tall #menuBar button span{display:none}.tall #menuBar #setButton{order:-1}.hud.tall #menuBar #bagButton b{right:-4px;top:-4px}
-.tall #chatPill{bottom:calc(var(--sb) + 40px)}.tall #gotList{top:calc(var(--st) + 206px);width:156px}.hud.tall .gotCard,.hud.tall .gotCard.big{width:156px;font-size:13px}.tall.fight #quest{display:none}.tall #skillArc{bottom:calc(var(--sb) + 36px)}
-.hud.tall #bossBar{top:calc(var(--st) + 86px);width:58vw;left:calc(50% - 14px)}.hud.tall #toast{top:calc(var(--st) + 160px)!important}.hud.tall.fight #toast{top:calc(var(--st) + 134px)!important}.hud.tall #levelBurst{top:calc(var(--st) + 86px)}.tall.blessed #quest{opacity:0;pointer-events:none}
+.tall #chatPill{bottom:calc(var(--sb) + 40px)}.tall #gotList{top:calc(var(--st) + 220px);width:156px}.hud.tall .gotCard,.hud.tall .gotCard.big{width:156px;font-size:13px}.tall.fight #quest{display:none}.tall #skillArc{bottom:calc(var(--sb) + 36px)}
+.hud.tall #bossBar{top:calc(var(--st) + 86px);width:58vw;left:calc(50% - 14px)}.hud.tall #toast{top:calc(var(--st) + 160px)!important;left:calc(50% - 27px);max-width:calc(100vw - var(--sl) - var(--sr) - 58px);padding:7px 13px;font-size:14px;text-wrap:balance}.hud.tall.fight #toast{top:calc(var(--st) + 134px)!important}.hud.tall #levelBurst{top:calc(var(--st) + 86px)}.tall.blessed #quest{opacity:0;pointer-events:none}
 /* phone lying down */
 .wide{--map:clamp(70px,23vh,92px);--stick:clamp(76px,25vh,104px);--stickUp:calc(var(--sb) + 48px)}.wide #quest{width:216px;top:calc(var(--st) + 80px)}.wide #chatPill{bottom:var(--sb);height:36px}.hud.wide #chatPill button{height:36px}.wide #skillArc{bottom:calc(var(--sb) + 2px + .265em)}
 .hud.wide #trainHud,.hud.pc #trainHud{left:50%;right:auto;transform:translateX(-50%);width:min(37vw,520px)}
@@ -215,7 +215,7 @@ function tick(dt){
  const on=String(api.auto());if(auto.getAttribute('aria-pressed')!==on)auto.setAttribute('aria-pressed',on)
  // what has happened since the last glance
  const c=api.coins();if(was.coins!==null&&c>was.coins)did('coin',c-was.coins);was.coins=c
- for(const t of api.all()){const d=t.respawn>0,b=was.dead.get(t);if(d&&b===false&&!t.mini)did(t.boss?'boss':'kill');was.dead.set(t,d)}
+ for(const t of api.all()){const d=t.respawn>0,b=was.dead.get(t);if(d&&b===false&&!t.mini){did(t.boss?'boss':'kill');api.fell&&api.fell(t)}was.dead.set(t,d)}
  const e=api.emote();if(e&&e!==was.emote&&(e==='greet'||e==='wave')&&api.gap(api.maid)<7&&api.asked())did('greet');was.emote=e
  if(rest>0&&(rest-=step_)<=0){rest=0;if(!QUEST[step].again)step++;got=0;save();draw();if(open)paintBook()}
  if(mode!=='tall'&&!ready)ready=survey();if(mode!=='tall'&&(mapDue-=step_)<=0){mapDue=.09;drawMap()}}
