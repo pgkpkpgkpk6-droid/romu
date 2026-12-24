@@ -17,6 +17,7 @@ document.head.append($('style',{textContent:`
 #setWin .setVer{grid-column:1/-1}#setWin .setVer .setGo{position:static;width:100%}#setWin .setVer .setNote:empty{display:none}`}))
 /* ---- asking the site ---- */
 let next=null,asked=0,busy=false,size=0,round=0
+const kept=()=>!!(window.caches&&navigator.serviceWorker&&navigator.serviceWorker.controller) // a copy of the game lives on this phone (Chrome on an iPhone may keep none)
 const url=u=>new URL(u,location.href).href,changing=u=>!/\?v=/.test(u)
 async function look(){
  if(!navigator.onLine)return 'off';asked=Date.now()
@@ -25,7 +26,7 @@ async function look(){
  if(v.id===ME.id){next=null;show();return 'same'}
  if(!next||next.id!==v.id){next=v;size=await missing(v)}show();return 'new'}
 // what is not on the phone yet
-async function missing(v){let kb=0;for(const [u,k] of v.files)if(changing(u)||!(window.caches&&await caches.match(url(u))))kb+=changing(u)&&k<400?0:k;return kb}
+async function missing(v){if(!kept())return 0;let kb=0;for(const [u,k] of v.files)if(changing(u)||!await caches.match(url(u)))kb+=changing(u)&&k<400?0:k;return kb}
 const mb=()=>size<100?'':'โหลดเพิ่ม '+(size/1024).toFixed(size<10240?1:0)+' MB'
 /* ---- telling the player ---- */
 const list=$('ul'),what=$('p'),go=$('button',{type:'button',className:'go',textContent:'อัปเดตเลย'}),no=$('button',{type:'button',className:'no',textContent:'ไว้ก่อน'}),title=$('h2',{id:'renewT',textContent:'มีเกมรุ่นใหม่'})
@@ -51,10 +52,11 @@ const find=setInterval(()=>{const b=document.querySelector('#setWin .setBody');i
 async function renew(){
  if(busy||!next)return;busy=true;const mine=++round;card.hidden=pill.hidden=true;const v=next,shut=document.querySelector('#setWin:not([hidden]) .setShut');shut&&shut.click()
  try{
-  const say='กำลังอัปเดตเป็นรุ่น '+(v.name||'ใหม่')+'…';await D.boot(.02,say);const C=window.caches?await caches.open(v.id):null,files=v.files.filter(q=>!changing(q[0])),all=files.length||1,todo=[];let sum=1,got=0,seen=0 // the page itself and the small pictures come with the new keeper (sw.js)
-  const carry=async()=>{while(files.length&&mine===round){const [u,kb]=files.shift(),k=url(u);let have=false;if(C){have=!!await C.match(k);if(!have){const o=await caches.match(k);if(o){await C.put(k,o);have=true}}}if(!have){todo.push([k,kb]);sum+=kb}D.boot(.02+.1*++seen/all,say)}} // what is here already moves over, six at a time
+  const say='กำลังอัปเดตเป็นรุ่น '+(v.name||'ใหม่')+'…';await D.boot(.02,say);if(!kept()){put('romu.tried',v.id+'|'+Date.now());D.boot(1,'เริ่มเกมใหม่…');await wait(350);location.reload();return} // nothing to renew in place: the page fetches what changed by itself
+  const C=await caches.open(v.id),files=v.files.filter(q=>!changing(q[0])),all=files.length||1,todo=[];let sum=1,got=0,seen=0 // the page itself and the small pictures come with the new keeper (sw.js)
+  const carry=async()=>{while(files.length&&mine===round){const [u,kb]=files.shift(),k=url(u);let have=!!await C.match(k);if(!have){const o=await caches.match(k);if(o){await C.put(k,o);have=true}}if(!have){todo.push([k,kb]);sum+=kb}D.boot(.02+.1*++seen/all,say)}} // what is here already moves over, six at a time
   await Promise.all([carry(),carry(),carry(),carry(),carry(),carry()])
-  const one=async()=>{while(todo.length&&mine===round){const [k,kb]=todo.shift();let r=null;for(let i=0;i<3&&!r&&mine===round;i++){try{r=await fetch(k);if(!r.ok)r=null}catch{}if(!r)await wait(700*(i+1))}if(mine!==round)return;if(!r)throw Error(k);if(C)await C.put(k,r);else await r.blob();got+=kb;D.boot(.12+.84*got/sum,say)}}
+  const one=async()=>{while(todo.length&&mine===round){const [k,kb]=todo.shift();let r=null;for(let i=0;i<3&&!r&&mine===round;i++){try{r=await fetch(k);if(!r.ok)r=null}catch{}if(!r)await wait(700*(i+1))}if(mine!==round)return;if(!r)throw Error(k);await C.put(k,r);got+=kb;D.boot(.12+.84*got/sum,say)}}
   await Promise.all([one(),one(),one(),one()])
   put('romu.tried',v.id+'|'+Date.now());D.boot(.98,'เริ่มเกมใหม่…');const g=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration().catch(()=>null)
   if(g){const over=new Promise(ok=>navigator.serviceWorker.addEventListener('controllerchange',ok,{once:true}));await g.update().catch(()=>{});await Promise.race([over,wait(9000)])}
@@ -62,6 +64,7 @@ async function renew(){
  }catch(e){round++;busy=false;D.calm&&D.calm();title.textContent='โหลดไม่ครบ';what.textContent='เน็ตหลุดกลางทาง เกมรุ่นเดิมยังเล่นได้ตามปกติ';list.hidden=true;go.textContent='ลองอีกครั้ง';card.hidden=false}}
 /* ---- when ---- */
 if(get('romu.build')&&get('romu.build')!==ME.id){const t=$('button',{type:'button',id:'renewPill',className:'done',textContent:'อัปเดตเป็นรุ่น '+ME.name+' แล้ว'});t.onclick=e=>{e.stopPropagation();t.remove()};const due=setInterval(()=>{if(D.state!=='title'||!document.getElementById('road').hidden)return;clearInterval(due);document.body.append(t);setTimeout(()=>t.remove(),4500)},300)}put('romu.build',ME.id)
+if(!navigator.serviceWorker&&window.caches)caches.keys().then(k=>k.forEach(n=>n.startsWith('nine-realm-')&&caches.delete(n))).catch(()=>{}) // copies nobody reads
 show();setTimeout(look,1500);setInterval(()=>{if(next&&!busy&&told!==next.id&&!document.hidden)show()},2500);setInterval(()=>{if(!document.hidden)look()},6e5);addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-asked>12000)look()});addEventListener('online',()=>{if(Date.now()-asked>45000)look()})
 window.realmRenew={look,open,get next(){return next},get busy(){return busy}}
 })()
