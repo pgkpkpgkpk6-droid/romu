@@ -141,7 +141,7 @@ function fit(){const m=matchMedia('(hover:hover) and (pointer:fine)').matches&&i
 addEventListener('resize',fit);fit()
 /* ---- quests: small steps that count what really happens ---- */
 const QUEST=[
- {t:'เริ่มต้นการผจญภัย',d:'ทักทายเมดด้วยปุ่มท่าทาง',w:'เมดยืนต้อนรับอยู่หน้าจุดเกิด เดินเข้าไปใกล้ๆ แล้วกดปุ่มท่าทาง เลือกโบกมือหรือคำนับ',n:1,k:'greet',xp:30,at:()=>api.maid,go:'เมดต้อนรับ'},
+ {t:'เริ่มต้นการผจญภัย',d:'ทักทายเมดด้วยปุ่มท่าทาง',w:'เมดยืนอยู่ข้างกระดานข่าวหน้าน้ำพุ กดปุ่มท่าทาง แล้วเลือกโบกมือหรือคำนับ',n:1,k:'greet',xp:30,at:()=>api.maid,go:'เมดต้อนรับ'},
  {t:'นักล่าสไลม์',d:'ปราบสไลม์ในทุ่ง',w:'สไลม์ป่าเดินอยู่ทั่วทุ่ง ฟันด้วยปุ่มดาบ หรือใช้สกิลให้รอยฟันค้างกลางอากาศ แล้วกดสะบัดคมให้ระเบิดพร้อมกัน',n:5,k:'kill',xp:60,at:()=>api.near(false),go:'สไลม์ที่ใกล้ที่สุด'},
  {t:'ถุงเงินใบแรก',d:'เก็บเหรียญทอง',w:'สไลม์ที่ล้มจะทิ้งเหรียญไว้บนพื้น เดินชนเพื่อเก็บ เหรียญเข้ากระเป๋าทันที',n:100,k:'coin',xp:80,at:()=>api.near(false),go:'สไลม์ที่ใกล้ที่สุด'},
  {t:'ราชาแห่งทุ่งกังหัน',d:'ปราบราชาสไลม์',w:'ราชาสไลม์อยู่ในลานหินทางทิศตะวันออก ระวังวงแดงบนพื้นกับตอนมันโมโห',n:1,k:'boss',xp:200,at:()=>api.near(true),go:'ลานราชาสไลม์'},
@@ -216,7 +216,7 @@ function tick(dt){
  // what has happened since the last glance
  const c=api.coins();if(was.coins!==null&&c>was.coins)did('coin',c-was.coins);was.coins=c
  for(const t of api.all()){const d=t.respawn>0,b=was.dead.get(t);if(d&&b===false&&!t.mini){did(t.boss?'boss':'kill');api.fell&&api.fell(t)}was.dead.set(t,d)}
- const e=api.emote();if(e&&e!==was.emote&&(e==='greet'||e==='wave')&&api.gap(api.maid)<7&&api.asked())did('greet');was.emote=e
+ const e=api.emote();if(e&&e!==was.emote&&(e==='greet'||e==='wave')&&api.gap(api.maid)<11&&api.asked())did('greet');was.emote=e
  if(rest>0&&(rest-=step_)<=0){rest=0;if(!QUEST[step].again)step++;got=0;save();draw();if(open)paintBook()}
  if(mode!=='tall'&&!ready)ready=survey();if(mode!=='tall'&&(mapDue-=step_)<=0){mapDue=.09;drawMap()}}
 read()

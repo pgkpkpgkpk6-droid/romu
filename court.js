@@ -3,7 +3,7 @@
    window.makeCourt(G) -> one more "somebody" for post.js: {x,z,…, open(), lens(), stage(), frame(), banner(code), unfurl()} */
 window.makeCourt=function(G){
 const {T,s,cam,P,field,post}=G,{sin,cos,min,max,exp,PI,tan,atan}=Math,V=T.Vector3,C=window.realmCrest
-const X=604.75,Z=14.5,YAW=-.42,c=cos(YAW),n=sin(YAW),spot=(x,z)=>({x:X+x*c+z*n,z:Z-x*n+z*c}),PLANE=-.885,ROD=4.0,W=2.02,H=W*1.5
+const X=609.43,Z=11.64,YAW=-.651,c=cos(YAW),n=sin(YAW),spot=(x,z)=>({x:X+x*c+z*n,z:Z-x*n+z*c}),PLANE=-.885,ROD=4.0,W=2.02,H=W*1.5
 /* ---- the cloth: hangs from the rod, swings more the lower it is ---- */
 const U={map:{value:null},time:{value:0},drop:{value:1},gust:{value:1},tA:{value:new V(.6,.6,.7)},tB:{value:new V(1,1,1)},lit:{value:new V(-.4,.7,.5)}}
 const nu=14,nv=22,pos=[],uv=[],ix=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){pos.push(i/nu-.5,j/nv,0);uv.push(i/nu,1-j/nv)}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,d=a+nu+1,e=d+1;ix.push(a,d,b,b,d,e)}
@@ -25,7 +25,10 @@ function banner(code){want=code||'';if(shown===want&&tex)return;const put=()=>{i
 /* ---- being there ---- */
 const CLEARA=new V(.84,.82,.90),CLEARB=new V(1.12,1.08,1.02),HIMA=new V(.88,.85,.92),HIMB=new V(1.10,1.05,1.0),h1=new V(),h2=new V(),h3=new V()
 const sign=post.sign('ลานธงกิลด์','กิลด์'),tA=new V(),tB=new V(),way=new V();let look=0,falling=null
-function frame(dt){U.time.value+=dt;const near=P.x>300;cloth.visible=near&&!!tex;if(!near){o.sign.show(dt,X,5.35,Z,99,false);return}
+// the ring across the square leads to the guild's castle: its name over it. The picture for the way there is fetched when he comes near
+const rg=field.ring,over=rg&&post.sign('ปราสาทกิลด์','วงวาปไป');let sent=false
+function ring(dt,near){if(!rg)return;const d=near?Math.hypot(cam.position.x-rg[0],cam.position.z-rg[1]):99;over.show(dt,rg[0],3.05,rg[1],d,near&&!post.view.on);if(d<20&&!sent){sent=true;const r=window.realmDoor;r&&r.ready&&r.ready('isle')}}
+function frame(dt){U.time.value+=dt;const near=P.x>300&&P.x<900||post.view.on&&post.view.with===o;cloth.visible=near&&!!tex;ring(dt,near);if(!near){o.sign.show(dt,X,5.35,Z,99,false);return}
  if(!tex&&!asked){asked=true;banner(want)}
  if((look-=dt)<=0){look=.5;const a=spot(0,PLANE+.6);way.copy(field.people(a.x,a.z,tA,tB));lift(tA,.52);lift(tB,.86);U.lit.value.copy(way)
   // while it is looked at, a clear light lies on it, whatever the hour

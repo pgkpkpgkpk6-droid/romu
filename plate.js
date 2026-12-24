@@ -5,7 +5,7 @@
 window.makePlate=function(G){
 const {T,cam,P,body}=G,$=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},{max,min,round,ceil,sin,cos,PI}=Math,v=new T.Vector3(),C=window.realmCrest,FONT='NineUI,system-ui,sans-serif'
 document.head.append($('style',{textContent:`
-#plate{position:fixed;left:0;top:0;z-index:3;pointer-events:none;transition:opacity .2s;will-change:transform}#plate[hidden]{display:none}#plate.off{opacity:0}
+#plate{position:fixed;left:0;top:0;z-index:3;pointer-events:none;transition:opacity .2s;will-change:transform}#plate[hidden]{display:none}#plate.off,body.atpost #plate{opacity:0}
 .pc #plate,.vista #plate,.gated #plate,.loading #plate{display:none!important}
 /* in the corner */
 .tall .pfName b,.wide .pfName b{font-weight:700;font-size:15px}

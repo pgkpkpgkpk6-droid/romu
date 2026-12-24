@@ -112,8 +112,8 @@ api.lamp=LAMP
 // the game has really drawn: n pictures in a row without a long stop, or six seconds
 api.frames=(n,tell)=>new Promise(ok=>{let k=0,t=0;const t0=performance.now(),f=q=>{if(t){k=q-t<140?k+1:max(0,k-1)}t=q;tell&&tell(min(.98,k/n));if(k>=n||q-t0>6000)ok();else requestAnimationFrame(f)};requestAnimationFrame(f)})
 /* ---- the road: another painting each time, and a cat that walks along the bar ---- */
-const PLACES={town:{name:'หมู่บ้านโคมลอย',sub:'เทศกาลประจำแคว้น',note:'เมืองปลอดภัย'},field:{name:'ทุ่งกังหันลม',sub:'ระวังสไลม์',note:'ล่าสไลม์และราชา'}}
-const TIPS=['เหยียบ<b>วงวาป</b>ที่ซุ้มประตู จะไปโผล่ที่ทุ่งกังหันลมทันที','เดินชนของที่ตกอยู่ ของจะเข้า<b>กระเป๋า</b>ให้เอง','กดสกิลต่อกันครบ <b>4 ท่า</b> รอยฟันที่ค้างอยู่จะระเบิดพร้อมกัน','เปลี่ยนเวลาในเมืองเป็น<b>เช้า กลางวัน เย็น กลางคืน</b> ได้ในหน้าตั้งค่า','เครื่องร้อนหรือกระตุก ลองเลือก <b>30 เฟรม</b> ในหน้าตั้งค่า','ปุ่ม<b>วัด FPS</b> ในหน้าตั้งค่า บอกได้ว่าเครื่องนี้เล่นลื่นแค่ไหน']
+const PLACES={town:{name:'หมู่บ้านโคมลอย',sub:'เทศกาลประจำแคว้น',note:'เมืองปลอดภัย'},field:{name:'ทุ่งกังหันลม',sub:'ระวังสไลม์',note:'ล่าสไลม์และราชา'},isle:{name:'ปราสาทกิลด์',sub:'เกาะลอยฟ้า',note:''}}
+const TIPS=['ไป<b>ปราสาทกิลด์</b>ได้ทุกคน เหยียบวงวาปข้างบ้านไปรษณีย์ในหมู่บ้าน','เหยียบ<b>วงวาป</b>ที่ซุ้มประตู จะไปโผล่ที่ทุ่งกังหันลมทันที','เดินชนของที่ตกอยู่ ของจะเข้า<b>กระเป๋า</b>ให้เอง','กดสกิลต่อกันครบ <b>4 ท่า</b> รอยฟันที่ค้างอยู่จะระเบิดพร้อมกัน','เปลี่ยนเวลาในเมืองเป็น<b>เช้า กลางวัน เย็น กลางคืน</b> ได้ในหน้าตั้งค่า','เครื่องร้อนหรือกระตุก ลองเลือก <b>30 เฟรม</b> ในหน้าตั้งค่า','ปุ่ม<b>วัด FPS</b> ในหน้าตั้งค่า บอกได้ว่าเครื่องนี้เล่นลื่นแค่ไหน']
 const road=$('div',{id:'road',hidden:true}),bg=$('img',{className:'bg',alt:''}),rn=$('div',{id:'roadName'}),rg=$('div',{id:'roadLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),rt=$('p',{id:'roadTip'}),rb=$('div',{className:'doorBar'},$('i')),rc=$('span',{id:'roadCat'}),rl=$('span',{textContent:'กำลังโหลดเกม…'}),rp=$('span',{id:'roadPc'}),low=$('div',{id:'roadLow'},rb,$('div',{id:'roadLine'},rl,rp),rt);rb.append(rc);road.append(bg,rn,rg,low);road.setAttribute('role','status');rc.style.setProperty('--cat',`url(${BOOT.cat})`);let booting=false,broken=false
 for(let i=0;i<9;i++){const m=$('i',{className:'mote'});for(const [k,v] of Object.entries({x:(i*37+9)%100+'%',w:9+i*5%9+'px',t:7+i*31%6+'s',d:-i*1.9+'s'}))m.style.setProperty('--'+k,v);road.append(m)}
 let last='',tipAt=Math.floor(Math.random()*TIPS.length),step=0,pct=0,foots=0
@@ -126,10 +126,12 @@ async function fade(){road.style.pointerEvents='none';road.style.transition='opa
 // the paintings made for the way the phone is held now; the other set comes when the phone is turned
 const lying=()=>innerWidth>innerHeight*1.15?'wide':'tall',asked={}
 function paintings(){const w=lying(),S=window.ROADSET||{},F=window.ROADFILE||{};if(!S[w]&&F[w]&&!asked[w]){asked[w]=1;document.head.append($('script',{src:F[w]}))}return S[w]||S.tall||S.wide||[]}
-// where: 'town' | 'field'; work(tell): what is really being got ready, tell(0..1) as it goes
+// pictures of a place that are fetched a little before one goes there
+const had={};api.ready=where=>{const w=lying(),L=(where==='isle'&&window.ROADISLE||{})[w];if(!L||had[w])return;had[w]=L.map(p=>{const i=new Image();i.src=p.src;return i})}
+// where: 'town' | 'field' | 'isle'; work(tell): what is really being got ready, tell(0..1) as it goes
 api.road=async(where,work,least=1500)=>{
- const first_=!!state;if(first_)mark(1);const L=paintings().filter(p=>p.for.includes(where)&&p.k!==last);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(L[Math.floor(Math.random()*L.length)]||BOOT.pic);scene(where);rl.textContent='กำลังเดินทาง…';document.body.classList.add('loading')
- await (bg.decode?bg.decode().catch(()=>{}):0);void road.offsetWidth;road.style.transition='opacity .22s';road.style.opacity='1';feet(true);const t0=performance.now()
+ const first_=!!state;if(first_)mark(1);const L=((where==='isle'&&window.ROADISLE||{})[lying()]||paintings()).filter(p=>p.for.includes(where)&&p.k!==last);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(L[Math.floor(Math.random()*L.length)]||BOOT.pic);scene(where);rl.textContent='กำลังเดินทาง…';document.body.classList.add('loading')
+ await Promise.race([bg.decode?bg.decode().catch(()=>{}):0,wait(1500)]);void road.offsetWidth;road.style.transition='opacity .22s';road.style.opacity='1';feet(true);const t0=performance.now()
  await wait(260);if(state){state='';el.hidden=true;dark();await wait(220)} // the title gives its memory back before the world is drawn
  let done=0;const tell=v=>{done=max(done,v)},job=Promise.resolve(work?work(tell):0).catch(e=>console.error(e)).then(()=>{done=1})
  while(true){const k=min(1,(performance.now()-t0)/least);set(.03+.97*min(done,k*.98+.02*done));if(done>=1&&k>=1)break;await wait(60)}

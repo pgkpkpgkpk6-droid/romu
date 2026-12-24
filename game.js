@@ -16,7 +16,7 @@ const smooth=t=>(t=min(1,max(0,t)),t*t*(3-2*t))
 const batches=new Map(),dummy=new T.Object3D(),box=new T.BoxGeometry(),stone=new T.DodecahedronGeometry(),log=new T.CylinderGeometry(1,1,1,12),orb=new T.IcosahedronGeometry(1,0),ball=new T.SphereGeometry(1,10,7),spire=new T.ConeGeometry(1,1,8),gem=new T.OctahedronGeometry(),rim=new T.TorusGeometry(1,.06,6,32),disk=new T.CylinderGeometry(1,1,1,32),litBox=box.clone(),litOrb=orb.clone(),litRing=rim.clone(),litBall=ball.clone(),litGem=gem.clone()
 // The open field lives in meadow.js. H = ground height, allowed = where the hero may stand.
 // He starts in the village (600 metres east); the meadow's own start is fieldX, fieldZ.
-const spawnX=600,spawnZ=24,fieldX=0,fieldZ=44,maidX=601.08,maidZ=21.8
+const spawnX=600,spawnZ=24,fieldX=0,fieldZ=44,maidX=602.75,maidZ=15.08
 let field
 const allowed=(x,z)=>field.allowed(x,z),H=(x,z)=>field.H(x,z)
 /* ==== CAMERA ====
@@ -1320,9 +1320,9 @@ function soulFrame(dt,raw){
 let maidFresh=true,maidWait=.8,maidTalk=9,maidMet=0
 const maidEye=new V(),maidA=new V(),maidB=new V()
 function maidFrame(dt){
- const dx=P.x-maidX,dz=P.z-maidZ,d=hypot(dx,dz),near=d<9&&!P.down;maid.root.visible=d<62;maidWait-=dt;maidTalk+=dt
- if(d>9.5)maidFresh=true
- if(maidFresh&&d<5.4&&maidWait<=0&&!document.body.classList.contains('loading')&&!P.down&&!maid.greeting){maidFresh=false;maidWait=6;maidTalk=0;maidSay.write(maidMet++?'ยินดีต้อนรับกลับค่ะ!':gate&&gate.name?'สวัสดีค่ะ คุณ'+gate.name+'!':'สวัสดีค่ะ ยินดีต้อนรับ!');maid.greet();soul.bowBack=.9}
+ const dx=P.x-maidX,dz=P.z-maidZ,d=hypot(dx,dz),near=d<11&&!P.down;maid.root.visible=d<62;maidWait-=dt;maidTalk+=dt
+ if(d>13)maidFresh=true
+ if(maidFresh&&d<10.4&&maidWait<=0&&!document.body.classList.contains('loading')&&!P.down&&!maid.greeting){maidFresh=false;maidWait=6;maidTalk=0;maidSay.write(maidMet++?'ยินดีต้อนรับกลับค่ะ!':gate&&gate.name?'สวัสดีค่ะ คุณ'+gate.name+'!':'สวัสดีค่ะ ยินดีต้อนรับ!');maid.greet();soul.bowBack=.9}
  if(d>40){maidSay.m.visible=false;return}
  maid.tone(maidA,maidB,field.people(maidX,maidZ,maidA,maidB))
  // eyes and head first; the feet only when he walks round her
@@ -1421,7 +1421,7 @@ let worldClock=0,told=false,askedAt=-99,turnTo=null,turnAt=0
 /* ---- the hero fights by himself (the Auto button of a computer) ---- */
 // It walks round water and trees on a one-metre grid, meets the nearest slime, and picks up what falls. The king is left to the player.
 const auto={on:false,x0:-57,z0:-61,nx:115,nz:118,ok:null,far:null,cell:-1,due:0,goal:null,skip:new Map(),beat:0,
- set(v){if(v===this.on)return;if(v&&P.x>300){CB.say('ในหมู่บ้านไม่มีมอนสเตอร์ เดินผ่านซุ้มประตูออกไปที่ทุ่งก่อน',2800);return}this.on=v;this.goal=null;this.cell=-1;this.skip.clear();if(v&&!this.ok){this.ok=new Uint8Array(this.nx*this.nz);this.far=new Int16Array(this.nx*this.nz);this.q=new Int32Array(this.nx*this.nz);for(let j=0;j<this.nz;j++)for(let i=0;i<this.nx;i++)this.ok[j*this.nx+i]=+allowed(this.x0+i,this.z0+j)}CB.say(v?'สู้อัตโนมัติ: เปิด':'สู้อัตโนมัติ: ปิด',1600)},
+ set(v){if(v===this.on)return;if(v&&P.x>300){CB.say(P.x>900?'ในปราสาทไม่มีมอนสเตอร์ กลับหมู่บ้านแล้วออกไปที่ทุ่งก่อน':'ในหมู่บ้านไม่มีมอนสเตอร์ เดินผ่านซุ้มประตูออกไปที่ทุ่งก่อน',2800);return}this.on=v;this.goal=null;this.cell=-1;this.skip.clear();if(v&&!this.ok){this.ok=new Uint8Array(this.nx*this.nz);this.far=new Int16Array(this.nx*this.nz);this.q=new Int32Array(this.nx*this.nz);for(let j=0;j<this.nz;j++)for(let i=0;i<this.nx;i++)this.ok[j*this.nx+i]=+allowed(this.x0+i,this.z0+j)}CB.say(v?'สู้อัตโนมัติ: เปิด':'สู้อัตโนมัติ: ปิด',1600)},
  at(x,z){return Math.round(z-this.z0)*this.nx+Math.round(x-this.x0)},
  near(x,z){const c=this.at(x,z);if(this.ok[c])return c;for(let k=1;k<4;k++)for(let j=-k;j<=k;j++)for(let i=-k;i<=k;i++){const n=c+j*this.nx+i;if(this.ok[n])return n}return c},
  flood(to){const {ok,far,q,nx,nz}=this;far.fill(-1);let a=0,b=0;q[b++]=to;far[to]=0;while(a<b){const c=q[a++],i=c%nx,j=(c-i)/nx;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){if(!u&&!v||i+u<0||i+u>=nx||j+v<0||j+v>=nz)continue;const n=c+v*nx+u;if(far[n]>=0||!ok[n]||u&&v&&!(ok[c+u]&&ok[c+v*nx]))continue;far[n]=far[c]+1;q[b++]=n}}},
@@ -1445,16 +1445,16 @@ const auto={on:false,x0:-57,z0:-61,nx:115,nz:118,ok:null,far:null,cell:-1,due:0,
 addEventListener('keydown',e=>{if(auto.on&&/^(Key[JF]|Space)$/.test(e.code)&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement&&document.activeElement.tagName||''))auto.set(false)})
 r.domElement.addEventListener('click',()=>{if(auto.on&&performance.now()-dragAt>250)auto.set(false)})
 /* ---- the screen ---- */
-const hudHero={x:0,z:0,yaw:0,look:0},hudMaid={get x(){return P.x>300?maidX:field.door().x},get z(){return P.x>300?maidZ:field.door().z},get name(){return P.x>300?'เมด':'วงวาปไปหมู่บ้าน (เมดรออยู่ข้างใน)'}},NO=[0,1]
+const inTown=()=>P.x>300&&P.x<900,hudHero={x:0,z:0,yaw:0,look:0},hudMaid={get x(){return inTown()?maidX:field.door().x},get z(){return inTown()?maidZ:field.door().z},get name(){return inTown()?'เมด':'วงวาปไปหมู่บ้าน (เมดรออยู่ข้างใน)'}},NO=[0,1]
 const hud=S.hud=makeHud({say:(t,ms)=>CB.say(t,ms),chime:()=>CB.chime(),name:()=>gate&&gate.name||'นักดาบ',level:()=>CB.levelNow(),coins:()=>CB.coinsNow(),
  map:()=>{if(!P.down&&!CB.power.measuring)switchView(true)},held:()=>vista||menu.isOpen||bag.isOpen||away()||P.down||CB.power.measuring||!document.getElementById('talkPanel').hidden,
  award:n=>CB.award(n),shot(){drawWorld();return r.domElement},
  pause(on){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;if(on){window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true}else clock.getDelta()},
  skill(k,on){if(k==='atk'){stickAttack=on&&!P.down;if(on){auto.set(false);CB.IN.atk=true}}else if(on){auto.beat=0;if(k==='jump')P.jump=true;else CB.IN[k]=true}},cool:k=>k in S.cd?[S.cd[k],CB.ACT[k].cd]:NO,cuts:()=>S.edge.hang,
  auto:v=>v===undefined?auto.on:auto.set(v),behind(){turnTo=P.yaw+pi;turnAt=dragAt=performance.now()},turn(o){turnTo=Math.atan2(o.x-P.x,o.z-P.z)+pi;turnAt=dragAt=performance.now();return hypot(o.x-P.x,o.z-P.z)},gap:o=>hypot(o.x-P.x,o.z-P.z),
- maid:hudMaid,post:()=>S.post&&P.x>300?S.post.at:null,all:()=>S.targets,foes:()=>S.targets.filter(t=>!(t.respawn>0)&&t.g.visible),emote:()=>soul.emote&&soul.emote.id,asked:()=>worldClock-askedAt<4,fell:()=>S.guild&&S.guild.fell(),
+ maid:hudMaid,post:()=>S.post&&inTown()?S.post.at:null,all:()=>S.targets,foes:()=>S.targets.filter(t=>!(t.respawn>0)&&t.g.visible),emote:()=>soul.emote&&soul.emote.id,asked:()=>worldClock-askedAt<4,fell:()=>S.guild&&S.guild.fell(),
  near(king){if(P.x>300)return field.door();let best=null,bd=1e9;for(const t of S.targets){if(!!t.boss!==king||t.mini||t.respawn>0||!t.g.visible)continue;const d=hypot(t.x-P.x,t.z-P.z);if(d<bd){bd=d;best=t}}return best},
- hero(){hudHero.x=P.x;hudHero.z=P.z;hudHero.yaw=P.yaw;hudHero.look=yaw+pi;return hudHero},land:field.chart,place:()=>field.place==='village'?field.village.map:null,warps:()=>field.warps()})
+ hero(){hudHero.x=P.x;hudHero.z=P.z;hudHero.yaw=P.yaw;hudHero.look=yaw+pi;return hudHero},land:field.chart,place:()=>field.place==='village'?field.village.map:field.place==='isle'?field.isle.map:null,warps:()=>field.warps()})
 if(window.makePost&&!document.body.classList.contains('pc')){
  const shut=()=>vista||menu.isOpen||bag.isOpen||hud.isOpen||P.down||CB.power.measuring||field.travelling||!!(gate&&gate.isOpen)||!document.getElementById('talkPanel').hidden
  const stop=()=>{stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;P.vx=P.vz=0;S.walk=null;auto.set(false);window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true}
@@ -1467,9 +1467,11 @@ if(window.makePost&&!document.body.classList.contains('pc')){
  // the guild: its window looks at the banner court, and he stands there in it
  S.guild=makeGuild({icon:k=>pictures[k],coins:()=>CB.coinsNow(),crowns:()=>S.bag.have.crown||0,level:()=>CB.levelNow(),who:()=>{try{return JSON.parse(localStorage.getItem('nine.ids')).now||''}catch{return ''}},
   give(g){if(g.coin)CB.gain(g.coin);if(g.star)S.bag.add('star',g.star);if(g.crown)S.bag.add('crown',g.crown)},spend(c,k){if(c)CB.gain(-c);if(k)S.bag.take('crown',k)},sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,
-  busy:()=>shut()||talk.isOpen||S.mail.isOpen||!!S.act||S.post.view.on,opened:()=>{stop();S.post.enter('guild',S.court)},closed:()=>{soul.stop();S.post.exit()},known:g=>{S.plate&&S.plate.guild(g);S.court&&S.court.banner(g?g.crest:'')},banner:c=>S.court.banner(c),unfurl:()=>S.court.unfurl(),
+  busy:()=>shut()||talk.isOpen||S.mail.isOpen||!!S.act||S.post.view.on,opened:()=>{stop();window.realmDoor&&realmDoor.ready&&realmDoor.ready('isle');S.post.enter('guild',field.place==='isle'?S.seat:S.court)},closed:()=>{soul.stop();S.post.exit()},known:g=>{S.plate&&S.plate.guild(g);S.court&&S.court.banner(g?g.crest:'');field.wear&&field.wear()},banner:c=>{S.court.banner(c);if(field.place==='isle')c?field.isle.dress(c,S.guild.guild?S.guild.guild.lv:1):field.wear()},castle(){S.goto=field.toCastle()},there:()=>!window.ISLEFILE||field.place==='isle',unfurl:()=>S.court.unfurl(),
   cheer:k=>{soul.stop();soul.gest=null;soul.play(k)},letters:()=>S.mail.ask(true),letters_:()=>S.mail.gifts>0,tell:t=>CB.say(t,3200),signup:()=>gate.open('up')})
- S.court=makeCourt({T,s,cam,P,field,post:S.post,wrap:seeThrough,box:()=>S.guild.box(),open:()=>S.guild.open()});S.post.folk.push(S.court);S.court.banner(S.guild.guild?S.guild.guild.crest:'')
+ S.court=makeCourt({T,s,cam,P,field,post:S.post,wrap:seeThrough,box:()=>S.guild.box(),open:()=>S.guild.open()});S.post.folk.push(S.court);S.seat=makeSeat({T,cam,P,field,post:S.post,box:()=>S.guild.box(),open:()=>S.guild.open()});S.post.folk.push(S.seat)
+ // the castle wears the colours of his guild; who has none sees those of the first guild of the land
+ let first=null;field.wear=async()=>{const i=field.isle;if(!i)return;const g=S.guild.guild;if(g&&g.crest)return i.dress(g.crest,g.lv||1);if(!first||Date.now()-first.at>6e4){const f=await S.guild.first();if(f||!first)first={at:Date.now(),f}}const f=first.f;if(!S.guild.guild)return i.dress(f?f.crest:'',f?f.lv:1)};S.court.banner(S.guild.guild?S.guild.guild.crest:'')
  S.plate=makePlate({T,cam,P,body:hero,name:()=>gate&&gate.name||'นักดาบ'});if(S.guild.guild)S.plate.guild(S.guild.guild)}
 function tick(now){
 if(tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
@@ -1477,7 +1479,7 @@ let raw=min(.05,clock.getDelta()),dt=raw
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
 if(bag.isOpen){bag.frame(raw);requestAnimationFrame(tick);return}
 if(S.post&&S.post.view.on){ // with Letty: the village lives on, he stands and waits, nothing of the fight moves
- const o=S.post;worldClock+=raw;time+=raw;if(o.tick(raw)){field.frame(worldClock,o.at);const there=o.view.k<.5&&!o.view.cut,st=o.view.with.stage&&o.view.k>.5?o.view.with.stage():null;hero.visible=shade.visible=there||!!st;if(st){hero.position.set(st.x,st.y,st.z);hero.rotation.set(0,st.yaw,0);if(!o.placed){o.placed=true;soul.yaw=st.yaw;soul.spinYaw=0}shade.position.set(st.x,st.y+.02,st.z);shade.rotation.set(0,0,0);heroLens.position.copy(cam.position);posing(raw)}else if(there){heroLens.position.set(o.at.x,1.5,o.at.z);posing(raw)}sky.position.copy(cam.position);drawWorld()}
+ const o=S.post;worldClock+=raw;time+=raw;if(o.tick(raw)){field.frame(worldClock,o.view.with.isle?o.view.with:o.at);const there=o.view.k<.5&&!o.view.cut,st=o.view.with.stage&&o.view.k>.5?o.view.with.stage():null;hero.visible=shade.visible=there||!!st;if(st){hero.position.set(st.x,st.y,st.z);hero.rotation.set(0,st.yaw,0);if(!o.placed){o.placed=true;soul.yaw=st.yaw;soul.spinYaw=0}shade.position.set(st.x,st.y+.02,st.z);shade.rotation.set(0,0,0);heroLens.position.copy(cam.position);posing(raw)}else if(there){heroLens.position.set(o.at.x,1.5,o.at.z);posing(raw)}sky.position.copy(cam.position);drawWorld()}
  requestAnimationFrame(tick);return}
 if(S.post)S.post.placed=false
 worldClock+=raw;field.tune(raw);if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/frameCap)
@@ -1509,7 +1511,7 @@ if(P.speed){let diff=aim-P.yaw;P.yaw+=Math.atan2(sin(diff),cos(diff))*(1-Math.ex
 // a jump is only a jump: no blow lands from it and nothing else changes
 if(P.jump&&!S.act&&P.air<=0&&!P.down&&canMove){P.vy=4.55;P.air=.001;soul.say('hop');SFX.hop();hud.hop()}P.jump=false
 if(P.air>0){P.vy-=13.2*dt;P.air+=P.vy*dt;if(P.air<=0){P.air=0;soulIn.fell=-P.vy;P.vy=0}}
-{const way=P.down?null:field.crossing(P.x,P.z);if(way)field.travel(way,()=>{P.x=way.x;P.z=way.z;P.y=H(P.x,P.z);P.yaw=way.yaw;P.vx=P.vz=0;P.real=0;yaw=way.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false);if(S.act)CB.halt&&CB.halt();if(P.x<300&&!told){told=true;setTimeout(()=>{if(P.x<300)CB.say('ข้ามสะพานไปทางขวา จะเจอลานบอส',5200)},3200)}})}
+{const way=P.down?null:S.goto||field.crossing(P.x,P.z);S.goto=null;if(way)field.travel(way,()=>{P.x=way.x;P.z=way.z;P.y=H(P.x,P.z);P.yaw=way.yaw;P.vx=P.vz=0;P.real=0;yaw=way.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false);if(S.act)CB.halt&&CB.halt();if(P.x<300&&!told){told=true;setTimeout(()=>{if(P.x<300)CB.say('ข้ามสะพานไปทางขวา จะเจอลานบอส',5200)},3200)}})}
 if(field.travelling){stick=[0,0];P.vx=P.vz=0;field.pull(P,raw)}
 P.y=H(P.x,P.z)
 p.set(P.x+S.offX,P.y+S.dy+S.rootY+P.air,P.z+S.offZ)

@@ -48,7 +48,7 @@ for(const b of bins.values()){b.P=new Float32Array(b.n*3);b.N=new Int8Array(b.n*
     for(let d=0;d<4;d++){b.L[v*4+d]=min(255,l[d][i]*SC[d]*(q.part==='mg'&&!d?1.9:1)+.5);/* the meadow is a brighter place */b.M[v*4+d]=l[d+4][i]*SC[d+4]+.5}}
    for(let i=g.t0*3;i<g.t1*3;i++)b.I[b.ti++]=a.I[i]+o}}}
 /* ---- the light of the hour, in shader words ---- */
-const time=U.time,vill={reach:{value:1},heroP:{value:new V(0,0,0)},wet:{value:1},warpK:{value:0}}
+const time=U.time,vill={castleK:{value:window.ISLEFILE?1:0},reach:{value:1},heroP:{value:new V(0,0,0)},wet:{value:1},warpK:{value:0}}
 const LIGHT=`uniform vec3 uSky,uA,uB,uC,uM,uFlash;uniform float uLamp;
 vec3 mixLight(vec4 l,vec4 m,vec3 n){vec3 q=m.yzw*m.yzw*4.;return uSky*l.x*1.30+(uA*l.y+uB*l.z+uC*l.w+uM*m.x)*1.05+q*uLamp+uFlash*l.x*(.35+.65*max(0.,n.y*.5+.5));}`
 const TONE=`vec3 tone(vec3 c){c=max(c,0.);c=c*(1.+c*.16)/(1.+c*.62);return sqrt(min(c,1.));}`
@@ -81,7 +81,7 @@ float street(vec2 p,vec4 s,float w){vec2 a=s.xy,d=s.zw-a;float t=clamp(dot(p-a,d
 float paved(vec2 p){float d=35.2-length(p);d=max(d,street(p,vec4(0.,20.,11.,-67.),5.6));d=max(d,street(p,vec4(0.,20.,0.,47.),6.4));d=max(d,street(p,vec4(-22.,49.5,22.,49.5),3.9));d=max(d,street(p,vec4(20.,1.,60.,2.),5.2));d=max(d,street(p,vec4(-20.,3.,-46.,3.),6.5));return max(d,11.5-length(p-vec2(-43.,3.)));}`
 const floorG=new T.PlaneGeometry(128,128,8,8);floorG.rotateX(-PI/2)
 const ground=new T.Mesh(floorG,mat({uniforms:{grain:{value:tex.grain},turf:{value:tex.hedge},g0:{value:g0},g1:{value:g1},g2:{value:g2}},vertexShader:'varying vec3 wp;varying vec2 q;void main(){q=position.xz;vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
- fragmentShader:`varying vec3 wp;varying vec2 q;uniform sampler2D grain,turf,g0,g1,g2;uniform float time,warpK;uniform vec3 heroP;${LIGHT}${TONE}${HAZE}${CAST}${PAVE}
+ fragmentShader:`varying vec3 wp;varying vec2 q;uniform sampler2D grain,turf,g0,g1,g2;uniform float time,warpK,castleK;uniform vec3 heroP;${LIGHT}${TONE}${HAZE}${CAST}${PAVE}
 void main(){vec2 p=q;if(p.y>53.35)discard;float r=length(p),a=atan(p.x,-p.y),gone=distance(wp,cameraPosition);vec2 fw=fwidth(p);float px=max(.004,length(fw)*.62);
  vec3 f=texture2D(grain,p*.5).rgb;float inn=paved(p);
  vec3 c;float t,g;
@@ -107,7 +107,7 @@ void main(){vec2 p=q;if(p.y>53.35)discard;float r=length(p),a=atan(p.x,-p.y),gon
  vec3 Vv=normalize(cameraPosition-wp);float fr=pow(1.-max(Vv.y,0.),4.)*k,gl=(.35+.65*smoothstep(.30,.62,f.r))*(1.-g*.8);o+=(uFog*1.25+uFlash*.10)*fr*gl*.42+lamp*lamp*.030*gl*k*(.4+fr);
  if(ch>0.){float s1=texture2D(grain,vec2(r*.16-time*.13,cd*1.9+.2)).r,s2=texture2D(grain,vec2(r*.33-time*.21,cd*3.3+.6)).r,s=smoothstep(.44,.74,s1*.6+s2*.45),mid=1.-smoothstep(.0,.155,cd);vec3 day=vec3(.16,.42,.52)*lit*(.75+.25*mid)+s*.30*uSky,night=mix(vec3(.02,.34,.56),vec3(.16,.86,1.05),.35*mid+.65*s*mid)*(1.10-.022*r);float deep=.30+.70*smoothstep(.155,.075,cd);o=mix(o,mix(day,night,uLamp)*deep,ch);}
  else if(uLamp>.01&&r>7.&&r<27.){float d=1e3;vec2 d1=normalize(vec2(9.,-40.));if(dot(p,d1)>0.)d=min(d,abs(p.x*d1.y-p.y*d1.x));if(p.y>0.)d=min(d,abs(p.x));d=min(d,abs(p.y));o+=c*c*vec3(.05,.55,.80)*uLamp*exp(-max(0.,d-.3)*2.6)*.55*(1.05-.022*r)*smoothstep(26.4,24.,r);}
-  {float d=length(p-vec2(9.,-39.7));o+=c*c*vec3(.10,.52,1.15)*exp(-max(0.,d-1.2)*.62)*warpK*mix(.35,1.,uLamp);}
+  {float d=length(p-vec2(9.,-39.7));o+=c*c*vec3(.10,.52,1.15)*exp(-max(0.,d-1.2)*.62)*warpK*mix(.35,1.,uLamp);if(castleK>.5){d=length(p-vec2(-9.43,11.64));o+=c*c*vec3(.10,.52,1.15)*exp(-max(0.,d-1.2)*.62)*mix(.35,1.,uLamp);}}
  o=haze(o,gone);gl_FragColor=vec4(gloom(tone(o)),1.);}`}))
 ground.name='ground';ground.matrixAutoUpdate=false;ground.renderOrder=1;root.add(ground)
 /* ---- blossom ---- */
@@ -230,7 +230,7 @@ function lightAt(X,Z){const u=clamp((X-OX+64)/128*LG-.5,0,LG-1.01),v=clamp((Z-OZ
 let nextShell=1.5,turn=0,shown=false,lastT=0
 const HUE=[[1.,.34,.62],[.42,.66,1.],[1.,.74,.30],[.56,1.,.68],[.80,.48,1.],[1.,.46,.34],[.40,.95,1.]]
 function launch(t){const s=shells[turn],i=turn;turn=(turn+1)%SH;const a=random()<.62?rr(-.46,-.03):rr(.17,.50),r=rr(112,160),x=sin(a)*r,z=20-cos(a)*r,y=rr(30,50),h=HUE[floor(random()*HUE.length)];s.at=t+rr(.1,.6);fwU.at.value[i].set(x,y,z,s.at);fwU.hues.value[i].set(h[0],h[1],h[2],floor(random()*3));s.h=h;s.done=false;return i}
-const api={root,arch,map,grain:tex.grain,warpK:vill.warpK,shells,fw:fwU,launch,ready,OX,OZ,allowed,ray,lightAt,places,solids,parts,free,
+const api={root,arch,map,tex,grain:tex.grain,warpK:vill.warpK,shells,fw:fwU,launch,ready,OX,OZ,allowed,ray,lightAt,places,solids,parts,free,
  H:(x,z)=>0,road:(x,z)=>0,
  gate:{x:OX+9,z:OZ-40,out:-43.2+OZ},spawn:{x:OX,z:OZ+24},back:{x:OX+8.2,z:OZ-34},maid:{x:OX+1.75,z:OZ+20.6},sights:[[OX-15,34,-104],[OX+9,8,-40],[OX,4,0],[OX-52,24,-74],[OX-43,8,3]],
  bang:null,

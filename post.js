@@ -52,7 +52,7 @@ const SMALL=[
  [['ask','ทุ่งนอกหมู่บ้านมีสไลม์เยอะมากค่ะ ตัวที่ใหญ่ที่สุดคือ*ราชาสไลม์*'],['smile','ถ้าจะไปหามัน เตรียมเลือดให้เต็มก่อนนะคะ']]]
 let topic=random()*SMALL.length|0
 const post_=n=>[{icon:'mail',text:n?'เปิดกล่องจดหมาย':'ดูจดหมายเก่า',main:true,n:n||0,go(){G.talk.close('mail');return undefined}},{icon:'chat',text:'คุยเล่น',go:()=>({say:SMALL[topic++%SMALL.length],ask:post_(G.waiting())})},{icon:'bye',text:'ลาก่อน',go:()=>({say:[['joy',pick(['แล้วแวะมาอีกนะคะ!','เดินทางปลอดภัยนะคะ!'])]]})}]
-const M=G.maid,maid={name:'เมด',title:'ผู้ต้อนรับ',hue:'#3f56b8',icon:'star',voice:760,x:M.x,z:M.z,floor:0,tall:1.865,yaw:0,sign:sign('เมด','ต้อนรับ'),here:true,lines:0,
+const M=G.maid,maid={name:'เมด',title:'ผู้ต้อนรับ',hue:'#3f56b8',icon:'star',voice:760,x:M.x,z:M.z,floor:0,tall:1.865,yaw:-.443,sign:sign('เมด','ต้อนรับ'),here:true,lines:0,
  speak:c=>M.body.speak(c),hush:()=>M.body.hush(),mood:k=>M.body.mood(k),greet:()=>M.body.greet(),to:()=>({x:M.x,z:M.z,stop:1.5}),
  begin(){const who=G.name();this.greet();const say=[!this.lines++&&!again('romu.maid')?['smile','ยินดีต้อนรับสู่*หมู่บ้านโคมลอย*ค่ะ คุณ*'+who+'*']:['smile','ยินดีต้อนรับกลับค่ะ คุณ*'+who+'*'],['smile','มีอะไรอยากถามไหมคะ']];return {say,ask:guide()}}}
 const guide=()=>[{icon:'sword',text:'ไปล่าสไลม์ที่ไหน?',main:true,go:()=>({say:[['smile','เดินขึ้นไปทางเหนือ ผ่านน้ำพุ จะเจอ*ซุ้มประตูหิน*ค่ะ'],['smile','เหยียบ*วงวาป*ตรงนั้น แล้วจะไปโผล่ที่*ทุ่งกังหันลม* ขากลับก็ใช้วงเดิมนะคะ']],ask:guide()})},{icon:'mail',text:'มีจดหมายถึงฉันไหม?',go:()=>({say:[G.waiting()?['smile','มีค่ะ! *'+G.waiting()+' ฉบับ* รออยู่ที่ร้านหลังคาแดงข้างน้ำพุเลย']:['smile','ตอนนี้ยังไม่มีค่ะ แต่แวะไปทักเลตี้ที่ร้านหลังคาแดงข้างน้ำพุได้นะคะ'],['smile','มองหา*ซองจดหมายบนหัวเลตี้*ค่ะ เห็นแต่ไกลเลย']],ask:guide()})},{icon:'bye',text:'ลาก่อน',go:()=>({say:[['smile','ขอให้สนุกกับการผจญภัยนะคะ']]})}]
@@ -68,7 +68,7 @@ const veil=document.createElement('div');veil.id='postVeil';document.body.append
 const a1=new V(),a2=new V(),off=o=>hypot(P.x-o.x,P.z-o.z),lensTo=o=>hypot(cam.position.x-o.x,cam.position.y-1,cam.position.z-o.z)
 let downX=0,downY=0,downT=0;G.glass.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;downT=performance.now()},{passive:true})
 G.glass.addEventListener('click',e=>{if(view.on||P.x<300||G.busy()||hypot(e.clientX-downX,e.clientY-downY)>16||performance.now()-downT>600)return;let best=null,bd=30
- for(const o of folk){if(!o.here)continue;const d=lensTo(o)+(o.court?3:0);if(d>bd)continue;a1.set(o.x,o.floor,o.z).project(cam);if(a1.z>1)continue;a2.set(o.x,o.floor+o.tall+(o===letty?.9:.35),o.z).project(cam);const x=(a1.x+1)/2*innerWidth,y0=(1-a2.y)/2*innerHeight,y1=(1-a1.y)/2*innerHeight,half=max(26,(y1-y0)*(o.wide||.17));if(abs(e.clientX-x)<half&&e.clientY>y0-12&&e.clientY<y1+12){best=o;bd=d}}if(best)walk(best)})
+ for(const o of folk){if(!here_(o))continue;const d=lensTo(o)+(o.court?3:0);if(d>bd)continue;a1.set(o.x,o.floor,o.z).project(cam);if(a1.z>1)continue;a2.set(o.x,o.floor+o.tall+(o===letty?.9:.35),o.z).project(cam);const x=(a1.x+1)/2*innerWidth,y0=(1-a2.y)/2*innerHeight,y1=(1-a1.y)/2*innerHeight,half=max(26,(y1-y0)*(o.wide||.17));if(abs(e.clientX-x)<half&&e.clientY>y0-12&&e.clientY<y1+12){best=o;bd=d}}if(best)walk(best)})
 // he walks up to them; any touch of the stick stops it
 function walk(o){if(off(o)<(o.near||2.3)){meet(o);return}G.walkTo({...o.to(),then:()=>meet(o)})}
 function meet(o){if(view.on||G.busy()||!o.here)return;G.stop();if(o.open){o.open();return}view.with=o;G.talk.open(o)}
@@ -98,18 +98,18 @@ function tick(raw){if(view.mode==='mail'&&view.k>=1&&view.want&&G.fast()){held+=
 const eye=new V(),tA=new V(),tB=new V(),way=new V(),KEYA=new V(.90,.86,.90),KEYM=new V(1.16,1.09,.99),KEYB=new V(1.03,1.0,.97);let wait=0,lastFar=99
 // the light on a face: that of the place, but never too dark to read; in a talk a soft one from beside the lens
 function light(o,close,fig){way.copy(field.people(o.x,o.z,tA,tB));const e=max(tB.x,tB.y,tB.z);if(e<.80)tB.multiplyScalar(.80/max(e,.05));const f=max(tA.x,tA.y,tA.z);if(f<.62)tA.multiplyScalar(.62/max(f,.05));if(close){const k=smooth(view.k),a=goal.az-.72;tB.lerp(KEYB,.82*k);tA.lerp(o===maid?KEYM:KEYA,.78*k);way.lerp(a1.set(sin(a)*.62,.60,cos(a)*.62),.85*k).normalize()}fig.tone(tA,tB,way)}
-function live(dt,close){const d=off(at),here=P.x>300,g=girl;if(!close&&!view.on){g.root.visible=here&&d<70;if(!g.root.visible)return}
+function live(dt,close){const d=off(at),here=P.x>300&&P.x<900,g=girl;if(!close&&!view.on){g.root.visible=here&&d<70;if(!g.root.visible)return}
  light(at,close,g);{const e=r.domElement,k=r.getPixelRatio();g.glass(e.width/k,e.height/k)}g.ink.visible=close||d<16&&field.level<3
  let turn=home,to=null;if(close){turn=goal.az+(lies()?.18:-.12);to=eye.copy(cam.position);to.y=max(to.y,FLOOR+TALL*.84)}else if(d<8.5&&!view.on){to=eye.set(P.x,P.y+1.42,P.z);const a=atan2(P.x-at.x,P.z-at.z);if(abs(near(a,home))<1.9)turn=a}
  const a=near(turn,g.root.rotation.y),lazy=close?.02:to?.62:.02;if(abs(a)>lazy||g.turning){g.turning=abs(a)>.03;g.root.rotation.y+=max(-2.2,min(2.2,a*3.4))*dt}
  wait-=dt;if(!close&&here&&d<5.2&&lastFar>=5.2&&wait<=0&&!G.busy()){g.greet();wait=14}lastFar=d
  if(reactT>0&&(reactT-=dt)<=0)g.mood('smile');g.frame(dt,to)}
 function serve(dt){const b=M.body;light(maid,true,b);b.root.visible=true;const turn=goal.az+(lies()?.18:.10),a=near(turn,b.root.rotation.y);b.root.rotation.y+=max(-2.2,min(2.2,a*3.4))*dt;b.frame(dt,eye.copy(cam.position))}
-const here_=o=>P.x>300&&o.here
+const here_=o=>(o.isle?P.x>900:P.x>300&&P.x<900)&&o.here // the castle's island lies beyond 900
 let settled=0,gone=0
-function frame(dt){const in_=P.x>300&&!document.body.classList.contains('loading')&&!document.body.classList.contains('gated');settled=in_?settled+dt:0;if(!asked&&settled>.9)fetchHer()
+function frame(dt){const in_=P.x>300&&P.x<900&&!document.body.classList.contains('loading')&&!document.body.classList.contains('gated');settled=in_?settled+dt:0;if(!asked&&settled>.9)fetchHer()
  // out in the fields her pictures leave the graphics chip; they go back by themselves when she is seen again
- if(P.x>300)gone=0;else if(girl&&gone>=0&&(gone+=dt)>15){gone=-1;for(const m of girl.maps)m.dispose()}
+ if(P.x>300&&P.x<900)gone=0;else if(girl&&gone>=0&&(gone+=dt)>15){gone=-1;for(const m of girl.maps)m.dispose()}
  if(girl)live(dt,false);const lf=lensTo(letty),mf=lensTo(maid);letty.sign.show(dt,at.x,FLOOR+TALL+.07,at.z,lf,here_(letty));envelope(dt,lf,here_(letty));maid.sign.show(dt,M.x,1.95,M.z,mf,here_(maid)&&!M.says())
  let n=null,nd=4;for(const o of folk){const d=here_(o)?off(o)*4/(o.reach||4):99;if(d<nd){n=o;nd=d}}if(n&&(G.busy()||P.down))n=null;if(n!==close_||pill.hidden===!!n){close_=n;if(n){pill.lastChild.textContent=n.pill||'คุยกับ'+n.name;pill.dataset.k=n.icon}pill.hidden=!n}for(const o of folk)if(o.frame)o.frame(dt)}
 return {frame,tick,view,at,folk,letty,maid,walk,meet,sign,fetch:fetchHer,get girl(){return girl},enter,exit,
