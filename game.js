@@ -1455,7 +1455,7 @@ const hud=S.hud=makeHud({say:(t,ms)=>CB.say(t,ms),chime:()=>CB.chime(),name:()=>
  near(king){if(P.x>300)return field.door();let best=null,bd=1e9;for(const t of S.targets){if(!!t.boss!==king||t.mini||t.respawn>0||!t.g.visible)continue;const d=hypot(t.x-P.x,t.z-P.z);if(d<bd){bd=d;best=t}}return best},
  hero(){hudHero.x=P.x;hudHero.z=P.z;hudHero.yaw=P.yaw;hudHero.look=yaw+pi;return hudHero},land:field.chart,place:()=>field.place==='village'?field.village.map:null,warps:()=>field.warps()})
 function tick(now){
-if(tooSoon(now)){requestAnimationFrame(tick);return}
+if(tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
 let raw=min(.05,clock.getDelta()),dt=raw
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
 if(bag.isOpen){bag.frame(raw);requestAnimationFrame(tick);return}
@@ -1562,8 +1562,8 @@ if(r.softwareContext){
 gate=makeGate({KEYS:['nine.realm.forest.training.1','nine.coins','nine.loot','nine.bag','nine.quest'],load:()=>{CB.restore();maidFresh=true;maidMet=0;maidWait=.8},enter:map=>{const far=P.x>300;if(map==='field'&&far||map==='town'&&!far){const w=map==='field'?{x:0,z:48.2,yaw:Math.PI}:{x:608.7,z:-35.4,yaw:0};P.x=w.x;P.z=w.z;P.y=H(P.x,P.z);P.yaw=w.yaw;P.vx=P.vz=0;P.real=0;yaw=w.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false)}switchView(false)},chime:()=>{try{SFX.win()}catch{}},stop:()=>switchView(true),
  badge(save){let level=1;try{level=JSON.parse(save['nine.realm.forest.training.1']).level||1}catch{}return {level,coins:(+save['nine.coins']||0).toLocaleString('en-US'),pic:document.getElementById('pic').src}}})
 window.realmThrift?.watch(r);gate.open();tick()}
-start().catch(e=>hint.textContent=e.message)
+start().catch(e=>{if(!/3 มิติ/.test(hint.textContent))hint.textContent=e.message;window.realmDoor?.fail?.(hint.textContent)})
 function renderer(){
  try{return new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}
- catch(e){hint.textContent='เครื่องนี้เปิดภาพ 3 มิติไม่ได้ ลองอัปเดตเบราว์เซอร์';throw e}
+ catch(e){hint.textContent='เครื่องนี้เปิดภาพ 3 มิติไม่ได้ ลองอัปเดตเบราว์เซอร์';window.realmDoor?.fail?.(hint.textContent);throw e}
 }
