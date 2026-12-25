@@ -1411,7 +1411,7 @@ const menu=makeSettings({
  turn:{get:()=>realmTurn.want,set:v=>realmTurn.set(v),now:()=>realmTurn.now,can:()=>realmTurn.can},full:realmFull,app:window.realmApp,
  ...(window.PAD?{pad:{get:()=>padMode(),set(v){keep('romu.pad',v)}}}:{}),
  sound:{get:()=>!SFX.muted,set(on){if(on===SFX.muted)SFX.toggle();if(on)SFX.coin()}},
- ...(window.makeMates&&window.realmCloud&&window.realmCloud.live&&!document.body.classList.contains('pc')?{most:{get:()=>MOST_(),set(v){keep('romu.most',v);if(S.mates)S.mates.most=v}}}:{}),hour:field.time,...(window.makeRedeem&&window.makePost&&!document.body.classList.contains('pc')?{code(){if(S.redeem)S.redeem.open()}}:{}),map:()=>switchView(true),bench:speedTest,benchReady:()=>CB.power.ready,busy:()=>vista||S.bag.isOpen||(S.hud&&S.hud.isOpen)||away()||CB.power.measuring,
+ ...(window.makeMates&&window.realmCloud&&window.realmCloud.live&&!document.body.classList.contains('pc')?{most:{get:()=>MOST_(),set(v){keep('romu.most',v);if(S.mates)S.mates.most=v}}}:{}),hour:field.time,...(window.makeRedeem&&window.makePost&&!document.body.classList.contains('pc')?{code(){if(S.redeem)S.redeem.open()}}:{}),...(window.makeRate&&!document.body.classList.contains('pc')?{rate:{get:()=>!!S.rate&&S.rate.on,set:v=>S.rate&&S.rate.set(v)}}:{}),map:()=>switchView(true),bench:speedTest,benchReady:()=>CB.power.ready,busy:()=>vista||S.bag.isOpen||(S.hud&&S.hud.isOpen)||away()||CB.power.measuring,
  opened(){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true},
  closed(){stick=[0,0];keys={};clock.getDelta()}})
 addEventListener('resize',()=>stillFor=0)
@@ -1563,6 +1563,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
    opened(){stop();S.post.enter('party',S.camp)},closed(){S.post.exit()},signup:()=>gate.open('up'),walk:w=>{S.walkTo(w)},glass:r.domElement,travel(at){const a=Math.random()*6.283,o=.9+.7*Math.random(),dx=sin(a)*o,dz=cos(a)*o*.7,w=at==='field'?{to:'meadow',x:dx,z:47.6+dz,yaw:pi,name:'ทุ่งกังหันลม',sub:'ไปหาเพื่อน'}:at==='isle'?field.toCastle():{to:'village',x:608.7+dx,z:-35.4+dz,yaw:0,name:'หมู่บ้านโคมลอย',sub:'ไปหาเพื่อน'};S.goto=w},revive:()=>CB.revive(),down:()=>P.down})}}
 function tick(now){
 if(tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
+if(S.rate)S.rate.tick(now)
 let raw=min(.05,clock.getDelta()),dt=raw
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
 if(bag.isOpen){bag.frame(raw);requestAnimationFrame(tick);return}
@@ -1648,7 +1649,7 @@ if(S.party)S.party.frame(raw)
 padFrame(raw)
 {const fx=CB.skillFx,body=S.name==='dash'&&fx.gone;hero.visible=!body||fx.flick!==null;shade.visible=!body
  if(body&&fx.flick!==null){const a=S.yaw0+[2.5,-.9,.75,-2.4][fx.flick],q=1.9;p.set(S.zx+sin(a)*q,H(S.zx+sin(a)*q,S.zz+cos(a)*q),S.zz+cos(a)*q);hero.rotation.y=a+pi;hero.updateMatrixWorld(true)}}
-sky.position.copy(cam.position);dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()
+sky.position.copy(cam.position);dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw();if(S.rate)S.rate.beat()
 if(r.softwareContext){
  const c=r.softwareContext,w=r.domElement.width,h=r.domElement.height
  function at(q){let u=q.clone().project(cam);return [(u.x+1)*w/2,(1-u.y)*h/2,u.z]}
@@ -1676,6 +1677,8 @@ if(r.softwareContext){
  c.restore()
 }if(!dead)requestAnimationFrame(tick)
 }
+/* ---- how smoothly it runs, on a small plate under the map (rate.js) ---- */
+S.rate=window.makeRate&&!document.body.classList.contains('pc')?makeRate({goal:()=>frameCap,about(){const G={auto:'ออโต้',low:'ต่ำ',mid:'กลาง',high:'สูง',ultra:'สุด'},l=picture.level;return 'ภาพ'+G[l]+(l==='auto'&&G[picture.tier]?' ('+G[picture.tier]+')':'')+' '+r.domElement.width+'×'+r.domElement.height},busy:()=>vista||menu.isOpen||hud.isOpen||bag.isOpen||away()||CB.power.measuring,test:speedTest,testReady:()=>CB.power.ready&&!CB.power.measuring}):null
 /* ---- a phone's right hand (pad.js), its two flasks (potion.js) and the dash (dart.js) ---- */
 const padMode=()=>{try{return localStorage.getItem('romu.pad')==='open'?'open':'auto'}catch{return 'auto'}},pad=S.pad=window.PAD||null;S.slip=0
 if(window.makeDart){const MOVES=['rush','sweep','lift','burst'],near=()=>{if(P.x>300)return false;for(const t of S.targets)if(!(t.respawn>0)&&t.g.visible){const d=hypot(t.x-P.x,t.z-P.z);if(d<(t.boss?21:15)||t.anger>0&&d<24)return true}return CB.vital.hp<CB.vital.max*.6}
