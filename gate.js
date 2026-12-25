@@ -183,7 +183,7 @@ function draw(next){
  if(tab==='in'){act.append(button('soft','<span>ยังไม่มีบัญชี? </span><b>สมัครสมาชิก</b>',()=>draw('up')));if(cloud.state==='on')act.append(button('soft','<b>ลืมรหัสผ่าน</b>',()=>draw('fix')));if(door&&!midway&&cloud.state!=='on')act.append(button('soft','<b>เล่นเลย ไม่สมัคร</b>',guest))}
  if(tab==='fix')act.append(button('soft','<b>กลับไปเข้าสู่ระบบ</b>',()=>draw('in')))
  if(tab==='back')act.append(button('soft','<b>ใช้บัญชีอื่น</b>',()=>draw('in')))
- if(tab==='pick'&&!book.now)act.append(button('soft','<b>สมัครสมาชิก</b>',()=>draw('up')))
+ if(tab==='pick'&&!book.now)act.append(button('soft','<b>สมัครไอดี กันเซฟหาย</b>',()=>draw('up')))
  inn.append(win);place()
 }
 function sad(k,why){complain(k,why);win.classList.remove('no');void win.offsetWidth;win.classList.add('no')}

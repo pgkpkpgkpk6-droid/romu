@@ -8,7 +8,7 @@ if(!phone()||!window.BOOTART)return
 const $=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},wait=ms=>new Promise(q=>setTimeout(q,ms)),{min,max,round}=Math
 let ART=null;const BOOT=window.BOOTART,GOLD='linear-gradient(#fff3c4,#ffd76a 45%,#e79a22 55%,#b9660f)'
 const css=`
-#door{position:fixed;inset:0;z-index:39;overflow:hidden;background:#2f86ec;transition:opacity .45s;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:NineUI,system-ui,sans-serif}#door[hidden],#road[hidden]{display:none}
+#door{position:fixed;inset:0;z-index:39;overflow:hidden;background:#120c33;transition:opacity .45s;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:NineUI,system-ui,sans-serif}#door[hidden],#road[hidden]{display:none}
 #door>canvas,#door>.first{position:absolute;inset:0;width:100%;height:100%}#door>.first{object-fit:cover;transition:opacity .5s}#door>canvas{opacity:0;transition:opacity .5s}#door.up>canvas{opacity:1}
 #doorDim{position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(#15103a00,#15103a5c 55%,#120d33b8);transition:opacity .4s}#door.form #doorDim{opacity:.55;height:60%}
 #doorLogo{position:absolute;margin:0;left:50%;top:0;width:var(--w,300px);transform:translate(-50%,var(--y,60px));transition:width .5s cubic-bezier(.3,.9,.3,1),transform .5s cubic-bezier(.3,.9,.3,1),opacity .25s,left .5s;filter:drop-shadow(0 5px 14px #0b1c5e73)}#doorLogo.land{left:73%}
@@ -63,8 +63,10 @@ const gem=(a,b,c)=>svg('viewBox="0 0 40 40"><defs><linearGradient id="a" x2="1" 
 const el=$('div',{id:'door',hidden:true}),first=$('img',{className:'first',alt:''}),dim=$('div',{id:'doorDim'}),logo=$('h1',{id:'doorLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),who=$('span',{id:'doorWho'}),tap=$('div',{id:'doorTap',hidden:true,textContent:'แตะเพื่อเริ่มเกม'}),foot=$('div',{id:'doorFoot'},who,tap)
 el.append(first,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
 let live=null,canvas=null,state='',win=null,go=null,sized='',slow=0,ratio=min(devicePixelRatio||1,window.realmLight?1.5:2.5)
-function light(){if(live)return;ART=ART||window.TITLEART;if(!ART||!window.makeLiving)return;if(!first.src&&ART.first)first.src=ART.first;canvas=$('canvas');first.after(canvas);live=makeLiving(canvas,ART);if(!live){canvas.remove();live={none:true};return}
- sized='';lay();live.load.then(()=>{live.plan();live.start();el.classList.add('up');watch()}).catch(()=>{})}
+let drawn=null // when the living picture has really been painted
+const soft=()=>{if(!first.src&&ART&&ART.first)first.src=ART.first}
+function light(){if(live)return;ART=ART||window.TITLEART;if(!ART||!window.makeLiving)return;canvas=$('canvas');if(booting)canvas.style.transition='none';first.after(canvas);const me=live=makeLiving(canvas,ART);if(!live){canvas.remove();live={none:true};soft();return}
+ sized='';lay();drawn=me.load.then(()=>{if(live!==me)return;me.plan();me.start();return api.frames(3)}).then(()=>{if(live!==me)return;el.classList.add('up');watch()}).catch(soft)}
 // a phone that cannot keep up gets a slightly softer picture
 function watch(){let n=0,t=0;const f=q=>{if(!live||live.none||state==='')return;if(n++===12)t=q;if(n===60){const ms=(q-t)/48;if(ms>25&&ratio>1.4){ratio=ratio>2?2:1.4;sized='';lay();n=0}else return}requestAnimationFrame(f)};requestAnimationFrame(f)}
 function dark(){if(!live)return;if(!live.none){live.end();canvas.remove()}live=canvas=null;el.classList.remove('up')}
@@ -90,7 +92,7 @@ const api={el,phone,mark,get state(){return state},
  boot(p,text){if(broken)return api.up;if(!booting){booting=true;picture(BOOT.pic);scene(null);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';feet(true)
    api.up=Promise.race([Promise.all([bg,rg.firstChild].map(q=>q.decode?q.decode().catch(()=>{}):0)),wait(3000)]).then(async()=>{road.hidden=false;void road.offsetWidth;road.style.transition='opacity .25s';road.style.opacity='1';await Promise.race([new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))),wait(900)]);await wait(280)})}
   set(p);if(text)rl.textContent=text;return api.up},
- title(next,name){state='title';win=null;go=next;show();el.classList.remove('form','typing');tap.hidden=false;if(booting){booting=false;set(1);rl.textContent='พร้อมแล้ว';Promise.race([live&&live.load||0,wait(2500)]).then(()=>wait(420)).then(()=>{if(!booting)fade()})}who.textContent='';if(name)who.append('ยินดีต้อนรับกลับ ',$('b',{textContent:name}));lay(620)},
+ title(next,name){state='title';win=null;go=next;show();el.classList.remove('form','typing');tap.hidden=false;if(booting){booting=false;set(1);rl.textContent='พร้อมแล้ว';Promise.race([drawn||0,wait(9000)]).then(()=>wait(160)).then(()=>{if(!el.classList.contains('up'))soft();if(!booting)fade()})}who.textContent='';if(name)who.append('ยินดีต้อนรับกลับ ',$('b',{textContent:name}));lay(620)},
  calm(){booting=false;return fade()},
  // the game cannot start here: say why on the page that is showing
  fail(t){if(road.hidden)return;broken=true;feet(false);rl.textContent='เปิดเกมไม่สำเร็จ';rp.textContent='';rt.textContent=t},

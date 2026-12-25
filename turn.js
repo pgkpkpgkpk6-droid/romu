@@ -6,13 +6,18 @@
 (()=>{
 const root=document.documentElement
 const own=k=>{const d=Object.getOwnPropertyDescriptor(window,k);return d&&d.get?()=>d.get.call(window):()=>root['client'+k.slice(5)]}
-const realW=own('innerWidth'),realH=own('innerHeight')
+const realW=own('innerWidth'),pageH=own('innerHeight')
+// Opened from its icon, the game is told a page that is shorter than the iPhone's screen by the bar with the clock, though the whole screen is its own:
+// a strip at the phone's foot stayed empty. What is missing there, so that the lying page is made as long as the screen (the phone names no safe edge for it either)
+const glass=window.screen // game.js calls its canvas `screen`, which from then on hides the real one
+const lost=()=>{if(navigator.standalone!==true)return 0;const w=realW(),h=pageH(),S=glass,a=Math.min(S.width,S.height),b=Math.max(S.width,S.height),d=(w>h?a:b)-h;return w===(w>h?b:a)&&d>0&&d<=70?d:0}
+const realH=()=>pageH()+(realW()>pageH()?0:lost())
 const want='wide';let turn=0,W=0,H=0,ready=false
 /* ---- answers in the game's directions ---- */
 function install(){
  if(ready)return;ready=true
  const size=(k,a,b)=>Object.defineProperty(window,k,{configurable:true,get:()=>turn?b():a(),set(){}})
- size('innerWidth',realW,()=>H);size('innerHeight',realH,()=>W)
+ size('innerWidth',realW,()=>H);size('innerHeight',pageH,()=>W)
  const M=MouseEvent.prototype,cx=Object.getOwnPropertyDescriptor(M,'clientX').get,cy=Object.getOwnPropertyDescriptor(M,'clientY').get
  const X=function(){return turn===0?cx.call(this):turn>0?cy.call(this):H-cy.call(this)},Y=function(){return turn===0?cy.call(this):turn>0?W-cx.call(this):cx.call(this)}
  for(const [k,f] of [['clientX',X],['x',X],['clientY',Y],['y',Y]])Object.defineProperty(M,k,{configurable:true,enumerable:true,get:f})
@@ -45,8 +50,9 @@ function dress(){
  const u=(w,h)=>`--tw:${w/100}px;--th:${h/100}px;--tmin:${Math.min(w,h)/100}px;--tmax:${Math.max(w,h)/100}px`,E=k=>'env(safe-area-inset-'+k+',0px)'
  // which side of the phone each side of the game lies on
  const S=turn>0?['right','bottom','left','top']:['left','top','right','bottom']
- frame.textContent=`:root{${u(H,W)};--t-t:${E(S[0])};--t-r:${E(S[1])};--t-b:${E(S[2])};--t-l:${E(S[3])}}
-html{height:100%;overflow:hidden;background:#081634}body.turned{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;width:${H}px;height:${W}px;overflow:hidden;transform-origin:0 0;transform:${turn>0?`translate(${W}px,0) rotate(90deg)`:`translate(0,${H}px) rotate(-90deg)`}}`
+ const d=lost(),foot=E(S[1])
+ frame.textContent=`:root{${u(H,W)};--t-t:${E(S[0])};--t-r:${d>30&&turn>0?`max(${foot},34px)`:foot};--t-b:${E(S[2])};--t-l:${E(S[3])}}
+html{height:${d?H+'px':'100%'};overflow:hidden;background:#081634}body.turned{position:${d?'absolute':'fixed'};left:0;top:0;right:auto;bottom:auto;margin:0;width:${H}px;height:${W}px;overflow:hidden;transform-origin:0 0;transform:${turn>0?`translate(${W}px,0) rotate(90deg)`:`translate(0,${H}px) rotate(-90deg)`}}`
  if(!frame.isConnected)document.head.append(frame);frame.media='all'}
 function undress(){for(const [e,c] of made){if(c.media===null)e.removeAttribute('media');else e.media=c.media;c.style.media='not all'}frame.media='not all'}
 /* ---- when to turn ---- */
@@ -78,7 +84,7 @@ addEventListener('scroll',()=>{const b=document.body;if(turn&&(b.scrollTop||b.sc
  new MutationObserver(L=>{for(const m of L)m.addedNodes.forEach(news)}).observe(head,{childList:true})}
 /* ---- the whole screen, where the browser lets a page have it (no iPhone browser does) ---- */
 const doc=document,whole=()=>doc.fullscreenElement||doc.webkitFullscreenElement||null
-const aim=()=>{try{const o=screen.orientation;if(!o)return;if(whole()&&!desk())o.lock&&o.lock('landscape').catch(()=>{});else o.unlock&&o.unlock()}catch{}}
+const aim=()=>{try{const o=glass.orientation;if(!o)return;if(whole()&&!desk())o.lock&&o.lock('landscape').catch(()=>{});else o.unlock&&o.unlock()}catch{}}
 for(const n of ['fullscreenchange','webkitfullscreenchange'])doc.addEventListener(n,()=>{aim();setTimeout(()=>settle(true),120);window.realmFull.changed&&window.realmFull.changed()})
 window.realmFull={changed:null,get can(){return !!(doc.fullscreenEnabled||doc.webkitFullscreenEnabled)},get on(){return !!whole()},
  // opened from an icon on the home screen: there is no browser round it to hide
