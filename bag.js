@@ -9,8 +9,11 @@ const ITEM={
  iron:{name:'ดาบเหล็กเก่า',rank:'common',type:'wear',slot:'weapon',text:'เหล็กขึ้นสนิมแต่ยังคม ด้ามพันหนังจับถนัดมือ พลังโจมตีเท่ากันทุกเล่ม'},
  crystal:{name:'ดาบคริสตัล',rank:'epic',type:'wear',slot:'weapon',text:'ใบดาบคริสตัลสีฟ้าประดับทอง พลังโจมตีเท่ากันทุกเล่ม'},
  santa:{name:'หมวกซานต้า',rank:'good',type:'wear',slot:'head',text:'หมวกแดงปุยขาว ใส่แล้วอุ่นไปทั้งทุ่ง'}}
+// refined things are a matter of the phone; elsewhere they are only kept
+const PH=typeof PHONE!=='undefined'&&PHONE&&!!window.FORGEKIT
+if(PH){ITEM.ore={name:'แร่ดาวตก',rank:'rare',type:'mat',text:'เศษดาวที่ร่วงลงทุ่ง สไลม์ชอบกลืนเข้าไป เอาไปให้ลุงบรูโน่ที่โรงตีเหล็กในหมู่บ้านตีบวกของ'};ITEM.coat={name:'ชุดนักเดินทาง',rank:'common',type:'wear',slot:'body',text:'เสื้อคลุมสีกรมท่าขลิบทอง ทนทั้งแดดทั้งฝน'};ITEM.iron.text='เหล็กขึ้นสนิมแต่ยังคม ด้ามพันหนังจับถนัดมือ';ITEM.crystal.text='ใบดาบคริสตัลสีฟ้าประดับทอง'}
 const LOOK={coin:['เหรียญทอง','#ffd76a'],gem:['คริสตัล EXP','#7fd4ff']}
-const ORDER=['star','crown','iron','crystal','santa'],CELLS=20
+const ORDER=PH?['star','crown','ore','iron','crystal','coat','santa']:['star','crown','iron','crystal','santa'],CELLS=20,TOP=10
 const P={ // line drawings, 24 x 24
  bag:'<path d="M8.300 6.400V5.200A3.700 3.700 0 0 1 12 1.500a3.700 3.700 0 0 1 3.700 3.700v1.200M6.600 6.400h10.800a2.600 2.600 0 0 1 2.600 2.600v9.700a2.800 2.800 0 0 1-2.800 2.800H6.800A2.800 2.800 0 0 1 4 18.700V9a2.600 2.600 0 0 1 2.600-2.600zM4 12.300h16M9.600 10.800h4.800v3.600H9.600z"/>',
  all:'<path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/>',
@@ -70,17 +73,18 @@ body.vista #bagButton{display:none}
 body.vista #gotList{display:none}
 html body #power{left:max(4vw,env(safe-area-inset-left));top:calc(max(5%,env(safe-area-inset-top)) + 135px)}
 @media(max-height:480px){#gotList{left:calc(max(4vw,env(safe-area-inset-left)) + 142px);top:calc(max(5%,env(safe-area-inset-top)) + 40px)}.gotCard{height:38px}.gotCard .ball{width:32px;height:32px}.gotCard img{width:28px;height:28px}}
+#bagWin b.plus{position:absolute;right:3px;bottom:2px;min-width:24px;padding:0 5px;height:18px;border-radius:9px;border:2px solid #2a1220;background:linear-gradient(#ffcf70,#e98a1c);color:#fff;font:700 12px/14px NineUI,system-ui,sans-serif;text-align:center;text-shadow:0 1px 0 #7c3a08,0 0 2px #7c3a08}#bagWin b.plus.t2{background:linear-gradient(#7cc8ff,#1f63d8);text-shadow:0 1px 0 #0a2a78,0 0 2px #0a2a78}#bagWin b.plus.t3{background:linear-gradient(#ffb0f4,#8a35d8);text-shadow:0 1px 0 #4a1290,0 0 2px #4a1290}#bagWin .worn b.plus{right:-3px;bottom:-3px}#bagWin .gain{white-space:nowrap;font-weight:700}
 @media(prefers-reduced-motion:reduce){.bagCard,#bagWin button.cell,.gotCard,.dial,.gotCard.big:after{animation:none}}`
 document.head.append(Object.assign(document.createElement('style'),{textContent:css}))
 const tint=(e,c)=>{e.style.setProperty('--hue',c);e.style.setProperty('--h',[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).join(' '))}
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e}
 /* ---- what is in it ---- */
-const KEY='nine.bag';let have={},weapon='iron',fresh=new Set()
-function read(){have={};weapon='iron';fresh=new Set();try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'){for(const k of ['star','crown'])if(Number.isSafeInteger(d.n?.[k])&&d.n[k]>0)have[k]=Math.min(999,d.n[k]);if(ITEM[d.w]?.slot==='weapon')weapon=d.w;for(const k of Array.isArray(d.f)?d.f:[])if(have[k])fresh.add(k)}}catch{}
+const KEY='nine.bag';let have={},weapon='iron',fresh=new Set(),plus={},heat={},marks=[]
+function read(){have={};weapon='iron';fresh=new Set();plus={};heat={};marks=[];try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'){for(const k of ['iron','crystal','coat','santa']){const r=d.r?.[k],h=d.h?.[k];if(Number.isSafeInteger(r)&&r>0)plus[k]=Math.min(TOP,r);if(Number.isSafeInteger(h)&&h>0)heat[k]=Math.min(80,h)}if(Array.isArray(d.m))marks=d.m.filter(k=>typeof k==='string').slice(0,20);for(const k of ['star','crown','ore'])if(Number.isSafeInteger(d.n?.[k])&&d.n[k]>0)have[k]=Math.min(999,d.n[k]);if(ITEM[d.w]?.slot==='weapon')weapon=d.w;for(const k of Array.isArray(d.f)?d.f:[])if(have[k]&&ITEM[k])fresh.add(k)}}catch{}
  api.wield(weapon);badge();if(open)paint()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,n:have,w:weapon,f:[...fresh]}))}catch{}}
-const count=k=>ITEM[k].type==='use'?have[k]||0:1,wearing=k=>ITEM[k].slot==='weapon'?weapon===k:k==='santa'&&api.hat.on()
-const list=()=>ORDER.filter(k=>count(k)>0&&(kind==='all'||ITEM[k].type===kind))
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,n:have,w:weapon,f:[...fresh],...(Object.keys(plus).length?{r:plus}:{}),...(Object.keys(heat).length?{h:heat}:{}),...(marks.length?{m:marks}:{})}))}catch{}}
+const count=k=>ITEM[k].type==='wear'?1:have[k]||0,wearing=k=>ITEM[k].slot==='weapon'?weapon===k:k==='coat'||k==='santa'&&api.hat.on(),plusOf=k=>plus[k]?' +'+plus[k]:''
+const list=()=>ORDER.filter(k=>count(k)>0&&(kind==='all'||(ITEM[k].type==='mat'?'use':ITEM[k].type)===kind))
 /* ---- the button on the screen ---- */
 const button=el('button',{id:'bagButton',type:'button',innerHTML:svg('bag',1.8)+'<b hidden></b>'});button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false')
 const dot=button.lastChild
@@ -101,18 +105,19 @@ function paint(fly=false){
  const L=list(),all=ORDER.filter(k=>count(k)>0).length
  $('.bagTop>small').textContent=all+' / '+CELLS;$('.purse img').src=api.icon('coin');$('.purse span').textContent=api.coins().toLocaleString('en-US')
  for(const b of kinds.children){const on=b.dataset.k===kind;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1}
- for(const b of win.querySelectorAll('.worn')){const s=b.dataset.s,[,t]=SLOT.find(q=>q[0]===s),it=ORDER.find(i=>ITEM[i].slot===s&&wearing(i));b.className='worn'+(it?' full':'');tint(b,it?RANK[ITEM[it].rank][1]:'#a9c0de');b.innerHTML=it?`<img alt="" src="${api.icon(it)}">`:svg(s);b.setAttribute('aria-label',t+' '+(it?ITEM[it].name:'ว่าง'));b.setAttribute('aria-pressed',pick===it&&!!it||pick==='slot:'+s)}
+ for(const b of win.querySelectorAll('.worn')){const s=b.dataset.s,[,t]=SLOT.find(q=>q[0]===s),it=ORDER.find(i=>ITEM[i].slot===s&&wearing(i));b.className='worn'+(it?' full':'');tint(b,it?RANK[ITEM[it].rank][1]:'#a9c0de');b.innerHTML=it?`<img alt="" src="${api.icon(it)}">`+(plus[it]?`<b class="plus t${plus[it]>=10?3:plus[it]>=7?2:1}">+${plus[it]}</b>`:''):svg(s);b.setAttribute('aria-label',t+' '+(it?ITEM[it].name:'ว่าง'));b.setAttribute('aria-pressed',pick===it&&!!it||pick==='slot:'+s)}
  const at=document.activeElement?.dataset?.id;cells.textContent=''
- L.forEach((k,i)=>{const t=ITEM[k],b=el('button',{type:'button',className:'cell'}),n=count(k);b.dataset.id=k;b.dataset.r=t.rank;tint(b,RANK[t.rank][1]);b.style.setProperty('--i',i);if(!fly)b.style.animation='none';b.innerHTML=`<img alt="" src="${api.icon(k)}">`+(t.type==='use'?`<b>${n}</b>`:'')+(wearing(k)?`<i>${svg(t.slot,2.200)}</i>`:'')+(fresh.has(k)?'<u></u>':'');b.setAttribute('aria-pressed',pick===k);b.setAttribute('aria-label',t.name+(t.type==='use'?' '+n+' ชิ้น':wearing(k)?' ใส่อยู่':''));b.onclick=()=>{pick=k;if(fresh.delete(k)){save();badge()}paint()};cells.append(b);if(at===k)b.focus({preventScroll:true})})
+ L.forEach((k,i)=>{const t=ITEM[k],b=el('button',{type:'button',className:'cell'}),n=count(k);b.dataset.id=k;b.dataset.r=t.rank;tint(b,RANK[t.rank][1]);b.style.setProperty('--i',i);if(!fly)b.style.animation='none';b.innerHTML=`<img alt="" src="${api.icon(k)}">`+(t.type!=='wear'?`<b>${n}</b>`:plus[k]?`<b class="plus t${plus[k]>=10?3:plus[k]>=7?2:1}">+${plus[k]}</b>`:'')+(wearing(k)?`<i>${svg(t.slot,2.200)}</i>`:'')+(fresh.has(k)?'<u></u>':'');b.setAttribute('aria-pressed',pick===k);b.setAttribute('aria-label',t.name+plusOf(k)+(t.type!=='wear'?' '+n+' ชิ้น':wearing(k)?' ใส่อยู่':''));b.onclick=()=>{pick=k;if(fresh.delete(k)){save();badge()}paint()};cells.append(b);if(at===k)b.focus({preventScroll:true})})
  for(let i=L.length;i<CELLS;i++)cells.append(el('div',{className:'cell'}))
  card();status()}
 function card(){
  const t=ITEM[pick];{const q=t?RANK[t.rank][1]:'#a9c0de';tell.style.setProperty('--hue',q);tell.style.setProperty('--t',[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)).join(' '))}
  if(!t){const s=SLOT.find(q=>'slot:'+q[0]===pick);tell.innerHTML=`<div class="none">${svg(s?s[0]:'bag')}</div><h3>${s?'ช่อง'+s[1]:'ยังไม่มีของ'}</h3><p>${s?'ยังไม่มีของสำหรับช่องนี้':'ปราบสไลม์แล้วเดินชนของที่ตกพื้น ของจะเข้ากระเป๋าเอง'}</p>`;return}
- const on=t.type==='wear'&&wearing(pick),full=pick==='crown'&&api.hp().now>=api.hp().max,only=on&&t.slot==='weapon'
- tell.innerHTML=`<img alt="" src="${api.icon(pick)}"><h3>${t.name}<span>${RANK[t.rank][0]}</span></h3><p>${t.text}</p><button type="button" class="doit${on?' off':''}"${full||only?' disabled':''}>${t.type==='use'?full?'เลือดเต็มอยู่แล้ว':'ใช้ 1 ชิ้น':only?'ถืออยู่':on?'ถอดออก':'สวมใส่'}</button>`
+ const on=t.type==='wear'&&wearing(pick),full=pick==='crown'&&api.hp().now>=api.hp().max,only=on&&(t.slot==='weapon'||t.slot==='body'),gain=api.gain&&t.type==='wear'?api.gain(pick):''
+ tell.innerHTML=`<img alt="" src="${api.icon(pick)}"><h3>${t.name}${plusOf(pick)}<span>${RANK[t.rank][0]}</span></h3><p>${t.text}${gain?' <b class="gain">'+gain+'</b>':''}</p><button type="button" class="doit${on?' off':''}"${full||only?' disabled':''}>${t.type==='mat'?'ไปหาช่างตีเหล็ก':t.type==='use'?full?'เลือดเต็มอยู่แล้ว':'ใช้ 1 ชิ้น':only?t.slot==='body'?'ใส่อยู่':'ถืออยู่':on?'ถอดออก':'สวมใส่'}</button>`
  tell.querySelector('.doit').onclick=act}
 function act(){const k=pick,t=ITEM[k];if(!t)return
+ if(t.type==='mat'){hide();api.smith&&api.smith();return}
  if(t.type==='use'){if(!have[k])return;have[k]--;if(!have[k])delete have[k];fresh.delete(k);api.use(k);api.used&&api.used()}
  else if(t.slot==='weapon'){weapon=k;api.wield(k);api.chime('wear');api.wore&&api.wore('weapon',true)}else{api.hat.flip();api.chime('wear');api.wore&&api.wore(t.slot,wearing(k))}
  stage.classList.remove('lit');void stage.offsetWidth;stage.classList.add('lit');save();badge();if(!count(k)){const l=list();pick=l[0]||null}paint();const b=tell.querySelector('.doit');if(b&&!b.disabled)b.focus({preventScroll:true})}
@@ -149,4 +154,7 @@ function got(k,n,note){const t=ITEM[k],hue=t?RANK[t.rank][1]:LOOK[k][1],name=t?t
 function add(k,n=1){if(!ITEM[k])return;have[k]=Math.min(999,(have[k]||0)+n);fresh.add(k);save();badge();got(k,n,'เข้ากระเป๋าแล้ว');button.classList.remove('hop');void button.offsetWidth;button.classList.add('hop')}
 read()
 const take=(k,n=1)=>{if((have[k]||0)<n)return false;have[k]-=n;if(!have[k]){delete have[k];fresh.delete(k)}save();badge();return true}
-return {get isOpen(){return open},open:show,close:hide,frame,add,take,got,read,get have(){return {...have}},get weapon(){return weapon},paint}}
+// what the smith needs to know, and what he changes. pay() leaves the mark for new things as it is
+const keepAll=()=>{save();badge()}
+return {get isOpen(){return open},open:show,close:hide,frame,add,take,got,read,get have(){return {...have}},get weapon(){return weapon},paint,
+ item:k=>ITEM[k],count,plus:k=>plus[k]||0,heat:k=>heat[k]||0,wears:k=>!!ITEM[k]&&wearing(k),hat:()=>api.hat.on(),marked:k=>marks.includes(k),mark(k){if(!marks.includes(k)){marks.push(k);save()}},pay:(k,n)=>take(k,n),refine(k,n,h){if(n)plus[k]=Math.min(TOP,n);if(h>0)heat[k]=h;else delete heat[k];keepAll()}}}

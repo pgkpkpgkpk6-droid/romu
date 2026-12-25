@@ -248,7 +248,8 @@ for(let side of [-1,1]){
 }
 // two swords of the same length and the same place in the hand; the bag says which one is seen
 const swords={crystal:group(sword),iron:makeBlade(T,{light:new V(-7,8,-4)})};for(const m of sword.children.slice())if(m!==swords.crystal)swords.crystal.add(m);sword.add(swords.iron)
-function wield(k){for(const n in swords)swords[n].visible=n===k}
+function wield(k){for(const n in swords)swords[n].visible=n===k;shine()}
+const glint=window.makeGlint&&!document.body.classList.contains('pc')?makeGlint({T}):null,blade=glint&&glint.of(sword,.10,1.012);function shine(){if(blade&&blade.live)blade.set(S.refine?S.refine.level(S.bag.weapon):0)}
 wield('iron')
 const Q=T.Quaternion,vec=(...a)=>new V(...a),unitY=vec(0,1,0)
 const grip=group(sword)
@@ -626,7 +627,7 @@ const skillState=(()=>{
   const ANGRY=10,byId=id=>document.getElementById(id)
   const vital={hp:100,max:100,quiet:9,downT:0},heroMark={x:0,y:0,z:0,lane:0,lastNumber:-9999}
   const hpText=byId('hpText'),bossBar=byId('bossBar'),bossFill=byId('bossFill'),bossName=byId('bossName'),ouch=byId('ouch'),downBox=byId('down'),toast=byId('toast')
-  const maxHp=()=>100+12*(level-1)
+  const maxHp=()=>Math.round((100+12*(level-1))*(S.refine?S.refine.hp():1)) // refined clothes give more on top
   const chatting=()=>!byId('talkPanel').hidden
   function paintHp(){
     vital.max=maxHp();vital.hp=clamp(vital.hp,0,vital.max)
@@ -951,7 +952,8 @@ const skillState=(()=>{
     coin:{name:'เหรียญทอง',ink:'#ffe27a',light:0xffc93a},
     gem:{name:'คริสตัล EXP',ink:'#9be6ff',light:0x39b8ff},
     star:{name:'ดาวพลัง',ink:'#ffbd8a',light:0xff7a2a},
-    crown:{name:'มงกุฎราชา',ink:'#ffc6f4',light:0xff5fd2}}
+    crown:{name:'มงกุฎราชา',ink:'#ffc6f4',light:0xff5fd2},
+    ore:{name:'แร่ดาวตก',ink:'#ffc58a',light:0xff8a34}}
   const flow={value:0},loot=[],coinsText=byId('coinsText'),coinsBox=byId('coins'),powerBox=byId('power'),powerText=byId('powerText')
   let coins=0,taught=false
   function readCoins(){coins=0;taught=false;try{coins=Math.max(0,Math.floor(+localStorage.getItem('nine.coins')||0));taught=!!localStorage.getItem('nine.loot')}catch{}
@@ -970,11 +972,13 @@ const skillState=(()=>{
     gem:fuse([[new T.OctahedronGeometry(1),0x2f9dff,put(0,0,0,.15,.29,.15)],[new T.OctahedronGeometry(1),0xa8ecff,put(0,.02,0,.09,.31,.16,0,.5)],[new T.OctahedronGeometry(1),0x58c4ff,put(.15,-.10,.02,.075,.15,.075,0,0,-.45)],[new T.OctahedronGeometry(1),0x58c4ff,put(-.14,-.12,-.02,.07,.14,.07,0,0,.45)]]),
     star:fuse([[new T.ExtrudeGeometry(starShape(.27,.125),{depth:.07,bevelEnabled:true,bevelSize:.025,bevelThickness:.03,bevelSegments:1}),0xff8a24,put(0,0,-.035)],[new T.ExtrudeGeometry(starShape(.16,.074),{depth:.15,bevelEnabled:false}),0xffe08a,put(0,0,-.075)]]),
     crown:fuse([[new T.CylinderGeometry(.27,.24,.15,18,1,true),0xffc02e,put(0,-.02,0)],[new T.CylinderGeometry(.24,.22,.15,18,1,true),0xd98a12,put(0,-.02,0)],...[0,1,2,3,4,5,6].flatMap(i=>{const a=i/7*TAU;return [[new T.ConeGeometry(.068,.19,5),0xffd24a,put(sin(a)*.255,.14,cos(a)*.255)],[new T.SphereGeometry(.034,8,6),i%2?0xff3f66:0x5fd0ff,put(sin(a)*.255,.245,cos(a)*.255)]]}),[new T.SphereGeometry(.05,10,8),0xff3f66,put(0,-.02,.265)]])}
+  // a lump of fallen star (forge.data.js), the same the smith works into things
+  if(window.FORGEKIT){const o=window.FORGEKIT.ore,g=new T.BufferGeometry();for(const [k,d] of [['position',o.p],['normal',o.n],['color',o.c.map((v,i)=>o.g[i/3|0]?v:Math.min(1,v*1.25))]])g.setAttribute(k,new T.Float32BufferAttribute(d,3));g.setIndex(o.i);g.translate(0,-.06,0);shapes.ore=g}
   const lootMat=new T.MeshPhongMaterial({vertexColors:true,shininess:95,specular:0xfff3c8,emissive:0x5c4c30,side:T.DoubleSide})
   const MAXC=72,coinMesh=new T.InstancedMesh(shapes.coin,lootMat,MAXC);coinMesh.frustumCulled=false;coinMesh.count=0;scene.add(coinMesh)
   // a dark rim keeps small things readable on bright grass
   const rim=new T.MeshBasicMaterial({color:0x4a2606,side:T.BackSide}),coinRim=new T.InstancedMesh(new T.CylinderGeometry(.192,.192,.085,20).rotateX(pi/2),rim,MAXC);coinRim.instanceMatrix=coinMesh.instanceMatrix;coinRim.frustumCulled=false;coinRim.count=0;scene.add(coinRim)
-  const RIM={gem:0x0d2f78,star:0x7a2606,crown:0x5e2a08}
+  const RIM={gem:0x0d2f78,star:0x7a2606,crown:0x5e2a08,ore:0x1a1030}
   // beam of light + pool of light on the ground
   const beamGeo=new T.BufferGeometry();beamGeo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));beamGeo.setIndex([0,1,2,0,2,3])
   const glowMat=(hex,flat)=>new T.ShaderMaterial({uniforms:{hue:{value:new C(hex)},on:{value:0},t:flow},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
@@ -983,7 +987,7 @@ const skillState=(()=>{
   const discGeo=new T.PlaneGeometry(2,2)
   function dress(o){ // light and name for the items worth a look
     const k=KIND[o.kind];o.beam=mesh(beamGeo,glowMat(k.light,false),scene);o.pool=mesh(discGeo,glowMat(k.light,true),scene);o.beam.renderOrder=o.pool.renderOrder=6;for(const m of [o.beam,o.pool]){m.frustumCulled=false;m.visible=false}
-    const g=sheet(320,64);g.textAlign='center';g.font='bold 30px sans-serif';g.lineJoin='round';g.strokeStyle='#1b1430';g.lineWidth=7;const s=k.name+(o.count>1?'  ×'+o.count:'');g.strokeText(s,160,42);g.fillStyle=k.ink;g.fillText(s,160,42)
+    const g=sheet(320,64);g.textAlign='center';g.font='bold 30px sans-serif';g.lineJoin='round';g.strokeStyle='#1b1430';g.lineWidth=7;const s=k.name+(o.count>1?'  ×'+o.count:o.kind==='ore'&&o.worth>1?'  ×'+o.worth:'');g.strokeText(s,160,42);g.fillStyle=k.ink;g.fillText(s,160,42)
     o.tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(g.canvas),transparent:true,depthWrite:false,depthTest:false,opacity:0}));o.tag.renderOrder=7;scene.add(o.tag)
   }
   function toss(kind,x,z,worth,count=0,power=1){
@@ -997,8 +1001,8 @@ const skillState=(()=>{
   function drop(t){
     const n=t.boss?14:t.mini?2:2+Math.floor(Math.random()*3),each=t.boss?8+t.lv:1+Math.ceil(t.lv*.5*(.7+.6*Math.random()))
     for(let i=0;i<n;i++)toss('coin',t.x,t.z,each,i?0:n,t.boss?1.5:1)
-    if(t.boss){toss('crown',t.x,t.z,150+20*t.lv,0,1.1);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('star',t.x,t.z,0,0,1.2)}
-    else if(!t.mini){if(Math.random()<.34)toss('gem',t.x,t.z,18+5*t.lv);if(Math.random()<.10)toss('star',t.x,t.z,0)}
+    if(t.boss){toss('crown',t.x,t.z,150+20*t.lv,0,1.1);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('star',t.x,t.z,0,0,1.2);if(S.refine)toss('ore',t.x,t.z,8+Math.floor(Math.random()*3),0,1.2)}
+    else if(!t.mini){if(Math.random()<.34)toss('gem',t.x,t.z,18+5*t.lv);if(Math.random()<.10)toss('star',t.x,t.z,0);if(S.refine&&Math.random()<.45)toss('ore',t.x,t.z,1)}
     if(!taught){taught=true;setTimeout(()=>say('ของดรอป! เดินชนแล้วเก็บเข้ากระเป๋าเอง',3600),900);try{localStorage.setItem('nine.loot','1')}catch{}}
   }
   function remove(o){for(const m of [o.mesh,o.beam,o.pool,o.tag])if(m){scene.remove(m);if(m===o.tag)m.material.map.dispose();if(m!==o.mesh)m.material.dispose()}loot.splice(loot.indexOf(o),1)}
@@ -1010,6 +1014,7 @@ const skillState=(()=>{
       coins+=o.worth;coinsText.textContent=coins.toLocaleString('en-US');coinsBox.classList.remove('bump');void coinsBox.offsetWidth;coinsBox.classList.add('bump');try{localStorage.setItem('nine.coins',String(coins))}catch{}
       if(o.kind==='crown'){S.bag.add('crown');S.bag.got('coin',o.worth);SFX.gem();spark(p,26,[1,.8,.5],5)}
       else{SFX.coin();gained+=o.worth;gainWait=.12}
+    }else if(o.kind==='ore'){S.bag.add('ore',o.worth||1);SFX.gem();spark(p,18,[1,.62,.25],4)
     }else if(o.kind==='gem'){award(o.worth);S.bag.got('gem',o.worth);SFX.gem();spark(p,14,[.5,.85,1],4)}
     else{S.bag.add('star');SFX.gem();spark(p,22,[1,.6,.25],5)}
   }
@@ -1091,7 +1096,7 @@ const skillState=(()=>{
     for(const t of S.targets){if(t.respawn>0||Math.abs(P.y-t.y)>2.35)continue;const key=idx+':'+S.targets.indexOf(t);if(S.hitDone.has(key))continue;const dx=t.x-bx,dz=t.z-bz,d=Math.max(.01,Math.hypot(dx,dz)-(t.big||0));
       let ok=false;if(h.pass)ok=h.pass(t);else if(h.type==='circle'||h.type==='dash')ok=d<h.r;else{if(d<h.r*.62){const a=Math.acos(clamp((dx*Math.sin(S.yaw0)+dz*Math.cos(S.yaw0))/Math.max(d,1e-3),-1,1))*180/Math.PI;ok=a<h.ang||d<0.9;}}
       if(!ok)continue;S.hitDone.add(key);any=true;
-      const crit=Math.random()<0.18;if(crit)critAny=true;const dmg=Math.round((S.power>0?1.5:1)*(h.dmg+Math.min(80,level-1)*(h.lv===undefined?1:h.lv))*(h.mul?h.mul(t):1)*(0.9+Math.random()*0.25)*(crit?1.8:1));
+      const crit=Math.random()<0.18+(S.refine?S.refine.crit():0);if(crit)critAny=true;const dmg=Math.round((S.refine?S.refine.atk():1)*(S.power>0?1.5:1)*(h.dmg+Math.min(80,level-1)*(h.lv===undefined?1:h.lv))*(h.mul?h.mul(t):1)*(0.9+Math.random()*0.25)*(crit?1.8:1));
       trainHit(t,dmg,!!h.heavy,!h.heavy&&(h.pull||h.at));if(S.act&&S.act.edge)S.edge.lift(t,h,unwarn);const hp=new THREE.Vector3(t.x,t.y+.52*(t.size||1)+(t.air||0),t.z),dir=new THREE.Vector3(dx,0,dz).normalize();
       num(t,dmg,crit);const soft=!h.heavy&&(h.pull||h.at);if(!soft||Math.random()<.3)bladeFX.impact(hp.x,hp.y,hp.z,crit);spark(hp.clone().addScaledVector(dir,-0.3),h.heavy?22:soft?6:14,crit?[1,0.85,0.4]:[0.75,0.92,1],h.heavy?9:6);if(!soft)flash(hp.clone().addScaledVector(dir,-0.3),h.heavy?2.6:1.8);
       const imp=h.heavy?3.2:2.0;t.vx+=dir.x*imp*(h.pull?-.6:1);t.vz+=dir.z*imp*(h.pull?-.6:1);t.flash=soft?.05:.12;}
@@ -1197,7 +1202,7 @@ const skillState=(()=>{
     // cooldown dials
     [['rush','bRush'],['sweep','bSweep'],['lift','bLift'],['burst','bBurst']].forEach(([k,id])=>{const b=document.getElementById(id);if(!b)return;b.dataset.cd=S.cd[k]>0?Math.ceil(S.cd[k]):"";const f=S.cd[k]/ACT[k].cd;b.style.setProperty('--cd',(f*100).toFixed(1)+'%');b.classList.toggle('cool',f>0);});
   }
-  return{hit:doHit,vital,shapes,spend,say,award,chime(){SFX.gem();SFX.coin()},gain(n){coins+=n;coinsText.textContent=coins.toLocaleString('en-US');coinsBox.classList.remove('bump');void coinsBox.offsetWidth;coinsBox.classList.add('bump');try{localStorage.setItem('nine.coins',String(coins))}catch{}},coinsNow:()=>coins,levelNow:()=>level,restore(){readLevel();readCoins();if(S.bag)S.bag.read();if(S.hud)S.hud.read();if(S.mail)S.mail.read();if(S.guild)S.guild.read();paintXp();S.power=0;for(const t of S.targets)if(!(t.respawn>0))born(t)},get level(){return level},get coins(){return coins},measure,puff(v){dust(v.x,v.y-.26,v.z,2,.6)},skillFx,power,warm(){skillFx.warm(()=>r.render(s,cam));flame.warm(()=>r.render(s,cam));slash.warm(()=>r.render(s,cam))},S,ACT,FX,segInfo,init(){initFX();practice();bindBtn('bAtk','atk');{const b=document.getElementById('bAtk');if(b){b.addEventListener('pointerdown',()=>{IN.held=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{IN.held=false;}));}}bindBtn('bBlink','blink');bindBtn('bS1','dash');bindBtn('bS2','slam');bindBtn('bS3','cyclone');},update,pose,fxUpdate,IN,start:begin};
+  return{hit:doHit,vital,shapes,spend,say,award,refit:()=>paintHp(),chime(){SFX.gem();SFX.coin()},gain(n){coins+=n;coinsText.textContent=coins.toLocaleString('en-US');coinsBox.classList.remove('bump');void coinsBox.offsetWidth;coinsBox.classList.add('bump');try{localStorage.setItem('nine.coins',String(coins))}catch{}},coinsNow:()=>coins,levelNow:()=>level,restore(){readLevel();readCoins();if(S.bag)S.bag.read();if(S.hud)S.hud.read();if(S.mail)S.mail.read();if(S.guild)S.guild.read();if(S.refine){S.refine.read();shine();paintHp()}paintXp();S.power=0;for(const t of S.targets)if(!(t.respawn>0))born(t)},get level(){return level},get coins(){return coins},measure,puff(v){dust(v.x,v.y-.26,v.z,2,.6)},skillFx,power,warm(){skillFx.warm(()=>r.render(s,cam));flame.warm(()=>r.render(s,cam));slash.warm(()=>r.render(s,cam))},S,ACT,FX,segInfo,init(){initFX();practice();bindBtn('bAtk','atk');{const b=document.getElementById('bAtk');if(b){b.addEventListener('pointerdown',()=>{IN.held=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{IN.held=false;}));}}bindBtn('bBlink','blink');bindBtn('bS1','dash');bindBtn('bS2','slam');bindBtn('bS3','cyclone');},update,pose,fxUpdate,IN,start:begin};
 })();
 
  return {...CB,hitCol}
@@ -1355,7 +1360,7 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(pw.measuring||!pw
   card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>แคปหน้าจอนี้ส่งมาได้เลยครับ</small><button>ปิด</button></div>';card.querySelector('small').textContent=res.gpu+' · '+res.size.join('×')+' @'+res.dpr+(res.hdr?' · HDR':'')+' · '+navigator.userAgent.replace(/^.*?\((.*?)\).*$/,'$1');card.querySelector('button').onclick=()=>card.hidden=true}
 // the settings window. The world stands still behind it; now and then its picture is drawn again
 let stillFor=0
-const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen) // the lens is at the post house
+const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen) // the lens is at the post house
 const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const menu=makeSettings({
  fps:{get:()=>frameCap,set(v){if(v===frameCap)return;frameCap=v;field.relax();keep('nine.fps',v)}},
@@ -1387,6 +1392,7 @@ function dressLight(){const now=performance.now()/1e3;field.dressed(outfit,hero.
 field.dress=dressLight
 const show=makeShow({T,scene:s,soul,hero,outfit})
 function heroView(cv,w,h,spin,dt){
+ if(glint)glint.time.value=performance.now()/1e3%900
  posing(dt);const e=show.lens(dt,spin),k=min(devicePixelRatio/r.getPixelRatio(),innerWidth/w,innerHeight/h),W=w*k,Q=h*k,a=soul.yaw+e.spin,d=e.d,q=hero.position;show.light(a)
  heroLens.aspect=w/h;heroLens.updateProjectionMatrix();heroLens.position.set(q.x+sin(a)*d,q.y+1.40,q.z+cos(a)*d);heroLens.lookAt(q.x,q.y+e.y,q.z);heroLens.updateMatrixWorld(true)
  {const b=a-.62;outfit.lit.value.copy(studio.set(sin(b)*.62,.60,cos(b)*.62).normalize());outfit.tone(ONE,ONE);outfit.screen.value.set(w,h);outfit.wide.value=.85;outfit.sunlight(r,sheds)}
@@ -1404,12 +1410,13 @@ function portrait(k,o,rx,ry,rz,fill=1){ // one thing, turned a little, on clear 
 await makeBlade.ready
 {const thing=(shape)=>new T.Mesh(shape,iconMat),{shapes}=CB;portrait('coin',thing(shapes.coin),0,.42,.12);portrait('gem',thing(shapes.gem),.12,.35,.10);portrait('star',thing(shapes.star),.05,.40,.12);portrait('crown',thing(shapes.crown),.42,.2,0)
  const iron=makeBlade(T);iron.scale.set(...makeBlade.scale);portrait('iron',iron,.0,.42,-.80,.86);const blue=swords.crystal.clone();blue.visible=true;portrait('crystal',blue,.0,.42,-.80,.86)
- const cap=bones[0].children.find(c=>c.name==='Winter cap').clone();cap.visible=true;cap.matrix.identity();portrait('santa',cap,.10,-.25,0)}
+ const cap=bones[0].children.find(c=>c.name==='Winter cap').clone();cap.visible=true;cap.matrix.identity();portrait('santa',cap,.10,-.25,0)
+ if(window.FORGEKIT&&window.forgeThings){const kit=forgeThings({T});kit.tone(new V(.86,.84,.94),new V(1.10,1.07,1.02),new V(-.45,.70,.60).normalize());portrait('ore',kit.make('ore'),.22,.35,.06,.94);portrait('coat',kit.make('coat'),.72,-.42,.0,.92)}}
 hero.traverse(o=>o.layers.enable(1));s.traverse(o=>{if(o.isLight)o.layers.enable(1)})
 // the sword and the cap: the same sun and the same drawn line as his body
 swords.iron.material.uniforms.lit=outfit.lit;swords.iron.material.uniforms.tn=outfit.tB;const inks=[outfit.edge(swords.iron,0x2b2430)];sheds[1].traverse(m=>{if(m.isMesh&&m.name!=='ink'&&m.geometry.index)inks.push(m)});for(let i=1;i<inks.length;i++)inks[i]=outfit.edge(inks[i],inks[i].name==='Velvet'?0x4a0a12:0x6d6478)
-const drawWorld=()=>{dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}
-const bag=S.bag=makeBag({icon:k=>pictures[k],hero:heroView,touch:(p,b)=>show.touch(p,b),wore:(k,on)=>show.wore(k,on),used:()=>show.used(),shown:()=>show.open(viewer),world(){drawWorld();return r.domElement},wield,use:k=>CB.spend(k),
+const drawWorld=()=>{if(glint)glint.time.value=performance.now()/1e3%900;dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}
+const bag=S.bag=makeBag({icon:k=>pictures[k],hero:heroView,touch:(p,b)=>show.touch(p,b),wore:(k,on)=>show.wore(k,on),used:()=>show.used(),shown:()=>show.open(viewer),world(){drawWorld();return r.domElement},wield,use:k=>CB.spend(k),gain:k=>S.refine?S.refine.text(k):'',smith(){if(!S.forge)return;if(inTown())setTimeout(()=>S.post.walk(S.forge),60);else CB.say('ลุงบรูโน่อยู่ที่โรงตีเหล็กในหมู่บ้าน เหยียบวงวาปกลับไปหาลุงได้เลย',3400)},
  coins:()=>CB.coinsNow(),level:()=>CB.levelNow(),power:()=>S.power||0,hp:()=>({now:CB.vital.hp,max:CB.vital.max}),name:()=>gate&&gate.name||'นักดาบ',
  hat:{on:()=>faceButton.getAttribute('aria-pressed')==='true',flip:()=>faceButton.click()},chime:k=>k==='wear'?SFX.draw():SFX.clink(.7,.8),
  busy:()=>vista||menu.isOpen||(S.hud&&S.hud.isOpen)||away()||P.down||CB.power.measuring,
@@ -1452,18 +1459,24 @@ const hud=S.hud=makeHud({say:(t,ms)=>CB.say(t,ms),chime:()=>CB.chime(),name:()=>
  pause(on){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;if(on){window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true}else clock.getDelta()},
  skill(k,on){if(k==='atk'){stickAttack=on&&!P.down;if(on){auto.set(false);CB.IN.atk=true}}else if(on){auto.beat=0;if(k==='jump')P.jump=true;else CB.IN[k]=true}},cool:k=>k in S.cd?[S.cd[k],CB.ACT[k].cd]:NO,cuts:()=>S.edge.hang,
  auto:v=>v===undefined?auto.on:auto.set(v),behind(){turnTo=P.yaw+pi;turnAt=dragAt=performance.now()},turn(o){turnTo=Math.atan2(o.x-P.x,o.z-P.z)+pi;turnAt=dragAt=performance.now();return hypot(o.x-P.x,o.z-P.z)},gap:o=>hypot(o.x-P.x,o.z-P.z),
- maid:hudMaid,post:()=>S.post&&inTown()?S.post.at:null,all:()=>S.targets,foes:()=>S.targets.filter(t=>!(t.respawn>0)&&t.g.visible),emote:()=>soul.emote&&soul.emote.id,asked:()=>worldClock-askedAt<4,fell:()=>S.guild&&S.guild.fell(),
+ maid:hudMaid,post:()=>S.post&&inTown()?S.post.at:null,...(window.makeRefine&&window.makePost&&!document.body.classList.contains('pc')?{forge:()=>S.forge&&inTown()?S.forge.at:null}:{}),all:()=>S.targets,foes:()=>S.targets.filter(t=>!(t.respawn>0)&&t.g.visible),emote:()=>soul.emote&&soul.emote.id,asked:()=>worldClock-askedAt<4,fell:()=>S.guild&&S.guild.fell(),
  near(king){if(P.x>300)return field.door();let best=null,bd=1e9;for(const t of S.targets){if(!!t.boss!==king||t.mini||t.respawn>0||!t.g.visible)continue;const d=hypot(t.x-P.x,t.z-P.z);if(d<bd){bd=d;best=t}}return best},
  hero(){hudHero.x=P.x;hudHero.z=P.z;hudHero.yaw=P.yaw;hudHero.look=yaw+pi;return hudHero},land:field.chart,place:()=>field.place==='village'?field.village.map:field.place==='isle'?field.isle.map:null,warps:()=>field.warps()})
 if(window.makePost&&!document.body.classList.contains('pc')){
  const shut=()=>vista||menu.isOpen||bag.isOpen||hud.isOpen||P.down||CB.power.measuring||field.travelling||!!(gate&&gate.isOpen)||!document.getElementById('talkPanel').hidden
  const stop=()=>{stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;P.vx=P.vz=0;S.walk=null;auto.set(false);window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true}
- const talk=makeTalk({sound:()=>SFX.tools,opened:()=>S.post.enter('talk'),closed:(w,then)=>{if(then==='mail')S.mail.open().then(()=>{if(!S.mail.isOpen)S.post.exit()});else S.post.exit()}})
+ // straight when nothing stands in between; or else the shortest way over a net of half metres, pulled tight
+ function route(w){if(P.x<300||P.x>900)return [w];const rings=field.warps().filter(r=>hypot(r.x-w.x,r.z-w.z)>1.6),A=field.allowed,R=.32,ok=(x,z)=>A(x,z)&&(hypot(x-P.x,z-P.z)<.7||A(x+R,z)&&A(x-R,z)&&A(x,z+R)&&A(x,z-R))&&hypot(maidX-x,maidZ-z)>.98&&!rings.some(r=>hypot(r.x-x,r.z-z)<1.95)
+  const clear=(a,b)=>{if(b===w&&hypot(w.x-maidX,w.z-maidZ)<.1&&hypot(a.x-w.x,a.z-w.z)<=w.stop+.2)return true;const d=hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(d/.2));for(let i=1;i<=n;i++){const u=i/n;if(b===w&&d*(1-u)<=w.stop+.15)return true;if(!ok(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u))return false}return true}
+  const me={x:P.x,z:P.z};if(clear(me,w))return [w];const C=.5,x0=Math.min(me.x,w.x)-15,z0=Math.min(me.z,w.z)-15,nx=Math.ceil((Math.abs(me.x-w.x)+30)/C),nz=Math.ceil((Math.abs(me.z-w.z)+30)/C),from=new Int32Array(nx*nz).fill(-1),at=k=>({x:x0+(k%nx+.5)*C,z:z0+(Math.floor(k/nx)+.5)*C}),cell=p=>Math.floor((p.z-z0)/C)*nx+Math.floor((p.x-x0)/C),start=cell(me),Q_=[start];from[start]=start;let end=-1
+  for(let h=0;h<Q_.length&&end<0;h++){const k=Q_[h],i=k%nx,j=Math.floor(k/nx),p=at(k);if(hypot(p.x-w.x,p.z-w.z)<=Math.max(w.stop,.45)){end=k;break}for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const a=i+u,b=j+v,m=b*nx+a;if(a<0||b<0||a>=nx||b>=nz||from[m]>=0)continue;const q=at(m);if(!ok(q.x,q.z)||u&&v&&(!ok(q.x,p.z)||!ok(p.x,q.z)))continue;from[m]=k;Q_.push(m)}}
+  if(end<0)return [w];const L=[w];for(let k=end;k!==start;k=from[k])L.push(at(k));L.push(me);L.reverse();const out=[];let a=0;while(a<L.length-1){let b=L.length-1;while(b>a+1&&!clear(L[a],L[b]))b--;out.push(L[b]);a=b}return out}
+ const talk=makeTalk({sound:()=>SFX.tools,opened:()=>S.post.enter('talk'),closed:(w,then)=>{if(then==='mail')S.mail.open().then(()=>{if(!S.mail.isOpen)S.post.exit()});else if(then==='refine'){S.refine.open();if(!S.refine.isOpen)S.post.exit()}else S.post.exit()}})
  S.mail=makeMail({icon:k=>pictures[k],coins:()=>CB.coinsNow(),who:()=>{try{return JSON.parse(localStorage.getItem('nine.ids')).now||''}catch{return ''}},
   give(g){if(g.coin)CB.gain(g.coin);if(g.star)S.bag.add('star',g.star);if(g.crown)S.bag.add('crown',g.crown);if(g.gem)CB.award(g.gem)},sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,
-  busy:()=>shut()||talk.isOpen||S.guild.isOpen,opened:()=>S.post.enter('mail'),closed:()=>S.post.exit(),girl:()=>S.post.fetch(),say:t=>S.post.say(t),cheer:()=>S.post.cheer()})
- S.post=makePost({T,s,cam,r,P,field,wrap:seeThrough,veilB,glass:r.domElement,talk,name:()=>gate&&gate.name||'นักเดินทาง',waiting:()=>S.mail.waiting,gifts:()=>S.mail.gifts,busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||!!S.act,stop,maid:{x:maidX,z:maidZ,body:maid,frame:dt=>maidFrame(dt),says:()=>maidSay.m.visible},fast:()=>frameCap===60,
-  walkTo:w=>{auto.set(false);S.walk={...w,t:0,stuck:0}},back(){hero.visible=shade.visible=true;stick=[0,0];keys={};clock.getDelta()}})
+  busy:()=>shut()||talk.isOpen||S.guild.isOpen||S.refine.isOpen,opened:()=>S.post.enter('mail'),closed:()=>S.post.exit(),girl:()=>S.post.fetch(),say:t=>S.post.say(t),cheer:()=>S.post.cheer()})
+ S.post=makePost({T,s,cam,r,P,field,wrap:seeThrough,veilB,glass:r.domElement,talk,name:()=>gate&&gate.name||'นักเดินทาง',waiting:()=>S.mail.waiting,gifts:()=>S.mail.gifts,busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||!!S.act,stop,maid:{x:maidX,z:maidZ,body:maid,frame:dt=>maidFrame(dt),says:()=>maidSay.m.visible},fast:()=>frameCap===60,
+  walkTo:w=>{auto.set(false);const way=route(w),go=i=>{const p=way[i],end=i===way.length-1;S.walk={x:p.x,z:p.z,stop:end?w.stop:.35,then:()=>end?w.then():go(i+1),t:0,stuck:0}};go(0)},back(){hero.visible=shade.visible=true;stick=[0,0];keys={};clock.getDelta()}})
  // the guild: its window looks at the banner court, and he stands there in it
  S.guild=makeGuild({icon:k=>pictures[k],coins:()=>CB.coinsNow(),crowns:()=>S.bag.have.crown||0,level:()=>CB.levelNow(),who:()=>{try{return JSON.parse(localStorage.getItem('nine.ids')).now||''}catch{return ''}},
   give(g){if(g.coin)CB.gain(g.coin);if(g.star)S.bag.add('star',g.star);if(g.crown)S.bag.add('crown',g.crown)},spend(c,k){if(c)CB.gain(-c);if(k)S.bag.take('crown',k)},sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,
@@ -1472,6 +1485,15 @@ if(window.makePost&&!document.body.classList.contains('pc')){
  S.court=makeCourt({T,s,cam,P,field,post:S.post,wrap:seeThrough,box:()=>S.guild.box(),open:()=>S.guild.open()});S.post.folk.push(S.court);S.seat=makeSeat({T,cam,P,field,post:S.post,box:()=>S.guild.box(),open:()=>S.guild.open()});S.post.folk.push(S.seat)
  // the castle wears the colours of his guild; who has none sees those of the first guild of the land
  let first=null;field.wear=async()=>{const i=field.isle;if(!i)return;const g=S.guild.guild;if(g&&g.crest)return i.dress(g.crest,g.lv||1);if(!first||Date.now()-first.at>6e4){const f=await S.guild.first();if(f||!first)first={at:Date.now(),f}}const f=first.f;if(!S.guild.guild)return i.dress(f?f.crest:'',f?f.lv:1)};S.court.banner(S.guild.guild?S.guild.guild.crest:'')
+ // refining: the window looks at the forge at the end of the row
+ S.refine=makeRefine({bag,icon:k=>pictures[k],coins:()=>CB.coinsNow(),spend:c=>CB.gain(-c),earn:c=>CB.gain(c),name:()=>gate&&gate.name||'นักเดินทาง',sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,forge:()=>S.forge,talk:()=>talk,tell:t=>CB.say(t,2600),
+  busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||!!S.act,opened:()=>{stop();S.post.enter('refine',S.forge)},closed:()=>S.post.exit(),changed(){CB.refit();shine();hud.read&&0},done:()=>hud.did('refine')})
+ {const glints=new Map();S.forge=makeForge({T,s,cam,r,P,field,post:S.post,wrap:seeThrough,veilB,sound:()=>SFX.tools,box:()=>S.refine.box(),words:o=>S.refine.words(o),ready:()=>S.refine.ready(),busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen,
+  glint(o,lv){for(const [k,g] of glints)if(k!==o)g.set(0);if(!o||!glint)return;let g=glints.get(o);if(!g)glints.set(o,g=glint.of(o,.10,1.012));g.set(lv)},
+  // a copy of the thing itself, in the light of the forge
+  thing(k,kit){if(k==='coat')return {o:kit.make('coat'),way:'coat'};const g=new T.Group();if(k==='santa'){const c=bones[0].children.find(c=>c.name==='Winter cap').clone();c.visible=true;c.matrixAutoUpdate=false;c.matrix.identity();g.add(c);return {o:g,way:'hat'}}
+   if(!swords[k])return null;const c=swords[k].clone();let tone=null;c.visible=true;g.scale.set(.93,1.10,.95);if(k==='iron'){const m=c.material,u={...m.uniforms,lit:{value:new V(-.4,.7,.6)},tn:{value:new V(1,1,1)}};c.material=new T.ShaderMaterial({uniforms:u,vertexShader:m.vertexShader,fragmentShader:m.fragmentShader});tone=(a,b,d)=>{u.tn.value.copy(b);u.lit.value.copy(d)}}g.add(c);return {o:g,way:'blade',tone}}});S.post.folk.push(S.forge)}
+ S.refine.read();if(blade)blade.live=true;shine();CB.refit()
  S.plate=makePlate({T,cam,P,body:hero,name:()=>gate&&gate.name||'นักดาบ'});if(S.guild.guild)S.plate.guild(S.guild.guild)}
 function tick(now){
 if(tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}

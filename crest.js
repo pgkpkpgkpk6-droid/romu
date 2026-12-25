@@ -27,7 +27,7 @@ function soften(src,w,h,r){ // three plain means one after another make a soft o
  return a}
 function relief(w,h,paint,metal,r,deep=1){ // paint(g) draws the shape in white
  const c=sheet(w,h),g=c.getContext('2d',{willReadFrequently:true});g.fillStyle=g.strokeStyle='#fff';paint(g);const im=g.getImageData(0,0,w,h),d=im.data,a=new Float32Array(w*h);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]/255
- const A=soften(a,w,h,r*.34),B=soften(a,w,h,r),R=ramps[metal],k=deep*r*1.9
+ const A=soften(a,w,h,r*.34),B=soften(a,w,h,r),R=ramps[metal]||metal,k=deep*r*1.9
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!a[i])continue;const l=x?i-1:i,e=x<w-1?i+1:i,u=y?i-w:i,v=y<h-1?i+w:i
   const nx=(A[l]-A[e])*k*.42+(B[l]-B[e])*k,ny=(A[u]-A[v])*k*.42+(B[u]-B[v])*k,q=1/sqrt(nx*nx+ny*ny+1),lit=(-.46*nx-.68*ny+.57)*q,s=max(0,(-.27*nx-.40*ny+.876)*q),t=max(0,min(255,(lit*.60+.16+.10*(1-y/h)+.55*s**26)*255))|0
   d[i*4]=R[t*3];d[i*4+1]=R[t*3+1];d[i*4+2]=R[t*3+2]}
