@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ROMU ย้ายบ้านแล้ว</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="https://romu-game.pages.dev/">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ROMU"><meta name="theme-color" content="#170f49">
+<link rel="manifest" href="/romu/manifest.webmanifest"><link rel="icon" href="/romu/icon-192.png"><link rel="apple-touch-icon" href="/romu/icon-180.png">
+<noscript><meta http-equiv="refresh" content="3;url=https://romu-game.pages.dev/"></noscript>
+<style>
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;min-height:100dvh;box-sizing:border-box;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 38%,#4d3683,#33236f 52%,#170f49);color:#fff;font:400 17px/1.6 system-ui,-apple-system,"Noto Sans Thai",sans-serif;-webkit-text-size-adjust:100%}
+main{width:min(430px,100%);display:grid;justify-items:center;gap:12px;text-align:center}
+img{width:min(100%,46vh,400px);min-width:200px;height:auto;aspect-ratio:1000/553;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent);mask-image:radial-gradient(closest-side,#000 70%,transparent)}
+h1{margin:0;font-size:25px;line-height:1.35;font-weight:700}p{margin:0;max-width:22em;color:#efe9ff;text-wrap:balance}
+ol{margin:2px 0;padding:0;list-style:none;display:grid;gap:8px;width:100%;counter-reset:n;text-align:left}li{counter-increment:n;display:flex;gap:11px;align-items:center;padding:9px 14px;border-radius:14px;background:#ffffff1a;line-height:1.45}li:before{content:counter(n);flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#3a2204;background:linear-gradient(#ffe9a8,#f6bd4a)}
+a,button{display:inline-grid;place-items:center;box-sizing:border-box;min-height:52px;min-width:210px;padding:0 30px;border:0;border-radius:27px;font:700 18px/1.2 system-ui,sans-serif;color:#fff;text-decoration:none;text-shadow:0 1px 2px #7c3a08;background:linear-gradient(#ffc163,#f59222 52%,#e2750f);box-shadow:0 0 0 1.5px #7c3a08,0 4px 0 #9a4b0c,inset 0 1px 0 #fff3c9;cursor:pointer}
+button{min-height:46px;font-size:16px;text-shadow:none;background:#ffffff24;box-shadow:inset 0 0 0 1.5px #ffffff66}a:active,button:active{transform:translateY(2px)}a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+div{display:flex;flex-wrap:wrap;justify-content:center;gap:11px 12px;margin-bottom:4px}small{font-size:14px;color:#d9d0f5}[hidden]{display:none!important}
+@media(max-height:430px){main{width:min(760px,100%);grid-template-columns:minmax(0,300px) minmax(0,1fr);column-gap:26px;gap:8px}img{grid-row:1/9;align-self:center;width:100%;min-width:0}h1{font-size:22px}body{font-size:15.5px}li{padding:6px 12px}a,button{min-height:46px;min-width:170px;padding:0 20px}}@media(max-width:370px){img{width:220px}body{font-size:16px}li{padding:7px 12px}}
+</style></head>
+<body><main>
+<img src="/romu/moved.webp" alt="ROMU" width="1000" height="553">
+<h1>ย้ายบ้านแล้ว</h1>
+<p id="t">ล็อกอินไอดีเดิมได้เลย เซฟกับของอยู่ครบ</p>
+<ol id="s" hidden><li>เปิดบ้านใหม่ใน Safari หรือ Chrome</li><li>กด ติดตั้งเกม ที่หน้าแรก</li><li>ลบไอคอนเก่าอันนี้ทิ้งได้</li></ol>
+<div><a id="g" href="https://romu-game.pages.dev/">ไปบ้านใหม่</a><button id="c" type="button" hidden>ก๊อปลิงก์ใหม่</button></div>
+<small id="w" role="status"></small>
+</main>
+<script>
+// The game has moved. Whoever comes by goes on to its new home by himself, with the invitation he carries (?party=, #...).
+// An icon on the home screen cannot go along (outside its own address there is no full screen), so there the way to a new icon is shown.
+(function(){
+var HOME='https://romu-game.pages.dev/',to=HOME+location.search+location.hash,e=function(i){return document.getElementById(i)}
+var icon=navigator.standalone===true||['standalone','fullscreen'].some(function(m){return window.matchMedia&&matchMedia('(display-mode: '+m+')').matches})
+e('g').href=to
+if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(function(l){l.forEach(function(r){r.update().catch(function(){})})}).catch(function(){})
+if(icon){
+ e('t').textContent='ไอคอนนี้เป็นของบ้านเก่า ทำไอคอนใหม่ครั้งเดียว แล้วเล่นเต็มจอได้เหมือนเดิม ไอดีกับเซฟอยู่ครบ';e('s').hidden=e('c').hidden=false;e('g').textContent='เปิดบ้านใหม่';e('g').target='_blank';e('g').rel='noopener'
+ e('c').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(to):Promise.reject()).then(function(){b.textContent='ก๊อปแล้ว'},function(){e('w').textContent=to})}
+}else{e('w').textContent='กำลังพาไป…';setTimeout(function(){location.replace(to)},2600)}
+})()
+</script></body></html>
