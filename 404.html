@@ -7,36 +7,83 @@
 <link rel="manifest" href="/romu/manifest.webmanifest"><link rel="icon" href="/romu/icon-192.png"><link rel="apple-touch-icon" href="/romu/icon-180.png">
 <noscript><meta http-equiv="refresh" content="3;url=https://romu-game.pages.dev/"></noscript>
 <style>
-html,body{margin:0;min-height:100%}
-body{min-height:100vh;min-height:100dvh;box-sizing:border-box;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 38%,#4d3683,#33236f 52%,#170f49);color:#fff;font:400 17px/1.6 system-ui,-apple-system,"Noto Sans Thai",sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;min-height:100%}*{box-sizing:border-box}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 38%,#4d3683,#33236f 52%,#170f49) #170f49;color:#fff;font:400 17px/1.6 system-ui,-apple-system,"Noto Sans Thai",sans-serif;-webkit-text-size-adjust:100%}
 main{width:min(430px,100%);display:grid;justify-items:center;gap:12px;text-align:center}
 img{width:min(100%,46vh,400px);min-width:200px;height:auto;aspect-ratio:1000/553;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent);mask-image:radial-gradient(closest-side,#000 70%,transparent)}
 h1{margin:0;font-size:25px;line-height:1.35;font-weight:700}p{margin:0;max-width:22em;color:#efe9ff;text-wrap:balance}
 ol{margin:2px 0;padding:0;list-style:none;display:grid;gap:8px;width:100%;counter-reset:n;text-align:left}li{counter-increment:n;display:flex;gap:11px;align-items:center;padding:9px 14px;border-radius:14px;background:#ffffff1a;line-height:1.45}li:before{content:counter(n);flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#3a2204;background:linear-gradient(#ffe9a8,#f6bd4a)}
-a,button{display:inline-grid;place-items:center;box-sizing:border-box;min-height:52px;min-width:210px;padding:0 30px;border:0;border-radius:27px;font:700 18px/1.2 system-ui,sans-serif;color:#fff;text-decoration:none;text-shadow:0 1px 2px #7c3a08;background:linear-gradient(#ffc163,#f59222 52%,#e2750f);box-shadow:0 0 0 1.5px #7c3a08,0 4px 0 #9a4b0c,inset 0 1px 0 #fff3c9;cursor:pointer}
-button{min-height:46px;font-size:16px;text-shadow:none;background:#ffffff24;box-shadow:inset 0 0 0 1.5px #ffffff66}a:active,button:active{transform:translateY(2px)}a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-div{display:flex;flex-wrap:wrap;justify-content:center;gap:11px 12px;margin-bottom:4px}small{font-size:14px;color:#d9d0f5}[hidden]{display:none!important}
-@media(max-height:430px){main{width:min(760px,100%);grid-template-columns:minmax(0,300px) minmax(0,1fr);column-gap:26px;gap:8px}img{grid-row:1/9;align-self:center;width:100%;min-width:0}h1{font-size:22px}body{font-size:15.5px}li{padding:6px 12px}a,button{min-height:46px;min-width:170px;padding:0 20px}}@media(max-width:370px){img{width:220px}body{font-size:16px}li{padding:7px 12px}}
+a.go,button{display:inline-grid;place-items:center;min-height:52px;min-width:210px;padding:0 30px;border:0;border-radius:27px;font:700 18px/1.2 system-ui,sans-serif;color:#fff;text-decoration:none;text-shadow:0 1px 2px #7c3a08;background:linear-gradient(#ffc163,#f59222 52%,#e2750f);box-shadow:0 0 0 1.5px #7c3a08,0 4px 0 #9a4b0c,inset 0 1px 0 #fff3c9;cursor:pointer}
+button.soft{min-height:46px;font-size:16px;text-shadow:none;background:#ffffff24;box-shadow:inset 0 0 0 1.5px #ffffff66}a.go:active,button:active{transform:translateY(2px)}button[disabled]{filter:saturate(.4);opacity:.8}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+.two{display:flex;flex-wrap:wrap;justify-content:center;gap:11px 12px;margin-bottom:4px}small{font-size:14px;color:#d9d0f5}[hidden]{display:none!important}
+.mine{display:flex;align-items:center;justify-content:center;gap:10px 22px;flex-wrap:wrap;width:100%;padding:11px 16px;border-radius:16px;background:#ffffff1f;box-shadow:inset 0 0 0 1.5px #f4cf7499;font-weight:700;font-size:19px;line-height:1.4}.mine span{display:grid}.mine small{font-weight:400;font-size:13.5px;line-height:1.35;color:#e9e1ff}
+form{display:grid;gap:9px;width:100%;justify-items:center}label{display:grid;gap:3px;width:100%;text-align:left;font-size:14.5px;line-height:1.4;color:#efe9ff}input{width:100%;height:48px;padding:0 15px;border:0;border-radius:13px;background:#fffdf6;box-shadow:inset 0 0 0 1.5px #cfa65a;color:#2a1f55;font:500 17px/1.2 system-ui,sans-serif;-webkit-appearance:none;appearance:none}
+.eye{position:relative}.eye button{position:absolute;right:5px;bottom:5px;min-width:0;min-height:38px;padding:0 12px;border-radius:10px;font-size:14px;color:#4936b4;background:#ece5ff;box-shadow:none;text-shadow:none}
+#no{min-height:22px;color:#ffd1c4;font-weight:600;font-size:15px;line-height:1.45}#skip{background:none;box-shadow:none;min-height:40px;font-weight:500;font-size:15px;text-decoration:underline;text-underline-offset:3px;text-shadow:none;color:#d9d0f5}.code{letter-spacing:.06em;font-size:18px;white-space:nowrap}
+body.save img{width:min(62%,30vh,230px);min-width:150px}body.save main{gap:9px}
+@media(max-height:430px){main{width:min(760px,100%);grid-template-columns:minmax(0,300px) minmax(0,1fr);column-gap:26px;gap:8px}img,body.save img{grid-row:1/12;align-self:center;width:100%;min-width:0}h1{font-size:22px}body{font-size:15.5px}li{padding:6px 12px}a.go,button{min-height:46px;min-width:170px;padding:0 20px}input{height:42px}}@media(max-width:370px){img{width:220px}body{font-size:16px}li{padding:7px 12px}}
 </style></head>
 <body><main>
 <img src="/romu/moved.webp" alt="ROMU" width="1000" height="553">
-<h1>ย้ายบ้านแล้ว</h1>
+<h1 id="h">ย้ายบ้านแล้ว</h1>
 <p id="t">ล็อกอินไอดีเดิมได้เลย เซฟกับของอยู่ครบ</p>
-<ol id="s" hidden><li>เปิดบ้านใหม่ใน Safari หรือ Chrome</li><li>กด ติดตั้งเกม ที่หน้าแรก</li><li>ลบไอคอนเก่าอันนี้ทิ้งได้</li></ol>
-<div><a id="g" href="https://romu-game.pages.dev/">ไปบ้านใหม่</a><button id="c" type="button" hidden>ก๊อปลิงก์ใหม่</button></div>
+<div class="mine" id="m" hidden></div>
+<form id="f" hidden novalidate>
+<label>ตั้งชื่อบัญชี<input id="i" type="text" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="a-z หรือ 0-9 ยาว 4-16 ตัว"></label>
+<label class="eye">ตั้งรหัสผ่าน<input id="p" type="password" maxlength="64" autocomplete="new-password" placeholder="8 ตัวขึ้นไป"><button type="button" id="y" aria-pressed="false">ดูรหัส</button></label>
+<label id="nl">ชื่อตัวละคร<input id="n" type="text" maxlength="24" autocomplete="nickname" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="2 ตัวขึ้นไป"></label>
+<div id="no" role="alert"></div>
+<button id="b">ย้ายเซฟไปบ้านใหม่</button>
+</form>
+<ol id="s" hidden></ol>
+<div class="two" id="two"><a class="go" id="g" href="https://romu-game.pages.dev/">ไปบ้านใหม่</a><button class="soft" id="c" type="button" hidden>ก๊อปลิงก์ใหม่</button></div>
+<button id="skip" type="button" hidden>ไม่เอาเซฟนี้ ไปบ้านใหม่เลย</button>
 <small id="w" role="status"></small>
 </main>
 <script>
 // The game has moved. Whoever comes by goes on to its new home by himself, with the invitation he carries (?party=, #...).
+// What was played here without an ID on the server lives only on this phone, in this very place: it is shown, and one new ID takes it to the new home
+// (the server's own "join", as in the game's gate.js: the password never leaves the phone, only a key stretched from it). Nothing here is ever deleted.
 // An icon on the home screen cannot go along (outside its own address there is no full screen), so there the way to a new icon is shown.
 (function(){
-var HOME='https://romu-game.pages.dev/',to=HOME+location.search+location.hash,e=function(i){return document.getElementById(i)}
+var HOME='https://romu-game.pages.dev/',API='https://romu-api.romu-game.workers.dev/api/',KEYS=['nine.realm.forest.training.1','nine.coins','nine.loot','nine.bag','nine.quest','nine.mail']
+var to=HOME+location.search+location.hash,e=function(i){return document.getElementById(i)},get=function(k){try{return localStorage.getItem(k)}catch(_){return null}},busy=false
 var icon=navigator.standalone===true||['standalone','fullscreen'].some(function(m){return window.matchMedia&&matchMedia('(display-mode: '+m+')').matches})
 e('g').href=to
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(function(l){l.forEach(function(r){r.update().catch(function(){})})}).catch(function(){})
-if(icon){
- e('t').textContent='ไอคอนนี้เป็นของบ้านเก่า ทำไอคอนใหม่ครั้งเดียว แล้วเล่นเต็มจอได้เหมือนเดิม ไอดีกับเซฟอยู่ครบ';e('s').hidden=e('c').hidden=false;e('g').textContent='เปิดบ้านใหม่';e('g').target='_blank';e('g').rel='noopener'
- e('c').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(to):Promise.reject()).then(function(){b.textContent='ก๊อปแล้ว'},function(){e('w').textContent=to})}
-}else{e('w').textContent='กำลังพาไป…';setTimeout(function(){location.replace(to)},2600)}
+function steps(l){e('s').textContent='';l.forEach(function(t){var q=document.createElement('li');q.textContent=t;e('s').append(q)});e('s').hidden=!l.length}
+function cells(l){e('m').textContent='';l.forEach(function(c){var s=document.createElement('span'),k=document.createElement('small'),v=document.createElement('b');k.textContent=c[0];v.textContent=c[1];if(c[2])v.className=c[2];s.append(k,v);e('m').append(s)});e('m').hidden=!l.length}
+function rank(s){var l=1,x=0;try{var d=JSON.parse(s[KEYS[0]]);l=+d.level||1;x=+d.xp||0}catch(_){}return [l,x,+(s&&s[KEYS[1]])||0]}
+function more(a,b){for(var i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i];return false}
+// the hero on this phone who has come furthest and is not on the server
+function find(){var live={},b={now:'',list:{}},L=[],best=null
+ KEYS.forEach(function(k){var v=get(k);if(v!==null)live[k]=v});try{var q=JSON.parse(get('nine.ids'));if(q&&q.list&&typeof q.list==='object')b=q}catch(_){}
+ var now=b.now&&b.list[b.now];if(!(now&&now.cloud))L.push({save:live,name:now&&now.name||'',id:now?b.now:''});if(b.now&&b.guest)L.push({save:b.guest,name:'',id:''})
+ for(var i in b.list)if(i!==b.now&&!b.list[i].cloud&&b.list[i].save)L.push({save:b.list[i].save,name:b.list[i].name||'',id:i})
+ L.forEach(function(h){h.rank=rank(h.save);if(more(h.rank,[1,0,0])&&(!best||more(h.rank,best.rank)))best=h});return best}
+var gone=null;try{gone=JSON.parse(get('romu.moved'))}catch(_){}
+function on(){ // to the new home
+ document.body.classList.remove('save');e('f').hidden=e('skip').hidden=true;e('two').hidden=false
+ if(icon){e('h').textContent='ย้ายบ้านแล้ว';e('t').textContent='ไอคอนนี้เป็นของบ้านเก่า ทำไอคอนใหม่ครั้งเดียว แล้วเล่นเต็มจอได้เหมือนเดิม';steps(['เปิดบ้านใหม่ใน Safari หรือ Chrome','กด ติดตั้งเกม ที่หน้าแรก','เปิดจากไอคอนใหม่ แล้วล็อกอิน'+(gone&&gone.id?'ไอดี '+gone.id:'ไอดีเดิม')]);e('c').hidden=false;e('g').textContent='เปิดบ้านใหม่';e('g').target='_blank';e('g').rel='noopener'
+  e('c').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(to):Promise.reject()).then(function(){b.textContent='ก๊อปแล้ว'},function(){e('w').textContent=to})}}
+ else{e('w').textContent='กำลังพาไป…';setTimeout(function(){location.replace(to)},2600)}}
+function done(id,code){gone={id:id,at:Date.now()};try{localStorage.setItem('romu.moved',JSON.stringify(gone))}catch(_){}
+ e('f').hidden=e('skip').hidden=true;e('two').hidden=false;e('h').textContent='ย้ายเซฟแล้ว';e('t').textContent='แคปหน้าจอนี้เก็บไว้ รหัสกู้ใช้ตอนลืมรหัสผ่าน';cells([['ไอดี',id],['รหัสกู้',code||'-','code']])
+ if(icon){steps(['ปิดหน้านี้ แล้วเปิดไอคอนใหม่ของ ROMU','แตะเข้าเกม เลือก เข้าสู่ระบบ','ใส่ไอดีกับรหัสผ่านที่เพิ่งตั้ง']);e('g').textContent='ยังไม่มีไอคอนใหม่ เปิดบ้านใหม่';e('g').target='_blank'}else{steps(['กดไปบ้านใหม่','แตะเข้าเกม เลือก เข้าสู่ระบบ','ใส่ไอดีกับรหัสผ่านที่เพิ่งตั้ง'])}scrollTo(0,0)}
+function key(id,pass){var t=new TextEncoder();return crypto.subtle.importKey('raw',t.encode(pass.normalize('NFC')),'PBKDF2',false,['deriveBits']).then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode('nine-realm:'+id),iterations:300000},k,256)}).then(function(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b)))})}
+function ask(h){
+ document.body.classList.add('save');e('h').textContent='เซฟของคุณยังอยู่ที่นี่';e('t').textContent='ตั้งไอดีครั้งเดียว เซฟนี้จะตามไปบ้านใหม่ และเล่นต่อได้ทุกเครื่อง';cells([['เลเวล',String(h.rank[0])],['เหรียญ',h.rank[2].toLocaleString('en-US')]].concat(h.name?[['ตัวละคร',h.name]]:[]))
+ e('two').hidden=true;e('f').hidden=e('skip').hidden=false;if(/^[a-z0-9_]{4,16}$/.test(h.id))e('i').value=h.id;e('nl').hidden=!!h.name
+ e('y').onclick=function(){var s=e('p').type==='password';e('p').type=s?'text':'password';this.textContent=s?'ซ่อน':'ดูรหัส';this.setAttribute('aria-pressed',String(s))}
+ e('i').oninput=function(){var v=this.value.toLowerCase().replace(/\s/g,'');if(v!==this.value)this.value=v}
+ e('skip').onclick=function(){if(!busy)on()}
+ e('f').onsubmit=function(v){v.preventDefault();if(busy)return;var id=e('i').value.trim().toLowerCase(),pass=e('p').value,name=h.name||e('n').value.trim(),say=function(t,f){e('no').textContent=t;if(f)e(f).focus()}
+  if(!/^[a-z0-9_]{4,16}$/.test(id))return say('ชื่อบัญชีใช้ a-z หรือ 0-9 ยาว 4-16 ตัว','i');if(pass.length<8)return say('รหัสผ่านต้องยาว 8 ตัวขึ้นไป','p')
+  var ok=false;try{ok=new RegExp('^[\\p{L}\\p{M}\\p{N} ._-]{2,24}$','u').test(name)}catch(_){ok=name.length>1}if(!ok)return say('ชื่อตัวละครใช้ตัวอักษรหรือตัวเลข 2 ตัวขึ้นไป','n')
+  busy=true;e('b').disabled=true;e('b').textContent='กำลังย้าย…';say('')
+  var save={};KEYS.forEach(function(k){if(typeof h.save[k]==='string'&&h.save[k].length<=6000)save[k]=h.save[k]})
+  key(id,pass).then(function(k){return fetch(API+'join',{method:'POST',cache:'no-store',credentials:'omit',headers:{'content-type':'text/plain'},body:JSON.stringify({id:id,key:k,name:name,save:save})})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok)return done(id,j.rescue)
+   say(j&&j.why==='taken'?'มีคนใช้ชื่อบัญชีนี้แล้ว ลองชื่ออื่น':j&&j.why==='slow'?'ลองหลายครั้งเกินไป รอสักพักแล้วลองใหม่':'ย้ายไม่สำเร็จ ลองเปลี่ยนชื่อแล้วกดอีกครั้ง',j&&j.why==='taken'?'i':'')},function(){say('ต่อเซิร์ฟเวอร์ไม่ได้ เช็กเน็ตแล้วลองอีกครั้ง')}).then(function(){busy=false;e('b').disabled=false;e('b').textContent='ย้ายเซฟไปบ้านใหม่'})}}
+var hero=gone&&gone.id?null:find();if(hero)ask(hero);else{if(gone&&gone.id)e('t').textContent='เซฟอยู่ในไอดี '+gone.id+' แล้ว ล็อกอินที่บ้านใหม่ได้เลย';on()}
 })()
 </script></body></html>
