@@ -1,0 +1,18 @@
+/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/*.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/vfx/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+/splash/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+/sw.js
+  ! Cache-Control
+  Cache-Control: no-cache
