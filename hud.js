@@ -127,7 +127,7 @@ for(const [k,t,n] of SK){const b=el('button',{type:'button',title:t+' ('+n+')',i
 {const b=el('button',{type:'button',className:'free',innerHTML:svg('plus',2.200)});b.setAttribute('aria-label','ช่องสกิลว่าง');b.onclick=()=>api.say('ช่องสกิลว่าง ยังไม่มีสกิลใหม่',2200);bar4.append(b)}
 /* he hops on the button too, when he really leaves the ground */
 const still_=matchMedia('(prefers-reduced-motion:reduce)')
-function hop(){if(still_.matches)return;const [air,man]=document.getElementById('bJump').querySelectorAll('use');if(!man.animate)return;const q=man.ownerSVGElement.viewBox.baseVal.width/64,Y=v=>'translateY('+v*q+'px)'
+function hop(){if(window.PAD){window.PAD.hop();return}if(still_.matches)return;const [air,man]=document.getElementById('bJump').querySelectorAll('use');if(!man.animate)return;const q=man.ownerSVGElement.viewBox.baseVal.width/64,Y=v=>'translateY('+v*q+'px)'
  man.animate([{transform:Y(6)+' scale(1.080,.860)'},{transform:Y(-10)+' scale(.950,1.070)',offset:.340},{transform:Y(-4),offset:.680},{transform:'none'}],{duration:480,easing:'ease-out'})
  air.animate([{opacity:1,transform:'scale(.550)'},{opacity:1,transform:'scale(1.250)',offset:.300},{opacity:0,transform:'scale(1.500)',offset:.620},{opacity:0,transform:'scale(.800)',offset:.640},{opacity:1,transform:'none'}],{duration:620})}
 const typing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'')

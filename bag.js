@@ -11,9 +11,9 @@ const ITEM={
  santa:{name:'หมวกซานต้า',rank:'good',type:'wear',slot:'head',text:'หมวกแดงปุยขาว ใส่แล้วอุ่นไปทั้งทุ่ง'}}
 // refined things are a matter of the phone; elsewhere they are only kept
 const PH=typeof PHONE!=='undefined'&&PHONE&&!!window.FORGEKIT
-if(PH){ITEM.ore={name:'แร่ดาวตก',rank:'rare',type:'mat',text:'เศษดาวที่ร่วงลงทุ่ง สไลม์ชอบกลืนเข้าไป เอาไปให้ลุงบรูโน่ที่โรงตีเหล็กในหมู่บ้านตีบวกของ'};ITEM.coat={name:'ชุดนักเดินทาง',rank:'common',type:'wear',slot:'body',text:'เสื้อคลุมสีกรมท่าขลิบทอง ทนทั้งแดดทั้งฝน'};ITEM.iron.text='เหล็กขึ้นสนิมแต่ยังคม ด้ามพันหนังจับถนัดมือ';ITEM.crystal.text='ใบดาบคริสตัลสีฟ้าประดับทอง'}
+if(PH){ITEM.ore={name:'แร่ดาวตก',rank:'rare',type:'mat',text:'เศษดาวที่ร่วงลงทุ่ง สไลม์ชอบกลืนเข้าไป เอาไปให้ลุงบรูโน่ที่โรงตีเหล็กในหมู่บ้านตีบวกของ'};ITEM.coat={name:'ชุดนักเดินทาง',rank:'common',type:'wear',slot:'body',text:'เสื้อคลุมสีกรมท่าขลิบทอง ทนทั้งแดดทั้งฝน'};if(window.makePotions){ITEM.red={name:'ยาแดง',rank:'common',type:'use',flask:true,text:'ดื่มแล้วเลือดเพิ่ม 40% ทันที'};ITEM.blue={name:'ยาน้ำเงิน',rank:'good',type:'use',flask:true,text:'ดื่มแล้วสกิลทั้ง 4 ท่าพร้อมใช้ทันที'}}ITEM.iron.text='เหล็กขึ้นสนิมแต่ยังคม ด้ามพันหนังจับถนัดมือ';ITEM.crystal.text='ใบดาบคริสตัลสีฟ้าประดับทอง'}
 const LOOK={coin:['เหรียญทอง','#ffd76a'],gem:['คริสตัล EXP','#7fd4ff']}
-const ORDER=PH?['star','crown','ore','iron','crystal','coat','santa']:['star','crown','iron','crystal','santa'],CELLS=20,TOP=10
+const ORDER=PH?[...(window.makePotions?['red','blue']:[]),'star','crown','ore','iron','crystal','coat','santa']:['star','crown','iron','crystal','santa'],CELLS=20,TOP=10
 const P={ // line drawings, 24 x 24
  bag:'<path d="M8.300 6.400V5.200A3.700 3.700 0 0 1 12 1.500a3.700 3.700 0 0 1 3.700 3.700v1.200M6.600 6.400h10.800a2.600 2.600 0 0 1 2.600 2.600v9.700a2.800 2.800 0 0 1-2.800 2.800H6.800A2.800 2.800 0 0 1 4 18.700V9a2.600 2.600 0 0 1 2.600-2.600zM4 12.300h16M9.600 10.800h4.800v3.600H9.600z"/>',
  all:'<path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/>',
@@ -80,7 +80,7 @@ const tint=(e,c)=>{e.style.setProperty('--hue',c);e.style.setProperty('--h',[1,3
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e}
 /* ---- what is in it ---- */
 const KEY='nine.bag';let have={},weapon='iron',fresh=new Set(),plus={},heat={},marks=[]
-function read(){have={};weapon='iron';fresh=new Set();plus={};heat={};marks=[];try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'){for(const k of ['iron','crystal','coat','santa']){const r=d.r?.[k],h=d.h?.[k];if(Number.isSafeInteger(r)&&r>0)plus[k]=Math.min(TOP,r);if(Number.isSafeInteger(h)&&h>0)heat[k]=Math.min(80,h)}if(Array.isArray(d.m))marks=d.m.filter(k=>typeof k==='string').slice(0,20);for(const k of ['star','crown','ore'])if(Number.isSafeInteger(d.n?.[k])&&d.n[k]>0)have[k]=Math.min(999,d.n[k]);if(ITEM[d.w]?.slot==='weapon')weapon=d.w;for(const k of Array.isArray(d.f)?d.f:[])if(have[k]&&ITEM[k])fresh.add(k)}}catch{}
+function read(){have={};weapon='iron';fresh=new Set();plus={};heat={};marks=[];try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'){for(const k of ['iron','crystal','coat','santa']){const r=d.r?.[k],h=d.h?.[k];if(Number.isSafeInteger(r)&&r>0)plus[k]=Math.min(TOP,r);if(Number.isSafeInteger(h)&&h>0)heat[k]=Math.min(80,h)}if(Array.isArray(d.m))marks=d.m.filter(k=>typeof k==='string').slice(0,20);for(const k of ['star','crown','ore','red','blue'])if(Number.isSafeInteger(d.n?.[k])&&d.n[k]>0)have[k]=Math.min(999,d.n[k]);if(ITEM[d.w]?.slot==='weapon')weapon=d.w;for(const k of Array.isArray(d.f)?d.f:[])if(have[k]&&(ITEM[k]||k==='red'||k==='blue'))fresh.add(k)}}catch{}
  api.wield(weapon);badge();if(open)paint()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,n:have,w:weapon,f:[...fresh],...(Object.keys(plus).length?{r:plus}:{}),...(Object.keys(heat).length?{h:heat}:{}),...(marks.length?{m:marks}:{})}))}catch{}}
 const count=k=>ITEM[k].type==='wear'?1:have[k]||0,wearing=k=>ITEM[k].slot==='weapon'?weapon===k:k==='coat'||k==='santa'&&api.hat.on(),plusOf=k=>plus[k]?' +'+plus[k]:''
@@ -88,7 +88,7 @@ const list=()=>ORDER.filter(k=>count(k)>0&&(kind==='all'||(ITEM[k].type==='mat'?
 /* ---- the button on the screen ---- */
 const button=el('button',{id:'bagButton',type:'button',innerHTML:svg('bag',1.8)+'<b hidden></b>'});button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false')
 const dot=button.lastChild
-function badge(){const n=[...fresh].reduce((a,k)=>a+(have[k]?1:0),0);dot.hidden=!n;dot.textContent=n;button.setAttribute('aria-label','กระเป๋า'+(n?' มีของใหม่ '+n+' อย่าง':''))}
+function badge(){const n=[...fresh].reduce((a,k)=>a+(have[k]&&ITEM[k]?1:0),0);dot.hidden=!n;dot.textContent=n;button.setAttribute('aria-label','กระเป๋า'+(n?' มีของใหม่ '+n+' อย่าง':''))}
 /* ---- the window ---- */
 const win=el('div',{id:'bagWin',hidden:true});let open=false,kind='all',pick=null,spin=.42,drag=null
 win.innerHTML=`<canvas class="still" aria-hidden="true"></canvas><div class="bagCard" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bagTitle"><svg class="crest" aria-hidden="true" viewBox="-12 -12 24 24"><path d="M${nine(11,5.600)}Z" fill="#fff3cf" stroke="#d99b35" stroke-width="1"/><circle r="2.600" fill="#58b8ff"/></svg>
@@ -115,10 +115,12 @@ function card(){
  if(!t){const s=SLOT.find(q=>'slot:'+q[0]===pick);tell.innerHTML=`<div class="none">${svg(s?s[0]:'bag')}</div><h3>${s?'ช่อง'+s[1]:'ยังไม่มีของ'}</h3><p>${s?'ยังไม่มีของสำหรับช่องนี้':'ปราบสไลม์แล้วเดินชนของที่ตกพื้น ของจะเข้ากระเป๋าเอง'}</p>`;return}
  const on=t.type==='wear'&&wearing(pick),full=pick==='crown'&&api.hp().now>=api.hp().max,only=on&&(t.slot==='weapon'||t.slot==='body'),gain=api.gain&&t.type==='wear'?api.gain(pick):''
  tell.innerHTML=`<img alt="" src="${api.icon(pick)}"><h3>${t.name}${plusOf(pick)}<span>${RANK[t.rank][0]}</span></h3><p>${t.text}${gain?' <b class="gain">'+gain+'</b>':''}</p><button type="button" class="doit${on?' off':''}"${full||only?' disabled':''}>${t.type==='mat'?'ไปหาช่างตีเหล็ก':t.type==='use'?full?'เลือดเต็มอยู่แล้ว':'ใช้ 1 ชิ้น':only?t.slot==='body'?'ใส่อยู่':'ถืออยู่':on?'ถอดออก':'สวมใส่'}</button>`
+ if(t.flask&&api.flask){const F=api.flask(),w=Math.ceil(F.left(pick)),no=F.why(pick),d=tell.querySelector('.doit');d.textContent=w>0?`รออีก ${w} วิ`:no||'ดื่ม 1 ขวด';d.disabled=w>0||!!no}
  tell.querySelector('.doit').onclick=act}
 function act(){const k=pick,t=ITEM[k];if(!t)return
  if(t.type==='mat'){hide();api.smith&&api.smith();return}
- if(t.type==='use'){if(!have[k])return;have[k]--;if(!have[k])delete have[k];fresh.delete(k);api.use(k);api.used&&api.used()}
+ if(t.flask){if(!api.flask||!api.flask().drink(k))return}
+ else if(t.type==='use'){if(!have[k])return;have[k]--;if(!have[k])delete have[k];fresh.delete(k);api.use(k);api.used&&api.used()}
  else if(t.slot==='weapon'){weapon=k;api.wield(k);api.chime('wear');api.wore&&api.wore('weapon',true)}else{api.hat.flip();api.chime('wear');api.wore&&api.wore(t.slot,wearing(k))}
  stage.classList.remove('lit');void stage.offsetWidth;stage.classList.add('lit');save();badge();if(!count(k)){const l=list();pick=l[0]||null}paint();const b=tell.querySelector('.doit');if(b&&!b.disabled)b.focus({preventScroll:true})}
 let shown=''

@@ -458,6 +458,33 @@ const LEAPS={
   {t:.62,hip:[-.007,.030,-.030],pel:[.10,0,0],sp:[.32,0,0],ch:[.32,0,0],hd:[.26,0,0],sh:[.03,.03],R:[-.160,.930,.290],Rp:[-1,-.1,-.4],Rc:[.8,.7],L:[.160,.930,.290],Lp:[1,-.1,-.4],Lc:[.8,.7],fR:[-.085,.450,.180,-.08,.50],fL:[.085,.460,.190,.08,.50],kR:[-.16,.8,1],kL:[.16,.8,1]},
   {t:.86,hip:[-.007,.000,-.030],pel:[.08,0,0],sp:[.06,0,0],ch:[-.02,0,0],hd:[-.04,0,0],sh:[.10,.10],R:[-.390,1.220,.050],Rp:[-.8,-.5,-.8],Rc:[.35,.3],Rs:[1,0],L:[.390,1.220,.050],Lp:[.8,-.5,-.8],Lc:[.35,.3],Ls:[1,0],fR:[-.090,.150,.080,-.10,.25],fL:[.090,.110,-.020,.10,.35],kR:[-.12,.1,1],kL:[.12,.1,1]},
   {t:1,hip:[-.007,-.030,-.030],pel:[.14,0,0],sp:[.06,0,0],ch:[.00,0,0],hd:[-.08,0,0],sh:[.08,.08],R:[-.390,1.130,.030],Rp:[-.8,-.3,-1],Rc:[.35,.3],Rs:[1,0],L:[.390,1.130,.030],Lp:[.8,-.3,-1],Lc:[.35,.3],Ls:[1,0],fR:[-.100,.010,.080,-.14,.05],fL:[.100,.010,-.040,.14,.15],kR:[-.14,0,1],kL:[.14,0,1]}]}}
+// a dash: off the toes of one foot, the whole body laid into the wind with the arms swept back like wings, low over the grass, and a heel reaches out to catch him. blade: the same with the sword trailing behind the hip
+{const mid=(p,q,w)=>Object.fromEntries(Object.keys(p).map(k=>[k,p[k].map((v,i)=>v+((q[k][i]||0)-v)*w)])),LEG={
+ a:{fR:[-.090,.045,-.400,-.08,1.10],fL:[.075,.190,.200,.05,.22],kR:[-.10,0,1],kL:[.12,.3,1]},
+ b:{fR:[-.085,.190,-.780,-.05,1.50],fL:[.080,.110,.290,.04,.12],kR:[-.08,-.2,1],kL:[.14,.3,1]},
+ c:{fR:[-.085,.215,-.740,-.05,1.46],fL:[.085,.075,.350,.04,-.06],kR:[-.08,-.2,1],kL:[.14,.3,1]},
+ d:{fR:[-.095,.080,-.360,-.10,.95],fL:[.100,.012,.330,.08,-.22],kR:[-.12,0,1],kL:[.14,.1,1]}}
+const BODY={
+ a:{hip:[-.007,-.140,.030],pel:[.30,-.10,0],sp:[.14,.08,0],ch:[.10,.10,0],hd:[-.38,-.06,0],sh:[.04,.04]},
+ b:{hip:[-.007,-.275,.085],pel:[.66,-.16,0],sp:[.19,.07,0],ch:[.08,.11,0],hd:[-.70,.00,0],sh:[.07,.07]},
+ c:{hip:[-.007,-.285,.060],pel:[.61,-.10,0],sp:[.18,.05,0],ch:[.07,.07,0],hd:[-.65,.00,0],sh:[.07,.07]},
+ d:{hip:[-.007,-.170,-.030],pel:[.20,.02,0],sp:[.09,.00,0],ch:[.04,.00,0],hd:[-.22,.00,0],sh:[.06,.06]}}
+const WING={
+ a:{R:[-.340,.940,-.160],Rp:[-.7,.1,-1],Rc:[.55,.45],Rs:[1,0],L:[.350,.960,-.140],Lp:[.7,.1,-1],Lc:[.55,.45],Ls:[1,0]},
+ b:{R:[-.400,.900,-.400],Rp:[-.55,.35,-1],Rc:[.18,.12],Rs:[1,0],L:[.420,.920,-.370],Lp:[.55,.35,-1],Lc:[.18,.12],Ls:[1,0]},
+ c:{R:[-.415,.900,-.385],Rp:[-.55,.3,-1],Rc:[.18,.12],Rs:[1,0],L:[.435,.920,-.355],Lp:[.55,.3,-1],Lc:[.18,.12],Ls:[1,0]},
+ d:{R:[-.390,.980,-.090],Rp:[-.8,.0,-1],Rc:[.35,.3],Rs:[1,0],L:[.390,1.000,-.060],Lp:[.8,.0,-1],Lc:[.35,.3],Ls:[1,0]}}
+LEG.g=mid(LEG.b,LEG.c,.5);BODY.g=mid(BODY.b,BODY.c,.5);LEG.f=mid(LEG.c,LEG.d,.62);BODY.f=mid(BODY.c,BODY.d,.62)
+// the sword goes round on his right side, never past his legs, low, its point behind him
+const TAIL={
+ a:{R:[-.420,.960,.060],Rp:[-.7,.0,-1],Ra:[-.72,.06,.70],Rb:[-.05,-1,0],Rw:[1],Rc:[1,1],L:[.360,.980,.020],Lp:[.8,-.1,-.8],Lc:[.55,.45]},
+ b:{R:[-.490,.900,-.040],Rp:[-.6,.1,-1],Ra:[-1,.10,-.10],Rb:[-.05,-1,0],Rw:[1],Rc:[1,1],L:[.390,.950,-.190],Lp:[.6,.2,-1],Lc:[.40,.3]},
+ g:{R:[-.470,.850,-.180],Rp:[-.6,.35,-1],Ra:[-.52,-.20,-.83],Rb:[-.15,-1,0],Rw:[1],Rc:[1,1],L:[.420,.940,-.330],Lp:[.55,.35,-1],Lc:[.25,.2]},
+ c:{R:[-.460,.840,-.190],Rp:[-.6,.35,-1],Ra:[-.30,-.30,-.91],Rb:[-.15,-1,0],Rw:[1],Rc:[1,1],L:[.430,.940,-.310],Lp:[.55,.3,-1],Lc:[.25,.2]},
+ f:{R:[-.470,.870,-.090],Rp:[-.6,.1,-1],Ra:[-.82,-.02,-.56],Rb:[-.05,-1,0],Rw:[1],Rc:[1,1],L:[.410,.980,-.120],Lp:[.7,.0,-1],Lc:[.40,.3]},
+ d:{R:[-.420,.920,.040],Rp:[-.7,.0,-1],Ra:[-.90,.02,.42],Rb:[-.05,-1,0],Rw:[1],Rc:[1,1],L:[.350,1.020,.060],Lp:[.8,-.2,-.8],Lc:[.50,.4]}}
+const keys=H=>[['a',0],['b',.26],['g',.48],['c',.70],['f',.88],['d',1]].filter(([k])=>H[k]).map(([k,t])=>({t,...BODY[k],...LEG[k],...H[k]}))
+LEAPS.dart={keys:keys(WING)};LEAPS.blade={keys:keys(TAIL)}}
 for(const k in LEAPS){const e=LEAPS[k];e.id=k;compile(e)}
 // what he does with the first half second on the ground: he sinks, the arms swing on, and up he comes. s: how hard
 const LANDED=pose({hip:[0,-.085,-.020],pel:[.20,0,0],sp:[.10,0,0],ch:[.05,0,0],hd:[-.20,0,0],sh:[.05,.05]}),BRAKED=pose({hip:[0,-.075,-.055],pel:[-.13,0,0],sp:[-.05,0,0],ch:[.06,0,0],hd:[.09,0,0],sh:[.05,.05]})
@@ -466,7 +493,10 @@ function settle(o,c,dt){ // over the pose of standing
  const L=o.landing;if(L){L.t+=dt;const u=L.t/L.dur;if(u>=1)o.landing=null;else{const k=L.s*ss(min(1,L.t/.055))*(1-ss((u-.16)/.84)),P=L.kind?BRAKED:LANDED,A=L.kind?BRAKER:LANDR,ka=k*.85*(1-ss((u-.05)/.75));for(let i=0;i<17;i++)c[i]+=P[i]*k
   if(!o.gest&&!o.emote){if(c[oR+12]<.02&&o.sword!=='hand'&&!o.sheath){for(let n=0;n<3;n++)c[oR+n]=mix(c[oR+n],A[n],ka)}if(c[oL+12]<.02){c[oL]=mix(c[oL],-A[0]*.98,ka);c[oL+1]=mix(c[oL+1],A[1]+.02,ka);c[oL+2]=mix(c[oL+2],A[2]+.04*(L.kind?1:0),ka)}}}}}
 // the shape in the air. T: how long this jump will last, from the speed upwards and the pull of the ground
-function leapPose(o,dt,I,c){if(o.airT===undefined||o.first||o.was!=='air'&&o.tag!=='air'&&!o.airOn){o.airOn=true;o.airT=0;const run=o.gv!==undefined&&o.tagF==='move'&&o.gv>3;o.leapN=(o.leapN||0)+1;o.leap=LEAPS[o.sword==='hand'||o.sheath||o.draw?(run?'leap':'hop'):run?(o.leapN%2?'leap':'flip'):'hop']
+function leapPose(o,dt,I,c){if(I.dart>=0){ // the dash: its time comes from outside; with free hands he pushes off with the foot that is on the ground
+  if(!o.airOn){o.airOn=true;o.leapSide=o.sword==='back'&&!o.sheath&&o.tagF==='move'&&o.phase>=.5?1:0;o.leap=o.sword==='hand'&&!o.sheath?LEAPS.blade:LEAPS.dart}
+  o.base.set(SC[o.cls]);keyed(o.leap,I.dart,o.base,c);if(o.leapSide)mirror(c);o.flip=0;return}
+ if(o.airT===undefined||o.first||o.was!=='air'&&o.tag!=='air'&&!o.airOn){o.airOn=true;o.airT=0;const run=o.gv!==undefined&&o.tagF==='move'&&o.gv>3;o.leapN=(o.leapN||0)+1;o.leap=LEAPS[o.sword==='hand'||o.sheath||o.draw?(run?'leap':'hop'):run?(o.leapN%2?'leap':'flip'):'hop']
   // the leg that is on the ground pushes off, the other knee goes up
   o.leapSide=run&&o.leap.id==='leap'?((o.phase<.5)?0:1):0;o.airLong=clamp(2*max(1,I.vy||3)/13.2,.30,1.2)}
  o.airT+=dt;const u=clamp(o.airT/o.airLong,0,1);o.base.set(SC[o.cls]);keyed(o.leap,u,o.base,c);if(o.leapSide)mirror(c)
@@ -544,10 +574,10 @@ class Alive{
  frame(dt,I){
   this.did++;if(dt<=0)return;const o=this,B=o.B,cls=CLASS[o.cls],M=o.mood;o.time+=dt;o.dtNow=dt;o.events.length=0;const g=I.ground||(()=>I.y)
   for(const k in M)M[k]=max(0,M[k]-dt*({joy:.22,anger:.10,sad:.12,pain:1,surprise:1.1,shock:1,alert:.4}[k]))
-  const v=I.speed||0,air=I.air||0,moving=v>.12&&air<=0&&!I.act&&!I.down,tired=I.hp!==undefined&&I.hp<.30&&!I.down;o.exert=clamp(o.exert+dt*(I.act?.30:v>3?.10:v>.2?.02:-.12),0,1)
+  const v=I.speed||0,air=I.air||0,dart=I.dart>=0&&!I.act&&!I.down,moving=v>.12&&air<=0&&!I.act&&!I.down&&!dart,tired=I.hp!==undefined&&I.hp<.30&&!I.down;o.exert=clamp(o.exert+dt*(I.act?.30:v>3?.10:v>.2?.02:-.12),0,1)
   if(I.act||I.danger)o.armedT=I.act?3.2:max(o.armedT,I.danger.d<9&&o.sword==='hand'?1.6:0);else o.armedT=max(0,o.armedT-dt)
   if(I.act){o.sword='hand';o.sheath=0;o.draw=0;o.after=null;o.emote=null;o.gest=null;o.next=null;o.gw=0}
-  if(moving||air>0||I.down){o.cut=!!(o.gest||o.gw>.05||o.emote&&!o.emote.stay);if(o.emote){o.emote=null;o.next=null}o.gest=null}
+  if(moving||air>0||I.down||dart){o.cut=!!(o.gest||o.gw>.05||o.emote&&!o.emote.stay);if(o.emote){o.emote=null;o.next=null}o.gest=null}
   // sword away
   const off=!I.act&&(moving||air>0);if(off)o.armedT=0
   if(o.sword==='hand'&&!I.act&&o.armedT<=0&&!o.sheath&&!I.down){o.sheath=.0001;const z=o.s0||(o.s0=F(24));for(let k=0;k<12;k++){z[k]=o.last[AR*4+k];z[12+k]=o.prev[AR*4+k]}o.s0dt=max(1/120,o.lastDt||1/60)}
@@ -557,9 +587,9 @@ class Alive{
   o.guard.to(o.sword==='hand'&&!o.sheath&&!(o.gest&&o.gest.armed)?1:0,dt);o.weary.to(tired?1:0,dt)
   // heading. Broken off in the middle of a turn of his own he goes on from where he looks
   if(o.spinYaw&&(I.act||moving||air>0||I.down||!o.emote&&!(o.gest&&(o.gest.spin||o.gest.meet)))){o.yaw=wrap(o.yaw+o.spinYaw);o.spinYaw=0}
-  const dy=wrap(I.yaw-o.yaw),turnRate=I.act||o.first?1e9:moving?15:abs(dy)>.02?7:0,oldYaw=o.yaw;let da=dy*(1-exp(-turnRate*dt));if(turnRate===7){o.turnT=(o.turnT||0)+dt;const m=9*dt*min(1,.12+o.turnT/.18);da=clamp(da,-m,m)}else o.turnT=0;o.yaw=turnRate>1e8?I.yaw:o.yaw+da;o.vyaw=near(o.vyaw,clamp(wrap(o.yaw-oldYaw)/dt,-9,9),12,dt)
-  const mode=I.act?'act':I.down?'down':air>0?'air':moving?'move':'stand',newMode=mode!==o.mode;if(mode!=='air'){o.airOn=false;o.flip=0}if(newMode&&mode==='stand'&&(o.mode==='air'||o.mode==='move')){const q=o.mode==='air'?clamp((I.fell||3.4)/4.5,.4,1.25):clamp((o.gv||0)/4.2,0,1);if(q>.3){o.landing={t:0,s:q,kind:o.mode==='air'?0:1,dur:o.mode==='air'?.52:.60};if(o.mode!=='air')o.say('brake')}}else if(mode!=='stand')o.landing=null;
-  if(newMode){o.was=o.mode;o.mode=mode;if(mode==='down'){o.fallT=0}if(o.was==='air'&&mode!=='air'){o.squash.v-=clamp(I.fell||3.4,1,7)*.27;o.say('land')}}
+  const dy=wrap(I.yaw-o.yaw),turnRate=I.act||o.first?1e9:dart?34:moving?15:abs(dy)>.02?7:0,oldYaw=o.yaw;let da=dy*(1-exp(-turnRate*dt));if(turnRate===7){o.turnT=(o.turnT||0)+dt;const m=9*dt*min(1,.12+o.turnT/.18);da=clamp(da,-m,m)}else o.turnT=0;o.yaw=turnRate>1e8?I.yaw:o.yaw+da;o.vyaw=near(o.vyaw,clamp(wrap(o.yaw-oldYaw)/dt,-9,9),12,dt)
+  const mode=I.act?'act':I.down?'down':air>0||dart?'air':moving?'move':'stand',newMode=mode!==o.mode;if(mode!=='air'){o.airOn=false;o.flip=0}if(dart)o.darted=true;const slid=o.darted&&mode!=='air';if(slid)o.darted=false;if(slid&&mode==='stand'){o.landing={t:0,s:.95,kind:1,dur:.58};o.say('brake')}else if(newMode&&mode==='stand'&&(o.mode==='air'||o.mode==='move')){const q=o.mode==='air'?clamp((I.fell||3.4)/4.5,.4,1.25):clamp((o.gv||0)/4.2,0,1);if(q>.3){o.landing={t:0,s:q,kind:o.mode==='air'?0:1,dur:o.mode==='air'?.52:.60};if(o.mode!=='air')o.say('brake')}}else if(mode!=='stand')o.landing=null;
+  if(newMode){o.was=o.mode;o.mode=mode;if(mode==='down'){o.fallT=0}if(o.was==='air'&&mode!=='air'&&!slid){o.squash.v-=clamp(I.fell||3.4,1,7)*.27;o.say('land')}}
   if(mode==='stand'&&o.stillT===0)o.wait=max(o.wait,rnd(5,11));o.stillT=mode==='stand'?o.stillT+dt:0
   if(mode==='stand'&&o.was==='down'&&newMode){o.sword='back';o.emote=EMOTE.getup;o.et=0;o.eloop=0;o.gest=null;o.next=null;o.metAt=o.time}const pv=o.pace;o.pace=v;o.brake=mode==='move'?near(o.brake||0,clamp((pv-v)/dt/14,0,1),34,dt):0;o.accel.to(mode==='act'?0:clamp((v-pv)/dt,-34,34)*.0095,dt);o.roll.to(moving?clamp(-o.vyaw*v*.0080,-.15,.15):0,dt);o.squash.to(0,dt);if(o.squash.x<-.13){o.squash.x=-.13;o.squash.v=max(0,o.squash.v)}o.kp.to(0,dt);o.ky.to(0,dt);o.kr.to(0,dt);o.kh.to(0,dt);o.khr.to(0,dt)
   if(newMode||o.first)o.half=mode==='move'?(o.cut?.050:.075):mode==='stand'?(o.was==='act'?.10:o.was==='move'?.066:.085):mode==='air'?.06:mode==='down'?.09:.05
@@ -569,7 +599,7 @@ class Alive{
    I.pose(B.L,B.hip);B.fk(0);B.straighten(AR);B.straighten(AL);if(newMode||o.first){B.rx=B.rx||{};B.rx[LR]=B.rx[LL]=null}if(!I.drawn){B.relax(AR,dt,true);B.relax(AL,dt)}B.leg(LR,dt);B.leg(LL,dt);if(I.loft){if(o.pl)o.pl.was=false}else o.plant(dt,I,g);lookW=.0;o.curl[0]=1;o.curl[1]=1;o.curl[2]=.62;o.curl[3]=.45;ex=I.strong?'shout':(I.beat||0)>.0&&I.beat<.5?'effort':'grim'
   }else if(o.pl&&(o.pl.was=false),mode==='down'){const t0=o.fallT;o.fallT+=dt;const c=o.c;o.base.set(SC[o.cls]);keyed(FALL,min(o.fallT,FALL.end),o.base,c);if(t0<FALL.drop&&o.fallT>=FALL.drop&&o.sword!=='ground'){o.sword='ground';o.say('clink')}if(t0<FALL.thud&&o.fallT>=FALL.thud)o.say('thud');torso(B,c);if(o.fallT>1.3)o.breathe(dt,B,false);arm(B,c,AR,oR,0);arm(B,c,AL,oL,0);o.curl[0]=o.curl[2]=mix(.5,.20,ss(min(1,o.fallT)));o.curl[1]=o.curl[3]=.2;lookW=0;ex=o.fallT<.85?'hurt':'down';o.free=true}
   else if(mode==='move'){o.run(dt,I,B,v);lookW=.8;level=.9}
-  else{const c=o.c;if(mode==='air'){leapPose(o,dt,I,c);lookW=o.flip&&o.flip<6.2?0:.4;if(o.sword==='hand'||o.sheath>0)o.homeward(c)}else{ex=o.idle(dt,I,c,tired);settle(o,c,dt);struck(o,c,dt);lookW=o.lookW}
+  else{const c=o.c;if(mode==='air'){leapPose(o,dt,I,c);lookW=o.flip&&o.flip<6.2?0:dart?.25:.4;if(o.sword==='hand'&&!dart||o.sheath>0)o.homeward(c)}else{ex=o.idle(dt,I,c,tired);settle(o,c,dt);struck(o,c,dt);lookW=o.lookW}
    torso(B,c);o.breathe(dt,B,tired)
    const blade=o.sword==='hand'||o.sheath>0&&o.sheath<SHEATHE.dur;arm(B,c,AR,oR,blade);arm(B,c,AL,oL,0);o.curl[0]=clamp(c[at('Rc')],0,1);o.curl[1]=clamp(c[at('Rc')+1],-.1,1);o.curl[2]=clamp(c[at('Lc')],0,1);o.curl[3]=clamp(c[at('Lc')+1],-.1,1);if(mode==='stand'&&!o.emote&&!o.skip.drift){const t=o.time,q=n=>.5+.5*sin(t*n+o.id*2),p=q(.61)*q(.23)*q(.23);if(!blade){o.curl[0]=clamp(o.curl[0]+.05*(q(.83)-.5)+.34*p,0,1);o.curl[1]=clamp(o.curl[1]+.06*(q(.67)-.5)+.22*p,-.1,1)}const r=q(.53)*q(.31)*q(.31);o.curl[2]=clamp(o.curl[2]+.05*(q(.77)-.5)+.34*r,0,1);o.curl[3]=clamp(o.curl[3]+.06*(q(.59)-.5)+.22*r,-.1,1)}}
   // ==== joined to where the body was: inertial blending

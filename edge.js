@@ -200,7 +200,7 @@ api.frame=(dt,real)=>{if(!kit){if(!power.ready||!power.fx)return;build()}
  api.fov=0}
 // the view keeps its angle and its distance; only when he rushes off it waits a moment and then slides over to him
 let slideT=9,lagY=0
-api.track=real=>{const x=P.x+S.offX,z=P.z+S.offZ,y=H(x,z),go=cur==='rush'&&S.name==='rush'&&S.t<.52&&!api.bare;if(go&&api.px!==undefined){const dx=x-api.px,dz=z-api.pz;if(hypot(dx,dz)<3){lagX+=dx;lagZ+=dz;lagY+=y-api.py}slideT=0}api.px=x;api.py=y;api.pz=z;slideT+=real
+api.track=real=>{const x=P.x+S.offX,z=P.z+S.offZ,y=H(x,z),rush=cur==='rush'&&S.name==='rush'&&S.t<.52&&!api.bare,go=rush||!!S.dart&&S.dart.on;if(go&&api.px!==undefined){const k=rush?1:.36,dx=(x-api.px)*k,dz=(z-api.pz)*k;if(hypot(dx,dz)<3){lagX+=dx;lagZ+=dz;lagY+=(y-api.py)*k}slideT=0}api.px=x;api.py=y;api.pz=z;slideT+=real
  const l=hypot(lagX,lagZ);if(l>0){const f=exp(-real*7.5*ss(0,.22,slideT));lagX*=f;lagY*=f;lagZ*=f;if(l<.006)lagX=lagY=lagZ=0}api.lx=lagX;api.ly=lagY;api.lz=lagZ}
 // monsters thrown into the air
 api.toss=(t,dt)=>{if(t.uv===undefined)return false;t.uv-=14*dt;t.uh+=t.uv*dt;if(t.uh<=0&&t.uv<0){const v=-t.uv;t.uv=undefined;t.uh=0;t.air=0;t.sq=.5;
