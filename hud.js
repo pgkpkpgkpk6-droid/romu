@@ -108,7 +108,8 @@ box.append(el('div',{className:'pfFace'},id('face')),el('div',{className:'pfBody
 const soon=t=>()=>api.say(t+'ยังไม่เปิดในรุ่นทดสอบ',2200)
 const door=(k,t)=>{const b=el('button',{type:'button',className:'shutDoor',innerHTML:svg(k)+'<span>'+t+'</span><em>'+svg('lock',2.600)+'</em>'});b.setAttribute('aria-label',t+' ยังไม่เปิด');b.onclick=soon(t);return b}
 const gear=id('setButton'),bag=id('bagButton');gear.append(el('span',{textContent:'ตั้งค่า'}));bag.querySelector('svg').outerHTML=svg('bag')+'<span>กระเป๋า</span>'
-const bar=el('nav',{id:'menuBar'},door('shop','ร้านค้า'),door('guild','กิลด์'),door('friend','เพื่อน'),door('mail','จดหมาย'),bag,gear);bar.setAttribute('aria-label','เมนู')
+const mates=door('friend',api.party?'ปาร์ตี้':'เพื่อน');if(api.party){mates.className='';mates.id='partyButton';mates.setAttribute('aria-label','ปาร์ตี้');mates.querySelector('em').remove();mates.append(el('b',{hidden:true}));mates.onclick=()=>api.party()}
+const bar=el('nav',{id:'menuBar'},door('shop','ร้านค้า'),door('guild','กิลด์'),mates,door('mail','จดหมาย'),bag,gear);bar.setAttribute('aria-label','เมนู')
 const talk=id('talkOpen'),unread=id('unread'),emote=id('emoteButton');talk.innerHTML=svg('chat')+'<span>แชต</span>';talk.append(unread);emote.innerHTML=svg('smile')+'<span>ท่าทาง</span>'
 const party=door('friend','ปาร์ตี้');party.querySelector('em').remove();const pill=el('div',{id:'chatPill'},talk,emote,party)
 const mini=el('button',{id:'mini',type:'button'}),face=el('canvas');mini.append(face);mini.setAttribute('aria-label','แผนที่ แตะเพื่อดูทั้งแมพ');mini.onclick=()=>api.map()
@@ -141,11 +142,11 @@ function fit(){const m=matchMedia('(hover:hover) and (pointer:fine)').matches&&i
 addEventListener('resize',fit);fit()
 /* ---- quests: small steps that count what really happens ---- */
 const QUEST=[
- {t:'เริ่มต้นการผจญภัย',d:'ทักทายเมดด้วยปุ่มท่าทาง',w:'เมดยืนอยู่ข้างกระดานข่าวหน้าน้ำพุ กดปุ่มท่าทาง แล้วเลือกโบกมือหรือคำนับ',n:1,k:'greet',xp:30,at:()=>api.maid,go:'เมดต้อนรับ'},
+ {t:'เริ่มต้นการผจญภัย',d:'ทักทายเมดด้วยปุ่มท่าทาง',w:'เมดยืนอยู่ตรงกลางลาน หน้าน้ำพุ กดปุ่มท่าทาง แล้วเลือกโบกมือหรือคำนับ',n:1,k:'greet',xp:30,at:()=>api.maid,go:'เมดต้อนรับ'},
  {t:'นักล่าสไลม์',d:'ปราบสไลม์ในทุ่ง',w:'สไลม์ป่าเดินอยู่ทั่วทุ่ง ฟันด้วยปุ่มดาบ หรือใช้สกิลให้รอยฟันค้างกลางอากาศ แล้วกดสะบัดคมให้ระเบิดพร้อมกัน',n:5,k:'kill',xp:60,at:()=>api.near(false),go:'สไลม์ที่ใกล้ที่สุด'},
  {t:'ถุงเงินใบแรก',d:'เก็บเหรียญทอง',w:'สไลม์ที่ล้มจะทิ้งเหรียญไว้บนพื้น เดินชนเพื่อเก็บ เหรียญเข้ากระเป๋าทันที',n:100,k:'coin',xp:80,at:()=>api.near(false),go:'สไลม์ที่ใกล้ที่สุด'},
  {t:'ราชาแห่งทุ่งกังหัน',d:'ปราบราชาสไลม์',w:'ราชาสไลม์อยู่ในลานหินทางทิศตะวันออก ระวังวงแดงบนพื้นกับตอนมันโมโห',n:1,k:'boss',xp:200,at:()=>api.near(true),go:'ลานราชาสไลม์'},
- ...(api.forge?[{t:'เตาไฟของลุงบรูโน่',d:'ตีบวกของที่โรงตีเหล็ก',w:'ลุงบรูโน่อยู่ที่โรงตีเหล็กในหมู่บ้าน ข้างวงวาปไปปราสาท เอาแร่ดาวตกไปให้ลุงตีดาบให้แรงขึ้น',n:1,k:'refine',xp:120,at:()=>api.forge()||api.near(false),go:'โรงตีเหล็ก'}]:[]),
+ ...(api.forge?[{t:'เตาไฟของลุงบรูโน่',d:'ตีบวกของที่โรงตีเหล็ก',w:'ลุงบรูโน่อยู่ที่โรงตีเหล็กริมลานหมู่บ้าน ทางขวาของน้ำพุ เอาแร่ดาวตกไปให้ลุงตีดาบให้แรงขึ้น',n:1,k:'refine',xp:120,at:()=>api.forge()||api.near(false),go:'โรงตีเหล็ก'}]:[]),
  {t:'ฝึกฝีมือ',d:'ปราบสไลม์ในทุ่ง',w:'เควสประจำ ทำวนได้เรื่อยๆ ล้มสไลม์ให้ครบแล้วรับ EXP',n:20,k:'kill',xp:120,at:()=>api.near(false),go:'สไลม์ที่ใกล้ที่สุด',again:true}]
 const KEY='nine.quest';let step=0,got=0,rest=0,later=0,forged=0
 // what is written keeps the old numbers (0 to 3, then the daily one as 4); s: the smith's task is done. later: the count of the daily one while the smith's comes first
@@ -204,7 +205,7 @@ function drawMap(){const s=mini.clientWidth;if(!s)return;const D=Math.min(2.500,
  // where he looks
  g.save();g.rotate(-h.look);const c=g.createRadialGradient(0,0,0,0,0,w*.42);c.addColorStop(0,'#ffffffb0');c.addColorStop(1,'#ffffff00');g.fillStyle=c;g.beginPath();g.moveTo(0,0);g.arc(0,0,w*.42,Math.PI/2-.52,Math.PI/2+.52);g.fill();g.restore()
  const dot=(q,r,f,o)=>{if(!q)return;g.beginPath();g.arc(q[0],q[1],r*D,0,7);g.fillStyle=f;g.fill();g.lineWidth=1.200*D;g.strokeStyle=o;g.stroke()}
- if(api.warps)for(const v of api.warps()){const q=at(v);if(q){const p=1+.14*Math.sin(performance.now()/300);g.beginPath();g.arc(q[0],q[1],4.600*D*p,0,7);g.lineWidth=2.400*D;g.strokeStyle='#0a2a5cc0';g.stroke();g.lineWidth=1.500*D;g.strokeStyle='#7fe4ff';g.stroke();g.beginPath();g.arc(q[0],q[1],1.700*D,0,7);g.fillStyle='#e6fbff';g.fill()}}dot(at(api.maid),3.200,'#8fe0ff','#0a2a5c');{const v=api.post&&api.post();if(v)dot(at(v),3.200,'#ff9db0','#5c1230')}{const v=api.forge&&api.forge();if(v)dot(at(v),3.200,'#ffb25a','#5c2408')}for(const t of api.foes())if(!t.boss)dot(at(t),t.anger>0?3.200:2.600,t.anger>0?'#ff4d4d':'#ff9a6a','#5c1410')
+ if(api.warps)for(const v of api.warps()){const q=at(v);if(q){const p=1+.14*Math.sin(performance.now()/300);g.beginPath();g.arc(q[0],q[1],4.600*D*p,0,7);g.lineWidth=2.400*D;g.strokeStyle='#0a2a5cc0';g.stroke();g.lineWidth=1.500*D;g.strokeStyle='#7fe4ff';g.stroke();g.beginPath();g.arc(q[0],q[1],1.700*D,0,7);g.fillStyle='#e6fbff';g.fill()}}dot(at(api.maid),3.200,'#8fe0ff','#0a2a5c');{const v=api.post&&api.post();if(v)dot(at(v),3.200,'#ff9db0','#5c1230')}{const v=api.forge&&api.forge();if(v)dot(at(v),3.200,'#ffb25a','#5c2408')}if(api.friends)for(const v of api.friends())dot(at(v),v.r||3.600,v.hue,'#0a1b3d');for(const t of api.foes())if(!t.boss)dot(at(t),t.anger>0?3.200:2.600,t.anger>0?'#ff4d4d':'#ff9a6a','#5c1410')
  const b=api.near(true);if(b&&b.boss){const q=at(b,true);g.save();g.translate(q[0],q[1]);g.scale(D,D);g.beginPath();g.moveTo(-6,4);g.lineTo(-6,-3);g.lineTo(-3,0);g.lineTo(0,-5);g.lineTo(3,0);g.lineTo(6,-3);g.lineTo(6,4);g.closePath();g.fillStyle='#ffcf4d';g.strokeStyle='#6b3a05';g.lineWidth=1.300;g.fill();g.stroke();g.restore()}
  const q=rest>0?null:QUEST[step].at();if(q&&!q.boss){const e=at(q,true),p=1+.18*Math.sin(performance.now()/260);g.save();g.translate(e[0],e[1]-(q===api.maid?0:0));g.scale(D*p,D*p);g.rotate(Math.PI/4);g.fillStyle='#ffcf66';g.strokeStyle='#4a3208';g.lineWidth=1.200;g.fillRect(-3.500,-3.500,7,7);g.strokeRect(-3.500,-3.500,7,7);g.restore()}
  g.rotate(-h.yaw+Math.PI);g.scale(D,D);g.beginPath();g.moveTo(0,-7.500);g.lineTo(5.200,6);g.lineTo(0,3);g.lineTo(-5.200,6);g.closePath();g.fillStyle='#fff';g.strokeStyle='#12407c';g.lineWidth=1.500;g.fill();g.stroke()}
@@ -219,8 +220,8 @@ function tick(dt){
  const on=String(api.auto());if(auto.getAttribute('aria-pressed')!==on)auto.setAttribute('aria-pressed',on)
  // what has happened since the last glance
  const c=api.coins();if(was.coins!==null&&c>was.coins)did('coin',c-was.coins);was.coins=c
- for(const t of api.all()){const d=t.respawn>0,b=was.dead.get(t);if(d&&b===false&&!t.mini){did(t.boss?'boss':'kill');api.fell&&api.fell(t)}was.dead.set(t,d)}
- const e=api.emote();if(e&&e!==was.emote&&(e==='greet'||e==='wave')&&api.gap(api.maid)<11&&api.asked())did('greet');was.emote=e
+ for(const t of api.all()){const d=t.respawn>0,b=was.dead.get(t);if(d&&b===false&&!t.mini&&!t.far){did(t.boss?'boss':'kill');api.fell&&api.fell(t)}was.dead.set(t,d)}
+ const e=api.emote();if(e&&e!==was.emote&&(e==='greet'||e==='wave')&&api.gap(api.maid)<17&&api.asked())did('greet');was.emote=e
  if(rest>0&&(rest-=step_)<=0){rest=0;onward();save();draw();if(open)paintBook()}
  if(mode!=='tall'&&!ready)ready=survey();if(mode!=='tall'&&(mapDue-=step_)<=0){mapDue=.09;drawMap()}}
 read()

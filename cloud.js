@@ -11,7 +11,7 @@ const hold=t=>{token=t||'';try{token?localStorage.setItem(PASS,token):localStora
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)))
 async function ask(door,opt,ms=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(FAR?FAR+'/api/'+door:'/api/realm/'+door,{cache:'no-store',credentials:FAR?'omit':'same-origin',signal:c.signal,...opt});cloud.ill=r.status>=500;if(!(r.headers.get('content-type')||'').includes('json'))return null;const j=await r.json();return j&&j.realm===1?j:null}catch{return null}finally{clearTimeout(t)}}
 const far=(door,body,ms,leaving)=>ask(door,{method:'POST',keepalive:!!leaving,headers:{'content-type':'text/plain'},body:JSON.stringify({...body,...(token?{t:token}:{})})},ms)
-const cloud=window.realmCloud={state:'ask',ill:false,
+const cloud=window.realmCloud={state:'ask',ill:false,get pass(){return FAR?token:''},live:FAR?FAR.replace(/^http/,'ws')+'/api/live':'',
  async hello(){const had=token,j=FAR?await far('me',{},6000):await ask('me',{},6000);if(j&&j.ok){cloud.state='on';if(FAR){if(!j.player&&had&&had===token)hold('')}else if(!known){known=true;try{localStorage.setItem(MARK,'1')}catch{}}return j.player}cloud.state=known||cloud.ill?'off':'none';return null},
  // always an answer: {ok:true,…} or {ok:false, why}. why 'net' = nothing came back
  async call(door,body,leaving){

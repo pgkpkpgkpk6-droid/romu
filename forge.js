@@ -3,7 +3,7 @@
    window.makeForge(G) -> one more "somebody" for post.js: {x,z,lens(),frame(),begin()…} and what the window asks for: show(k,lv), strike(), result(ok), … */
 window.makeForge=function(G){
 const {T,s,cam,r,P,field,post}=G,{sin,cos,min,max,abs,PI,hypot,atan,atan2,exp,tan,random,sqrt}=Math,V=T.Vector3,Q=T.Quaternion,smooth=t=>(t=max(0,min(1,t)),t*t*(3-2*t)),near=(a,b)=>atan2(sin(a-b),cos(a-b)),lies=()=>innerWidth>innerHeight
-const X=586.8,Z=7,YAW=.66,c=cos(YAW),n=sin(YAW),spot=(x,z)=>({x:X+x*c+z*n,z:Z-x*n+z*c}),FLOOR=.112,TOP=1.072,AN={x:.12,z:.54},ME=spot(.12,-.12),TALL=1.86,HIT=new V(.022,TOP+.03,.565)
+const X=624.429,Z=-14.679,YAW=-1.0297,c=cos(YAW),n=sin(YAW),spot=(x,z)=>({x:X+x*c+z*n,z:Z-x*n+z*c}),FLOOR=.112,TOP=1.072,AN={x:.12,z:.54},ME=spot(.12,-.12),TALL=1.86,HIT=new V(.022,TOP+.03,.565)
 const place=new T.Group();place.position.set(X,0,Z);place.rotation.y=YAW;place.visible=false;place.name='forge';s.add(place)
 const time={value:0},veil=G.veilB
 /* ---- sparks, stars and smoke: every one flies by itself on the graphics chip; here only its beginning is written ---- */
@@ -127,7 +127,7 @@ function sound(k,v=1){const S=G.sound&&G.sound();if(!S||!S.now)return;let t;try{
 /* ---- what the window asks for ---- */
 const me={name:'ลุงบรูโน่',title:'ช่างตีเหล็ก',hue:'#c2571c',icon:'hammer',pill:'',voice:300,x:ME.x,z:ME.z,floor:FLOOR,tall:TALL,yaw:YAW,wide:.24,reach:4.3,near:2.9,sign:o_,cut:true,isle:false,get here(){return !!man},
  speak:k=>man&&man.speak(k),hush:()=>man&&man.hush(),mood:k=>man&&man.mood(k),greet:()=>man&&man.greet(),to:()=>{const a=spot(.02,1.86);return {x:a.x,z:a.z,stop:.5}},
- begin:()=>G.words(me),frame,lens,stage:()=>null,fetch:fetchHim,spot,sound,onGlass,get man(){return man},get kit(){return kit},thingAt:()=>item.position,
+ begin:()=>G.words(me),frame,lens,stage:()=>null,fetch:fetchHim,spot,sound,onGlass,get man(){return man},get kit(){return kit},air:{sparks,smoke},thingAt:()=>item.position,
  // the window opens and closes
  window(on){open=on;if(!man)return;if(on){mode='show';thing.k=0;heat=heatTo=0;slide=slideTo=0;mt=0;doing='held';man.do('rest');man.mood('smile');powTo=1}else{mode='show';doing='wait';hushed=0;man.do('wait');heat=heatTo=0;onEnd=onHit=null;suspense=0;powTo=1;if(lump){place.remove(lump);lump=null}lumpK=0;rays=0;beamA.visible=false}},
  show,

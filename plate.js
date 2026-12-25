@@ -16,7 +16,7 @@ function letters(g,t,x,y,font,line,dark,fill){g.font=font;g.lineJoin='round';g.m
 const star=(g,x,y,r)=>{g.beginPath();for(let i=0;i<8;i++){const a=i*PI/4,q=i%2?r*.26:r;g.lineTo(x+q*sin(a),y-q*cos(a))}g.closePath();g.fill()}
 function short(g,t,w){if(g.measureText(t).width<=w)return t;let a=[...t];while(a.length>1&&g.measureText(a.join('')+'…').width>w)a.pop();return a.join('').trimEnd()+'…'}
 // name alone: a dark ribbon between two gold lines. With a guild: the arms on the left, large; its name in gold, his own below in white
-function paint(name,q,cv=document.createElement('canvas'),d=dpr()){const m=cv.getContext('2d'),F1='600 12px '+FONT,F2='700 16px '+FONT;m.font=F2;const who=short(m,name,150),w2=m.measureText(who).width;m.font=F1;const clan=q?short(m,q.name,150):'',w1=clan?m.measureText(clan).width:0,wide=ceil(max(w1,w2)),ART=q?40:0,W=ceil(q?ART+4+wide+22:wide+46),H=q?46:30
+function paint(name,q,cv=document.createElement('canvas'),d=dpr(),kind=''){const mate=kind==='mate';const m=cv.getContext('2d'),F1='600 12px '+FONT,F2='700 16px '+FONT;m.font=F2;const who=short(m,name,150),w2=m.measureText(who).width;m.font=F1;const clan=q?short(m,q.name,150):'',w1=clan?m.measureText(clan).width:0,wide=ceil(max(w1,w2)),ART=q?40:0,W=ceil(q?ART+4+wide+22:wide+46),H=q?46:30
  cv.width=round(W*d);cv.height=round(H*d);cv.style.width=cv.width/d+'px';cv.style.height=cv.height/d+'px';const g=cv.getContext('2d');g.scale(d,d);g.textBaseline='alphabetic'
  const x0=q?18:0,y0=q?4:2,h=q?38:26,cy=y0+h/2
  // the ribbon: ends in points, darkest behind the letters
@@ -25,7 +25,7 @@ function paint(name,q,cv=document.createElement('canvas'),d=dpr()){const m=cv.ge
  f=g.createLinearGradient(x0,0,W,0);if(q){f.addColorStop(0,'#ffe6a0');f.addColorStop(.6,'#e0ad4e');f.addColorStop(1,'#e0ad4e00')}else{f.addColorStop(0,'#e0ad4e00');f.addColorStop(.5,'#ffe6a0');f.addColorStop(1,'#e0ad4e00')}
  g.fillStyle=f;for(const y of [y0,y0+h-1.2])g.fillRect(q?x0:12,y,W-(q?x0+9:24),1.2)
  if(!q){g.fillStyle='#ffe6a0';star(g,W/2,y0+.6,3.4);star(g,W/2,y0+h-.6,3.4)}
- const gold=(a,b)=>{const k=g.createLinearGradient(0,a,0,b);k.addColorStop(0,'#fff6cf');k.addColorStop(.55,'#ffdc7a');k.addColorStop(1,'#f3b13e');return k},white=(a,b)=>{const k=g.createLinearGradient(0,a,0,b);k.addColorStop(0,'#ffffff');k.addColorStop(.6,'#ffffff');k.addColorStop(1,'#cfe0ff');return k}
+ const gold=(a,b)=>{const k=g.createLinearGradient(0,a,0,b);k.addColorStop(0,'#fff6cf');k.addColorStop(.55,'#ffdc7a');k.addColorStop(1,'#f3b13e');return k},white=(a,b)=>{const k=g.createLinearGradient(0,a,0,b);k.addColorStop(0,mate?'#f2ffd8':'#ffffff');k.addColorStop(.6,mate?'#c9ff9a':'#ffffff');k.addColorStop(1,mate?'#7ee06a':'#cfe0ff');return k}
  if(q){letters(g,clan,ART+4,y0+15,F1,2.6,'#2a1408',gold(y0+4,y0+17));letters(g,who,ART+4,y0+32.5,F2,3.2,'#0d1436',white(y0+18,y0+34));const s=44,a=C.here?C.draw(q.crest,round(s*d*1.0)):null;if(a){g.save();g.shadowColor='#04071acc';g.shadowBlur=3*d;g.shadowOffsetY=1*d;g.imageSmoothingQuality='high';g.drawImage(a,-3,H/2-s/2,s,s);g.restore()}}
  else letters(g,who,(W-w2)/2,cy+5.6,F2,3.2,'#0d1436',white(cy-9,cy+7))
  cv.dataset.w=W;cv.dataset.h=H;return cv}

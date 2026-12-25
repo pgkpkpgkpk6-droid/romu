@@ -68,7 +68,7 @@ function fitSanta(T,head,model){
       try{localStorage.setItem('nine.santa2',equipped?'on':'off')}catch{}
     }
   }
-  return {portrait,update(time,run,hit){
+  return {portrait,get faces(){return portraits},update(time,run,hit){
     if(!mount.visible)return
     const swing=.006*sin(time*3)+run*.017*sin(time*12)+hit*.018*sin(time*17)
     pom.position.set(.252+swing*.5,1.864+swing*.53,-.054+swing)

@@ -232,7 +232,7 @@ const HUE=[[1.,.34,.62],[.42,.66,1.],[1.,.74,.30],[.56,1.,.68],[.80,.48,1.],[1.,
 function launch(t){const s=shells[turn],i=turn;turn=(turn+1)%SH;const a=random()<.62?rr(-.46,-.03):rr(.17,.50),r=rr(112,160),x=sin(a)*r,z=20-cos(a)*r,y=rr(30,50),h=HUE[floor(random()*HUE.length)];s.at=t+rr(.1,.6);fwU.at.value[i].set(x,y,z,s.at);fwU.hues.value[i].set(h[0],h[1],h[2],floor(random()*3));s.h=h;s.done=false;return i}
 const api={root,arch,map,tex,grain:tex.grain,warpK:vill.warpK,shells,fw:fwU,launch,ready,OX,OZ,allowed,ray,lightAt,places,solids,parts,free,
  H:(x,z)=>0,road:(x,z)=>0,
- gate:{x:OX+9,z:OZ-40,out:-43.2+OZ},spawn:{x:OX,z:OZ+24},back:{x:OX+8.2,z:OZ-34},maid:{x:OX+1.75,z:OZ+20.6},sights:[[OX-15,34,-104],[OX+9,8,-40],[OX,4,0],[OX-52,24,-74],[OX-43,8,3]],
+ gate:{x:OX+9,z:OZ-40,out:-43.2+OZ},spawn:{x:OX-1.5,z:OZ+20.6},back:{x:OX+8.2,z:OZ-34},maid:{x:OX+1.75,z:OZ+20.6},sights:[[OX-15,34,-104],[OX+9,8,-40],[OX,4,0],[OX-52,24,-74],[OX-43,8,3]],
  bang:null,
  show(on){if(on===shown)return;shown=root.visible=on;if(on)root.updateMatrixWorld(true)},get shown(){return shown},
  chart(x,z){return 0},

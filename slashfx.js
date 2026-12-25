@@ -43,7 +43,7 @@ const CHIP_V=`attribute vec3 go;attribute vec4 q;uniform float run,dur,hold,age;
 void main(){float l=run-q.z*dur,life=hold*(.75+.6*q.w),u=l/life;k=u<0.||u>1.?0.:1.-u;v=q.xy;float e=1.-exp(-u*3.2);vec3 c=position+go*e*1.05-vec3(0.,.35*u*u,0.);
  vec4 m=modelViewMatrix*vec4(c,1.);vec3 f=(modelViewMatrix*vec4(go,0.)).xyz;vec2 a=normalize(f.xy+vec2(1e-4)),b=vec2(-a.y,a.x);float s=k<=0.?0.:(.5+.8*q.w);m.xy+=a*q.y*s*(.05+.20*k)+b*q.x*s*.030*(.4+.6*k);gl_Position=projectionMatrix*m;}`
 const CHIP_F=`varying vec2 v;varying float k;void main(){if(k<=0.)discard;float r=abs(v.x)+abs(v.y),c=smoothstep(1.,.35,r);vec3 h=mix(vec3(.10,.50,1.),vec3(.92,1.,1.),smoothstep(.75,.25,r));float a=c*min(1.,k*2.);gl_FragColor=vec4(h*a,a*.85);}`
-const arcs=new Map(),UP=new V(0,1,0),q1=new T.Quaternion(),q2=new T.Quaternion(),p1=new V(),n1=new V(),v1=new V(),x1=new V()
+const arcs=new Map(),spare=new Map(),UP=new V(0,1,0),q1=new T.Quaternion(),q2=new T.Quaternion(),p1=new V(),n1=new V(),v1=new V(),x1=new V()
 // Turn the crescent with the hero, then lean it towards the player just enough that it never shows as a bare line
 function pose(a,body,turn,eye){
  q1.setFromAxisAngle(UP,turn);p1.copy(a.centre).applyQuaternion(q1).add(body);n1.copy(a.N).applyQuaternion(q1);v1.copy(eye).sub(p1).normalize()
@@ -83,17 +83,24 @@ return {
   for(let n=0;n<K;n++){const u=.12+.84*(n+Math.random()*.8)/K,d=ray(u),a=d.clone().multiplyScalar(edgeR),go=ray(u+.01).sub(d).normalize().multiplyScalar(.5+.7*Math.random()).addScaledVector(d,.35+.75*Math.random()),s=Math.random(),v=sp.length/3;go.y+=.25*Math.random()
    for(const [x,y] of [[-1,0],[0,-1],[1,0],[0,1]]){sp.push(a.x,a.y,a.z);sd.push(go.x,go.y,go.z);sq.push(x,y,u,s)}si.push(v,v+1,v+2,v,v+2,v+3)}
   const cg=new T.BufferGeometry();attr(cg,'position',sp,3);attr(cg,'go',sd,3);attr(cg,'q',sq,4);cg.setIndex(si)
-  const col=h=>({value:new T.Color(h)}),shared={head:{value:0},age:{value:0},run:{value:0},ahead:{value:new V()},ground:{value:-99},push:{value:look.push||.8}}
+  const make=()=>{const col=h=>({value:new T.Color(h)}),shared={head:{value:0},age:{value:0},run:{value:0},ahead:{value:new V()},ground:{value:-99},push:{value:look.push||.8}}
   const wave=(depth,order)=>layer(g,{...shared,depth:{value:depth},deep:col(look.deep),mid:col(look.mid),tip:col(look.tip)},WAVE_V,WAVE_F,order)
   const chips=layer(cg,{...shared,dur:{value:(t1-t0)/1.2},hold:{value:look.hold}},CHIP_V,CHIP_F,15)
-  arcs.set(key,{parts:[wave(1,12),wave(0,13),chips],u:shared,t0,t1,prog,centre,N,lift:0,rim:Array.from({length:17},(_,i)=>ray(i/16).multiplyScalar(edgeR)),speed:total&&(prog[M]-prog[M-6])/(6/M*(t1-t0))*1.2,age:9,run:0,h:0,on:false,hold:look.hold,rot:new T.Quaternion()})
+  return {parts:[wave(1,12),wave(0,13),chips],u:shared,t0,t1,prog,centre,N,lift:0,rim:Array.from({length:17},(_,i)=>ray(i/16).multiplyScalar(edgeR)),speed:total&&(prog[M]-prog[M-6])/(6/M*(t1-t0))*1.2,age:9,run:0,h:0,on:false,hold:look.hold,rot:new T.Quaternion()}}
+  if(!look.only){const a=make();a.make=make;arcs.set(key,a)}else spare.set(key,make)
  },
  warm(render){const all=[shock,...[...arcs.values()].flatMap(a=>a.parts)];for(const m of all)m.visible=true;render();for(const m of all)m.visible=false},
  land(x,z,R){const a=dg.attributes.position,b=dg.attributes.q;for(let i=0;i<a.count;i++){const X=x+b.getX(i)*R,Z=z+b.getY(i)*R;a.setXYZ(i,X,H(X,Z)+.26,Z)}a.needsUpdate=true;shockAge=0},
  // name + clip time of the running attack; body = hero position and heading
  frame(dt,name,t,body,turn,eye){
-  clock.value=(clock.value+dt)%60
-  for(const [key,a] of arcs){
+  clock.value=(clock.value+dt)%60;run(arcs,dt,name,t,body,turn,eye)
+  shockAge+=dt/.42;shock.visible=shockAge<1;shock.u.age.value=min(1,shockAge)
+ },
+ // a set of one's own for somebody else, made of the same shapes when he first needs one
+ fork(){const own=new Map();return {frame(dt,name,t,body,turn,eye){if(name)for(const [from,get] of [[arcs,a=>a.make()],[spare,f=>f()]])for(const [key,a] of from)if(key.startsWith(name+'.')&&!own.has(key))own.set(key,get(a));run(own,dt,name,t,body,turn,eye)},free(){for(const a of own.values())for(const m of a.parts){scene.remove(m);m.material.dispose()}own.clear()}}}
+}
+function run(set,dt,name,t,body,turn,eye){
+  for(const [key,a] of set){
    const mine=name!==null&&key.startsWith(name+'.')
    if(mine&&t>=a.t0&&t<=a.t1+.2&&!a.done){
     if(!a.on||a.age>0){a.run=0;a.u.ground.value=H(body.x,body.z)+.20;pose(a,body,turn,eye)}
@@ -104,7 +111,5 @@ return {
    if(a.on)a.run+=dt
    for(const m of a.parts)m.visible=a.on
    a.u.head.value=a.h;a.u.age.value=min(1,a.age);a.u.run.value=a.run
-  }
-  shockAge+=dt/.42;shock.visible=shockAge<1;shock.u.age.value=min(1,shockAge)
- }
-}}
+  }}
+}

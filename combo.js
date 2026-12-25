@@ -224,7 +224,7 @@ for(const n in COMBO){const C=COMBO[n],s=act[n]=new AL.Strike(edges(C).map(k=>k.
  const cut=s=>s.split(';').map(v=>v?v.split(',').map(Number):null),r=cut(Z.r),l=cut(Z.l),P=['Rp','Ra','Rb'].map(k=>CH[k][0]),L=['L','Lp','La','Lb'].map(k=>CH[k][0]),aim=CH.Rd[0],lay=(c,to,a,b,u)=>{for(let n=0;n<to.length;n++)for(let m=0;m<3;m++)c[to[n]+m]=mix(a[n*3+m],b[n*3+m],u)}
  s.fix=(t,c)=>{const f=t*60,i=min(r.length-1,floor(f+1e-6)),j=min(r.length-1,i+1),u=clamp(f-i);for(let m=0;m<3;m++)c[aim+m]=c[P[1]+m];lay(c,P,r[i],r[j],u);if(l[i]||l[j])lay(c,L,l[i]||l[j],l[j]||l[i],u)}}
 /* ---- the shoes ---- */
-const shoe=()=>({x:0,z:0,h:0,i:0,on:null,a:[0,0,0,0],heel:0,air:0,L:[0,0,0,0]}),st={live:false,on:false,name:'',t:0,dt:0,x:0,z:0,yaw:0,f:[shoe(),shoe()]}
+const shoe=()=>({x:0,z:0,h:0,i:0,on:null,a:[0,0,0,0],heel:0,air:0,L:[0,0,0,0]}),state=()=>({live:false,on:false,name:'',t:0,dt:0,x:0,z:0,yaw:0,f:[shoe(),shoe()]});let st=state()
 const toWorld=(f,x,z,turn)=>{const c=cos(st.yaw),s=sin(st.yaw);f.x=st.x+x*c+z*s;f.z=st.z-x*s+z*c;f.h=st.yaw+turn},toHim=(f,o)=>{const c=cos(st.yaw),s=sin(st.yaw),dx=f.x-st.x,dz=f.z-st.z;o[0]=dx*c-dz*s;o[1]=dx*s+dz*c;o[2]=wrap(f.h-st.yaw);o[3]=0;return o}
 const LEG=.738
 function stand(B,c){const E=COMBO[st.name].feet,t=st.t
@@ -244,6 +244,8 @@ const api={
  // the shoes start where they are: B the body as it stands now, x z yaw its place
  begin(n,B,x,z,yaw){if(!COMBO[n]){st.live=false;return}st.name=n;st.t=0;st.live=true;st.x=x;st.z=z;st.yaw=yaw;for(const q of [0,1]){const f=st.f[q],a=(q?J.FL:J.FR)*3,b=(q?J.TL:J.TR)*3,X=B.X,dx=X[b]-X[a],dz=X[b+2]-X[a+2],l=hypot(dx,dz),h=l>.02?atan2(dx,dz):0,d=hypot(AL.BASE[b]-AL.BASE[a],AL.BASE[b+2]-AL.BASE[a+2]);f.i=0;f.on=null;f.heel=0;f.air=0;toWorld(f,X[b]-sin(h)*d,X[b+2]-cos(h)*d,h)}},
  done(){st.live=false},
+ // the same moves for somebody else: his shoes come in, and go out again afterwards
+ state,with(his,f){const mine=st,step=api.step;st=his;api.step=null;try{return f()}finally{st=mine;api.step=step}},
  yaw:(n,t)=>COMBO[n].yaw?track(COMBO[n].yaw,t):0,
  rise:(n,t)=>COMBO[n].rise?lob(COMBO[n].rise,t):0,
  go:(n,t,free)=>track(COMBO[n].go,t)+(free?COMBO[n].step*ss(clamp((t-.04)/(COMBO[n].cut[0][1]-.04))):0),
