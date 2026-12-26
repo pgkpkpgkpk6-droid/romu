@@ -5,7 +5,17 @@ let seed=48,R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const s=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.045,240),r=renderer()
 document.body.append(r.domElement)
 let pixels=window.realmLight?1.2:1.6
-function size(){r.setPixelRatio(min(devicePixelRatio,pixels));r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function size(){
+ const w=innerWidth,h=innerHeight,k=min(devicePixelRatio,pixels),canvas=r.domElement
+ if(!w||!h)return
+ // One allocation per actual change, even when iOS sends repeated resize events.
+ if(r.getPixelRatio()!==k||canvas.width!==Math.floor(w*k)||canvas.height!==Math.floor(h*k)){
+  r.setDrawingBufferSize(w,h,k)
+ }
+ if(canvas.style.width!==w+'px')canvas.style.width=w+'px'
+ if(canvas.style.height!==h+'px')canvas.style.height=h+'px'
+ cam.aspect=w/h;cam.updateProjectionMatrix()
+}
 onresize=size;size()
 const group=(p=s)=>{let g=new T.Group();p.add(g);return g}
 function mesh(geo,color,p=s,x=0,y=0,z=0){let m=new T.Mesh(geo,color.isMaterial?color:new T.MeshLambertMaterial({color}));p.add(m);m.position.set(x,y,z);return m}
@@ -826,10 +836,17 @@ const skillState=(()=>{
   }
   let boss
   function practice(){
+    // All practice monsters live in the meadow. Only their render tree sleeps in town.
+    const mobs=group(field.root),updateMobs=mobs.updateMatrixWorld
+    mobs.updateMatrixWorld=function(force){
+      if(field.root.visible)updateMobs.call(this,force)
+    }
+    const first=S.targets.length
     for(const [x,z,rank,color] of field.slimes)build({x,z,rank,color,sight:rank>1?4.6:0})
     boss=build({x:field.boss[0],z:field.boss[1],rank:9,color:0x6a7dff,size:3.1,big:1.25,boss:true,sight:8.6,name:'ราชาสไลม์'})
     for(let i=0;i<4;i++){const m=build({x:field.boss[0]+i,z:field.boss[1],rank:1,color:0x9db0ff,size:.8,sight:99,mini:true,name:'ลูกสมุน'});m.respawn=1e9;m.g.visible=false}
     for(let i=0;i<6;i++){const m=mesh(ballGeo,new T.MeshPhongMaterial({color:0x8fa4ff,shininess:80}),scene);m.scale.setScalar(.32);m.visible=false;shots.push({m,on:false})}
+    for(let i=first;i<S.targets.length;i++)mobs.add(S.targets[i].g)
     vital.hp=maxHp();paintHp()
   }
   const shots=[]
@@ -1579,7 +1596,7 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;scenePixels(keepPixels);strain=headroom=0;settle=1;card.className=''
   }
   const row=x=>'<tr><td>'+x.label+'</td><td><b>'+x.fps.toFixed(0)+'</b></td><td>'+x.low.toFixed(0)+'</td><td>'+x.ms.toFixed(1)+'</td></tr>';window.benchResult=res
-  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60e · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
+  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60f · '+(window.realmFull?.app?'Web App':'เว็บ')+' · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
 // the settings window. The world stands still behind it; now and then its picture is drawn again
 let stillFor=0
 const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen)||!!(S.redeem&&S.redeem.isOpen)||!!(S.party&&S.party.isOpen) // the lens is at the post house
@@ -1741,8 +1758,12 @@ if(window.makePost&&!document.body.classList.contains('pc')){
   S.camp=makeCamp({T,s,cam,r,P,field,post:S.post,mates:S.mates,box:()=>S.party.box(),open:()=>S.party.open(),dusk:()=>field.hours.U.lamp.value,air:()=>S.forge&&S.forge.air,crack:v=>SFX.far(v,()=>SFX.crackle()),me:k=>{soul.stop();soul.gest=null;if(k)soul.play(k)}});S.post.folk.push(S.camp)
   S.party=makeParty({icon:k=>pictures[k],moving:()=>hypot(stick[0],stick[1])>.15||stickAttack||!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD),S,P,cam,field,link:S.link,mates:S.mates,share:S.share,camp:S.camp,T,H,me,faces:()=>santa.faces,say:(t,ms)=>CB.say(t,ms),sound:()=>SFX.tools,chime:()=>CB.chime(),name:()=>gate&&gate.name||'',busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen||!!S.act||S.post.view.on,away:()=>vista||!!(gate&&gate.isOpen),stop,crest:window.realmCrest,
    opened(){stop();S.post.enter('party',S.camp)},closed(){S.post.exit()},signup:()=>gate.open('up'),walk:w=>{S.walkTo(w)},glass:r.domElement,travel(at){const a=Math.random()*6.283,o=.9+.7*Math.random(),dx=sin(a)*o,dz=cos(a)*o*.7,w=at==='field'?{to:'meadow',x:dx,z:47.6+dz,yaw:pi,name:'ทุ่งกังหันลม',sub:'ไปหาเพื่อน'}:at==='isle'?field.toCastle():{to:'village',x:608.7+dx,z:-35.4+dz,yaw:0,name:'หมู่บ้านโคมลอย',sub:'ไปหาเพื่อน'};S.goto=w},revive:()=>CB.revive(),down:()=>P.down})}}
+document.addEventListener('visibilitychange',()=>{
+ runLast=0;nextFrame=0;strain=headroom=0;settle=1
+ if(!document.hidden){clock.getDelta();size()}
+})
 function tick(now){
-if(samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
+if(document.hidden||samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
 if(S.rate)S.rate.tick(now)
 if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
 let raw=min(.05,clock.getDelta()),dt=raw
