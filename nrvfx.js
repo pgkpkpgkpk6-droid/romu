@@ -186,7 +186,10 @@ const U={noiseMap:{value:null},sheet:{value:null},decals:{value:null},time:{valu
 const spd=new Float32Array(SPN*3*SPR*4),spt=new T.DataTexture(spd,SPN*3,SPR,T.RGBAFormat,T.FloatType);spt.minFilter=spt.magFilter=T.NearestFilter;U.spines.value=spt;let spRow=0
 const stats={casts:0,particles:0,meshes:0,ribbons:0,ghosts:0,voices:0,drawCalls:0,triangles:0,skipped:0,cpu:0},effects=new Map(),casts=[],pool=[]
 let clock=0,seedN=1,noPost=!gl2
-const TIERS={ultra:{particles:1.7,post:true,bend:true,levels:5,samples:4,scale:1.5,lights:8,steps:18,forks:7,maxLod0:6,maxLod1:12},high:{particles:1,post:true,bend:true,levels:4,samples:4,scale:1,lights:6,steps:11,forks:5,maxLod0:4,maxLod1:10},mid:{particles:.6,post:true,bend:true,levels:3,samples:0,scale:.7,lights:3,steps:8,forks:3,maxLod0:2,maxLod1:6},low:{particles:.35,post:true,bend:false,levels:0,samples:0,scale:.52,lights:1,steps:6,forks:2,maxLod0:1,maxLod1:4}},STEPS_UP=['low','mid','high','ultra']
+// Keep native scene MSAA, HDR, particle counts and the full effect resolution.
+// Avoid the second 4x multisample resolve on dense mobile displays only.
+const fxSamples=(navigator.maxTouchPoints>0 && (root.devicePixelRatio||1)>=2)?0:4
+const TIERS={ultra:{particles:1.7,post:true,bend:true,levels:5,samples:fxSamples,scale:1.5,lights:8,steps:18,forks:7,maxLod0:6,maxLod1:12},high:{particles:1,post:true,bend:true,levels:4,samples:fxSamples,scale:1,lights:6,steps:11,forks:5,maxLod0:4,maxLod1:10},mid:{particles:.6,post:true,bend:true,levels:3,samples:0,scale:.7,lights:3,steps:8,forks:3,maxLod0:2,maxLod1:6},low:{particles:.35,post:true,bend:false,levels:0,samples:0,scale:.52,lights:1,steps:6,forks:2,maxLod0:1,maxLod1:4}},STEPS_UP=['low','mid','high','ultra']
 let quality={tier:'high',...TIERS.high}
 function setTier(t){if(!TIERS[t]||quality.tier===t&&quality.set)return;quality={tier:t,set:1,...TIERS[t]};if(noPost)quality.post=quality.bend=false;tierDefs();post&&post.drop();log('tier '+t)}
 function tierDefs(){const w=(m,k,v)=>{if(m.defines[k]!==v){m.defines[k]=v;m.needsUpdate=true}};w(M.bolt,'FORKS',quality.forks);w(M.blast,'STEPS',quality.steps);const s=quality.post?T.BackSide:T.FrontSide;if(M.blast.side!==s){M.blast.side=s;M.blast.depthTest=!quality.post;M.blast.needsUpdate=true}}
@@ -391,7 +394,7 @@ const api={version:'3.0.0',levels:STEPS_UP,guess:()=>/Mobi|Android|iPhone|iPad/i
   // nearest casts and the player's own are drawn in full, the rest get simpler
   vq.setFromMatrixPosition(camera.matrixWorld);for(const c of casts){c.actor.socket('root',mA);c.d=c.local?-1:vp.setFromMatrixPosition(mA).distanceTo(vq)}const near=casts.length>1?casts.slice().sort((a,b)=>a.d-b.d):casts;near.forEach((c,i)=>{c.lod=api.forceLod!==undefined?api.forceLod:i<quality.maxLod0&&c.d<28?0:i<quality.maxLod1&&c.d<45?1:2})
   for(const c of casts)step(c,dt);for(let i=casts.length;i--;)if(!casts[i].alive)casts.splice(i,1);for(const b of batches.values())b.flush();writeRibbons(vq.setFromMatrixPosition(camera.matrixWorld))
-  let live=0;for(let i=0;i<pTop;i++)if(dies[i]>clock)live++;if(!live&&pTop){pTop=0;ph=0}stats.particles=live;parts.visible=live>0;pg.instanceCount=pTop;if(pHi>pLo){pb.updateRange.offset=pLo*PS;pb.updateRange.count=(pHi-pLo)*PS;pb.needsUpdate=true}
+  let live=0,lastLive=0;for(let i=0;i<pTop;i++)if(dies[i]>clock){live++;lastLive=i+1}if(!live&&pTop){pTop=0;ph=0}stats.particles=live;parts.visible=live>0;pg.instanceCount=lastLive;if(pHi>pLo){pb.updateRange.offset=pLo*PS;pb.updateRange.count=(pHi-pLo)*PS;pb.needsUpdate=true}
   let gn=0;for(const g of ghosts)if(g.t>0){g.t-=dt;gn++;g.o.material.uniforms.k.value=max(0,g.t/g.life)**1.3;g.o.visible=g.t>0}stats.ghosts=gn
   efk.update(dt);ear.listen(camera);post.dim=api.dimK;post.flash=post.flashV;post.flashV=post.flashV>.01?post.flashV*exp(-dt/(post.fade||.12)*2.3):0;post.split=shake.k*.42;shake.k=max(0,shake.k-dt*1.9);shake.t+=dt*34;const s=shake.k*shake.k*.22;shake.x=s*sin(shake.t*1.13+1.7);shake.y=s*sin(shake.t*1.51+.3);shake.z=s*.03*sin(shake.t*.83)
   stats.casts=casts.length;let mn=0;for(const b of batches.values())mn+=b.n;stats.meshes=mn;stats.cpu=performance.now()-t0},

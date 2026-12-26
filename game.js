@@ -1478,10 +1478,57 @@ function tooSoon(now){
  return false
 }
 const benchCard=document.getElementById('benchCard')
-async function speedTest(){const pw=CB.power,card=benchCard;if(pw.measuring||!pw.ready)return
-  const keepCap=frameCap,keepAuto=field.auto;frameCap=60;field.auto=false;card.className='run';card.hidden=false;card.innerHTML='<div></div>';const res=await pw.measure(t=>{card.firstChild.textContent='กำลังวัด: '+t});frameCap=keepCap;field.auto=keepAuto;card.className=''
+// Measure the browser callback cadence separately from the game limiter.
+// Drain queued GPU frames before sampling, ignore the warm-up and abort on app switching.
+let samplingDisplay=false
+function sampleDisplay(){
+ return new Promise(resolve=>{
+  let start=null,first=null,n=0,worst=0,last=0,handle
+  const timeout=setTimeout(()=>finish(null),4000)
+  function finish(result){
+   clearTimeout(timeout);cancelAnimationFrame(handle)
+   document.removeEventListener('visibilitychange',abort)
+   resolve(result)
+  }
+  function abort(){finish(null)}
+  function sample(t){
+   if(document.hidden)return abort()
+   if(start===null)start=t
+   if(t-start>=350){
+    if(first===null)first=t
+    else{n++;worst=Math.max(worst,t-last)}
+    last=t
+    if(t-first>=1400)return finish({hz:Math.round(1000*n/(t-first)),worst:Math.round(worst)})
+   }
+   handle=requestAnimationFrame(sample)
+  }
+  document.addEventListener('visibilitychange',abort)
+  handle=requestAnimationFrame(sample)
+ })
+}
+async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||pw.measuring||!pw.ready)return
+  const keepCap=frameCap,keepAuto=field.auto
+  let res
+  frameCap=60;field.auto=false;card.className='run';card.hidden=false
+  card.innerHTML='<div>กำลังวัดจังหวะเบราว์เซอร์ · พักภาพ 3D ชั่วคราว</div>'
+  try{
+    samplingDisplay=true
+    const cadence=await sampleDisplay()
+    samplingDisplay=false;clock.getDelta();nextFrame=0
+    if(!cadence){card.hidden=true;return}
+    res=await pw.measure(t=>{card.firstChild.textContent='กำลังวัด: '+t})
+    if(!res){card.hidden=true;return}
+    res.cadence=cadence
+  }catch(err){
+    console.warn('Benchmark stopped',err)
+    card.innerHTML='<div>วัดไม่สำเร็จ ลองอีกครั้ง<button>ปิด</button></div>'
+    card.querySelector('button').onclick=()=>card.hidden=true
+    return
+  }finally{
+    samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;card.className=''
+  }
   const row=x=>'<tr><td>'+x.label+'</td><td><b>'+x.fps.toFixed(0)+'</b></td><td>'+x.low.toFixed(0)+'</td><td>'+x.ms.toFixed(1)+'</td></tr>';window.benchResult=res
-  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>แคปหน้าจอนี้ส่งมาได้เลยครับ</small><button>ปิด</button></div>';card.querySelector('small').textContent=res.gpu+' · '+res.size.join('×')+' @'+res.dpr+(res.hdr?' · HDR':'')+' · '+navigator.userAgent.replace(/^.*?\((.*?)\).*$/,'$1');card.querySelector('button').onclick=()=>card.hidden=true}
+  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>วัดที่เป้า 60 FPS · แถวหลายคนจำลองเฉพาะสกิล</small><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60c · เบราว์เซอร์พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
 // the settings window. The world stands still behind it; now and then its picture is drawn again
 let stillFor=0
 const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen)||!!(S.redeem&&S.redeem.isOpen)||!!(S.party&&S.party.isOpen) // the lens is at the post house
@@ -1644,7 +1691,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
   S.party=makeParty({icon:k=>pictures[k],moving:()=>hypot(stick[0],stick[1])>.15||stickAttack||!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD),S,P,cam,field,link:S.link,mates:S.mates,share:S.share,camp:S.camp,T,H,me,faces:()=>santa.faces,say:(t,ms)=>CB.say(t,ms),sound:()=>SFX.tools,chime:()=>CB.chime(),name:()=>gate&&gate.name||'',busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen||!!S.act||S.post.view.on,away:()=>vista||!!(gate&&gate.isOpen),stop,crest:window.realmCrest,
    opened(){stop();S.post.enter('party',S.camp)},closed(){S.post.exit()},signup:()=>gate.open('up'),walk:w=>{S.walkTo(w)},glass:r.domElement,travel(at){const a=Math.random()*6.283,o=.9+.7*Math.random(),dx=sin(a)*o,dz=cos(a)*o*.7,w=at==='field'?{to:'meadow',x:dx,z:47.6+dz,yaw:pi,name:'ทุ่งกังหันลม',sub:'ไปหาเพื่อน'}:at==='isle'?field.toCastle():{to:'village',x:608.7+dx,z:-35.4+dz,yaw:0,name:'หมู่บ้านโคมลอย',sub:'ไปหาเพื่อน'};S.goto=w},revive:()=>CB.revive(),down:()=>P.down})}}
 function tick(now){
-if(tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
+if(samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
 if(S.rate)S.rate.tick(now)
 let raw=min(.05,clock.getDelta()),dt=raw
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
