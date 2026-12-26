@@ -61,7 +61,7 @@ const LAMP=svg('viewBox="0 0 40 40"><defs><linearGradient id="a" x2="0" y2="1"><
 const gem=(a,b,c)=>svg('viewBox="0 0 40 40"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs><circle cx="20" cy="20" r="17" fill="'+c+'" opacity=".28"/><path d="M20 4 31 14 20 36 9 14Z" fill="url(#a)" stroke="#33246e" stroke-width="1.600" stroke-linejoin="round"/><path d="M9 14h22M20 4l-5 10 5 22 5-22z" fill="none" stroke="#ffffffb0" stroke-width="1.100" stroke-linejoin="round"/><path d="M13 12l5-5" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>')
 /* ---- the picture ---- */
 const el=$('div',{id:'door',hidden:true}),first=$('img',{className:'first',alt:''}),dim=$('div',{id:'doorDim'}),logo=$('h1',{id:'doorLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),who=$('span',{id:'doorWho'}),tap=$('div',{id:'doorTap',hidden:true,textContent:'แตะเพื่อเริ่มเกม'}),foot=$('div',{id:'doorFoot'},who,tap)
-el.append(first,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
+BOOT.pic={k:'m',src:'field-load.webp?v=23efbee7'};first.src=BOOT.pic.src;el.append(first,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
 let live=null,canvas=null,state='',win=null,go=null,sized='',slow=0,ratio=min(devicePixelRatio||1,window.realmLight?1.5:2.5)
 let drawn=null // when the living picture has really been painted
 const soft=()=>{if(!first.src&&ART&&ART.first)first.src=ART.first}
@@ -89,13 +89,13 @@ const mark=v=>{try{v?localStorage.setItem('romu.step',String(Date.now())):localS
 addEventListener('visibilitychange',()=>{if(document.hidden)mark(0)});addEventListener('pagehide',()=>mark(0))
 const api={el,phone,mark,get state(){return state},
  // while the game loads: a painting, the name of the game, a tip and the long bar
- boot(p,text){if(broken)return api.up;if(!booting){booting=true;picture(BOOT.pic);scene(null);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';feet(true)
+ boot(p,text){if(broken)return api.up;if(!booting){booting=true;road.classList.add("meadow");picture(BOOT.pic);scene(null);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';feet(false)
    api.up=Promise.race([Promise.all([bg,rg.firstChild].map(q=>q.decode?q.decode().catch(()=>{}):0)),wait(3000)]).then(async()=>{road.hidden=false;void road.offsetWidth;road.style.transition='opacity .25s';road.style.opacity='1';await Promise.race([new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))),wait(900)]);await wait(280)})}
   set(p);if(text)rl.textContent=text;return api.up},
- title(next,name){state='title';win=null;go=next;show();el.classList.remove('form','typing');tap.hidden=false;if(booting){booting=false;set(1);rl.textContent='พร้อมแล้ว';Promise.race([drawn||0,wait(9000)]).then(()=>wait(160)).then(()=>{if(!el.classList.contains('up'))soft();if(!booting)fade()})}who.textContent='';if(name)who.append('ยินดีต้อนรับกลับ ',$('b',{textContent:name}));lay(620)},
+ title(next,name){state='title';win=null;go=next;show();el.classList.remove('form','typing');tap.hidden=booting;if(booting){booting=false;set(1);rl.textContent='พร้อมแล้ว';Promise.race([drawn||0,wait(9000)]).then(()=>wait(160)).then(()=>{if(!el.classList.contains('up'))soft();if(!booting){if(state==='title')press();fade()}})}who.textContent='';if(name)who.append('ยินดีต้อนรับกลับ ',$('b',{textContent:name}));lay(620)},
  calm(){booting=false;return fade()},
  // the game cannot start here: say why on the page that is showing
- fail(t){if(road.hidden)return;broken=true;feet(false);rl.textContent='เปิดเกมไม่สำเร็จ';rp.textContent='';rt.textContent=t},
+ fail(t){if(road.hidden)return;broken=true;road.classList.add("error");feet(false);rl.textContent='เปิดเกมไม่สำเร็จ';rp.textContent='';rt.textContent=t},
  form(w,typing){win=w;state='form';show();el.classList.add('form');el.classList.toggle('typing',!!typing);if(!typing)lay(520)},
  close(){if(el.hidden)return;state='';el.style.opacity='0';setTimeout(()=>{if(state)return;el.hidden=true;dark()},460)}}
 const press=()=>{if(state==='title'&&go){const f=go;go=null;f()}}
@@ -132,7 +132,7 @@ function paintings(){const w=lying(),S=window.ROADSET||{},F=window.ROADFILE||{};
 const had={};api.ready=where=>{const w=lying(),L=(where==='isle'&&window.ROADISLE||{})[w];if(!L||had[w])return;had[w]=L.map(p=>{const i=new Image();i.src=p.src;return i})}
 // where: 'town' | 'field' | 'isle'; work(tell): what is really being got ready, tell(0..1) as it goes
 api.road=async(where,work,least=1500)=>{
- const first_=!!state;if(first_)mark(1);const L=((where==='isle'&&window.ROADISLE||{})[lying()]||paintings()).filter(p=>p.for.includes(where)&&p.k!==last);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(L[Math.floor(Math.random()*L.length)]||BOOT.pic);scene(where);rl.textContent='กำลังเดินทาง…';document.body.classList.add('loading')
+ road.classList.remove("meadow");const first_=!!state;if(first_)mark(1);const L=((where==='isle'&&window.ROADISLE||{})[lying()]||paintings()).filter(p=>p.for.includes(where)&&p.k!==last);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(L[Math.floor(Math.random()*L.length)]||BOOT.pic);scene(where);rl.textContent='กำลังเดินทาง…';document.body.classList.add('loading')
  await Promise.race([bg.decode?bg.decode().catch(()=>{}):0,wait(1500)]);void road.offsetWidth;road.style.transition='opacity .22s';road.style.opacity='1';feet(true);const t0=performance.now()
  await wait(260);if(state){state='';el.hidden=true;dark();await wait(220)} // the title gives its memory back before the world is drawn
  let done=0;const tell=v=>{done=max(done,v)},job=Promise.resolve(work?work(tell):0).catch(e=>console.error(e)).then(()=>{done=1})
