@@ -203,8 +203,12 @@ const SFX=(()=>{
 let doSlash=()=>{}
 onkeydown=e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(!e.repeat)doSlash()}}
 onkeyup=e=>keys[e.code]=0;onblur=()=>{keys={};stick=[0,0]}
-function move(e){let b=joy.getBoundingClientRect(),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,l=max(b.width*.32,hypot(x,y));stick=[x/l,y/l];knob.style.transform='translate('+stick[0]*72+'%,'+stick[1]*72+'%)'}
-joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);move(e)};joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))move(e)};joy.onlostpointercapture=()=>{stick=[0,0];knob.style.transform=''}
+let joyBounds=null
+const resetJoyBounds=()=>{joyBounds=null}
+addEventListener('resize',resetJoyBounds)
+if(window.ResizeObserver)new ResizeObserver(resetJoyBounds).observe(joy)
+function move(e){let b=joyBounds||(joyBounds=joy.getBoundingClientRect()),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,l=max(b.width*.32,hypot(x,y));stick=[x/l,y/l];knob.style.transform='translate('+stick[0]*72+'%,'+stick[1]*72+'%)'}
+joy.onpointerdown=e=>{resetJoyBounds();joy.setPointerCapture(e.pointerId);move(e)};joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))move(e)};joy.onlostpointercapture=()=>{stick=[0,0];knob.style.transform=''}
 const touches=new Map(),screen=r.domElement
 let zoom=standard(),targetZoom=zoom,previousTap=0,lastStandard=zoom,battle=0,battleHold=0
 function setRange(d){targetZoom=max(2.9,min(11.5,d))}
@@ -1488,6 +1492,13 @@ try{if(localStorage.getItem('nine.fps')==='30')frameCap=30}catch{}
 // persistent pressure, and allow a long recovery before stepping back up.
 const touchBudget=navigator.maxTouchPoints>0&&!document.body.classList.contains('pc')
 let strain=0,headroom=0,settle=0,rafLimit=0
+// Limit only the automatic mobile 60 fps preset. Retest when the user measures again.
+let autoScale=window.realmFull?.app?1.2:1.6
+function measuredScale(rows,hz){
+ const [a,b]=rows.filter(x=>x.n===0)
+ if(!a||!b||hz<55)return autoScale
+ return (a.fps>=b.fps*.93&&a.low>=b.low*.85)?1.6:1.2
+}
 function scenePixels(value){
  if(pixels===value)return
  pixels=value
@@ -1502,7 +1513,7 @@ function tuneMobile(dt){
  const plateau=dt>=.030&&dt<=.036
  const late=dt>.038||(target===60&&!plateau&&dt>.021)
  strain=min(1.2,max(0,strain+(late?dt:-dt*.7)))
- const ceiling=picture.level==='ultra'?2.4:picture.level==='low'||window.realmLight?1.2:1.6
+ const ceiling=picture.level==='ultra'?2.4:picture.level==='low'||window.realmLight?1.2:picture.level==='auto'&&target===60?autoScale:1.6
  headroom=pixels<ceiling&&dt<1.08/target?headroom+dt:0
  if(strain>1.1&&pixels>1){
   const next=pixels>1.6?1.6:pixels>1.2?1.2:1
@@ -1512,7 +1523,7 @@ function tuneMobile(dt){
  }else return
  settle=2;strain=headroom=0
 }
-const picture=CB.power,sharp=()=>{strain=headroom=0;settle=1;const k={ultra:2.4,low:1.2}[picture.level]||(window.realmLight?1.2:1.6);if(pixels!==k){pixels=k;size()}}
+const picture=CB.power,sharp=()=>{strain=headroom=0;settle=1;const k={ultra:2.4,low:1.2}[picture.level]||(window.realmLight?1.2:touchBudget&&picture.level==='auto'&&frameCap===60?autoScale:1.6);if(pixels!==k){pixels=k;size()}}
 field.power=picture;picture.open(window.NRVFX_PACK).then(()=>{window.NRVFX_PACK=null;sharp();S.edge.warm()})
 function tooSoon(now){
  if(now===undefined)return false
@@ -1554,13 +1565,14 @@ function sampleDisplay(){
  })
 }
 // Measure actual joystick runs before opening settings. No mock inputs or position changes.
-const runFrames=new Float32Array(300)
+const runFrames=new Float32Array(300),runScales=new Float32Array(300)
 let runLast=0,runEnd=0,runAt=0,runCount=0,runCap=0,runZone=0
-function sampleRun(now,running,cap,zone){
+function sampleRun(now,running,cap,zone,scale=1){
  if(!running){runLast=0;return}
  if(cap!==runCap||zone!==runZone||now-runEnd>1500){runAt=runCount=0;runLast=0}
+
  if(runLast&&now>runLast){
-  runFrames[runAt]=now-runLast;runAt=(runAt+1)%runFrames.length
+  runScales[runAt]=scale;runFrames[runAt]=now-runLast;runAt=(runAt+1)%runFrames.length
   runCount=min(runCount+1,runFrames.length)
  }
  runLast=runEnd=now;runCap=cap;runZone=zone
@@ -1569,7 +1581,8 @@ function recentRun(now){
  if(now-runEnd>60000||runCount<20)return null
  const a=runFrames.slice(0,runCount).sort(),ms=a.reduce((v,t)=>v+t,0)/a.length
  if(ms*a.length<1500)return null
- return {label:'วิ่งจริง · เป้า '+runCap,ms,fps:1000/ms,low:1000/a[Math.floor(a.length*.99)],frames:a.length}
+ const runScale=runScales[0],runMixed=runScales.subarray(0,runCount).some(v=>v!==runScale)
+ return {label:'วิ่งจริง · '+(runMixed?'หลายระดับ':runScale.toFixed(1)+'×')+' / '+runCap,ms,fps:1000/ms,low:1000/a[Math.floor(a.length*.99)],frames:a.length}
 }
 async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||pw.measuring||!pw.ready)return
   const runRow=recentRun(performance.now())
@@ -1586,6 +1599,10 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     res=await pw.measure(t=>{card.firstChild.textContent='กำลังวัด: '+t},
       touchBudget?scenePixels:null,min(60,cadence.hz))
     if(!res){card.hidden=true;return}
+    if(touchBudget&&keepAuto&&keepCap===60&&picture.level==='auto'&&!window.realmLight&&cadence.hz>=55){
+     autoScale=measuredScale(res.rows,cadence.hz)
+     res.autoScale=autoScale
+    }
     res.cadence=cadence;if(runRow)res.rows.unshift(runRow)
   }catch(err){
     console.warn('Benchmark stopped',err)
@@ -1593,10 +1610,10 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     card.querySelector('button').onclick=()=>card.hidden=true
     return
   }finally{
-    samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;scenePixels(keepPixels);strain=headroom=0;settle=1;card.className=''
+    samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;scenePixels(res?.autoScale??keepPixels);strain=headroom=0;settle=1;card.className=''
   }
   const row=x=>'<tr><td>'+x.label+'</td><td><b>'+x.fps.toFixed(0)+'</b></td><td>'+x.low.toFixed(0)+'</td><td>'+x.ms.toFixed(1)+'</td></tr>';window.benchResult=res
-  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60f · '+(window.realmFull?.app?'Web App':'เว็บ')+' · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
+  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><section><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small></section><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60g · '+(window.realmFull?.app?'Web App':'เว็บ')+' · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.autoScale?' · ออโต้ '+res.autoScale+'×':res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
 // the settings window. The world stands still behind it; now and then its picture is drawn again
 let stillFor=0
 const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen)||!!(S.redeem&&S.redeem.isOpen)||!!(S.party&&S.party.isOpen) // the lens is at the post house
@@ -1810,7 +1827,7 @@ p.set(P.x+S.offX,P.y+S.dy+S.rootY+P.air,P.z+S.offZ)
 shade.position.set(p.x,H(p.x,p.z)+.025,p.z)
 shade.rotation.set(-Math.atan((H(p.x,p.z+.2)-H(p.x,p.z-.2))/.4),0,Math.atan((H(p.x+.2,p.z)-H(p.x-.2,p.z))/.4))
 const walking=P.real>.12&&!P.air&&!S.act
-sampleRun(now,walking&&P.real>3&&!field.travelling&&!CB.power.measuring&&benchCard.hidden&&!document.hidden,frameCap,P.x<300?1:P.x<900?2:3)
+sampleRun(now,walking&&P.real>3&&!field.travelling&&!CB.power.measuring&&benchCard.hidden&&!document.hidden,frameCap,P.x<300?1:P.x<900?2:3,r.getPixelRatio())
 blendMove+=(+walking-blendMove)*(1-Math.exp(-dt*(walking?19:10)));if(blendMove<.001)blendMove=0
 outfit.armsBack();if(S.act)combatPose(dt);else tag=''
 soulFrame(dt,raw)

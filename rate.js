@@ -18,7 +18,12 @@ const css=`
 .tall #rate,.pc #rate,.vista #rate,.gated #rate,.loading #rate,.tall #rateCard,.pc #rateCard,.vista #rateCard,.gated #rateCard,.loading #rateCard{display:none!important}
 @media(max-width:640px){#rateCard{right:calc(var(--sr) + var(--map) + 34px)}}
 /* the table of the long test: all of it has to stand on a phone that is lying down */
-.wide #benchCard>div{max-width:min(520px,100%);padding:9px 16px 10px}.wide #benchCard h3{margin:0 0 2px;font-size:16px}.wide #benchCard td,.wide #benchCard th{padding:2px 4px;line-height:1.450}.wide #benchCard small{margin-top:4px;font-size:11.500px;line-height:1.300}.wide #benchCard button{min-height:36px;margin-top:6px;padding:5px 26px}.wide #benchCard.run>div{padding:8px 16px}
+.wide #benchCard>div{max-width:min(520px,100%);padding:9px 16px 10px}.wide #benchCard h3{margin:0 0 2px;font-size:16px}.wide #benchCard td,.wide #benchCard th{padding:2px 4px;line-height:1.450}.wide #benchCard small{margin-top:4px;font-size:11.500px;line-height:1.300}.wide #benchCard button{min-height:36px;margin-top:6px;padding:5px 26px}body #benchCard:not(.run)>div{box-sizing:border-box;display:flex;flex-direction:column;max-height:calc(100% - 2px);overflow:hidden;min-height:0}
+body #benchCard:not(.run){grid-template-rows:minmax(0,1fr);padding: max(6px,env(safe-area-inset-top)) 12px max(6px,env(safe-area-inset-bottom))}
+body #benchCard:not(.run) section{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+body #benchCard:not(.run) button,body #benchCard:not(.run) h3{flex:none}
+.wide #benchCard:not(.run) td,.wide #benchCard:not(.run) th{padding:1px 4px;line-height:1.3}
+.wide #benchCard.run>div{padding:8px 16px}
 @media(prefers-reduced-motion:reduce){#rateCard{animation:none}}`
 document.head.append(el('style',{textContent:css}))
 const big=[],num=()=>{const b=el('b',{textContent:'–'});big.push(b);return b}
