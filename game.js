@@ -27,9 +27,10 @@ let camLift=0,camDist=0,dragAt=0
 // Upright phones get a taller lens, so the sky and the far cliffs fit in.
 const playFov=()=>58-8*smooth((cam.aspect-.75)/.6)
 // Free distance behind the hero. Four outer rays stand for the corners of the lens.
+const lensCorners=[[0,0],[.3,.2],[-.3,.2],[.3,-.2],[-.3,-.2]]
 function clearView(x,y,z,a,b,len){
  const sa=sin(a),ca=cos(a),sb=sin(b),cb=cos(b);let free=len
- for(const [r,u] of [[0,0],[.3,.2],[-.3,.2],[.3,-.2],[-.3,-.2]]){
+ for(const [r,u] of lensCorners){
   let dx=sa*cb*len+ca*r-sa*sb*u,dy=sb*len+cb*u,dz=ca*cb*len-sa*r-ca*sb*u
   const l=hypot(dx,dy,dz),hit=field.ray(x,y,z,dx/l,dy/l,dz/l,l+.25)
   if(hit<l+.25)free=min(free,max(.6,hit-.25))
@@ -38,17 +39,18 @@ function clearView(x,y,z,a,b,len){
 }
 function solveCamera(x,y,z,want,dt){
  // Blocked from behind: rise over the obstacle instead of pressing into the hero's back.
- let lift=0
+ let lift=0,base=-1
  if(pitch>-.03){
   let reach=0
   for(const up of [0,.16,.32,.48,.64]){
    const t=clearView(x,y,z,yaw,min(1,pitch+up),want)
+   if(!up)base=t
    if(!up||t>reach+.3){reach=t;lift=up}
    if(t>want*.85)break
   }
  }
  camLift+=(lift-camLift)*(1-Math.exp(-(lift>camLift?6:1.8)*dt))
- const free=clearView(x,y,z,yaw,min(1,pitch+camLift),want)
+ const free=camLift===0&&base>=0?base:clearView(x,y,z,yaw,min(1,pitch+camLift),want)
  // In at once, so the lens never enters a wall. Out slowly, so it never jumps.
  camDist=camDist&&free>camDist?camDist+(free-camDist)*(1-Math.exp(-4.5*dt)):free
  return min(1,pitch+camLift)
@@ -1534,7 +1536,26 @@ function sampleDisplay(){
   handle=requestAnimationFrame(sample)
  })
 }
+// Measure actual joystick runs before opening settings. No mock inputs or position changes.
+const runFrames=new Float32Array(300)
+let runLast=0,runEnd=0,runAt=0,runCount=0,runCap=0,runZone=0
+function sampleRun(now,running,cap,zone){
+ if(!running){runLast=0;return}
+ if(cap!==runCap||zone!==runZone||now-runEnd>1500){runAt=runCount=0;runLast=0}
+ if(runLast&&now>runLast){
+  runFrames[runAt]=now-runLast;runAt=(runAt+1)%runFrames.length
+  runCount=min(runCount+1,runFrames.length)
+ }
+ runLast=runEnd=now;runCap=cap;runZone=zone
+}
+function recentRun(now){
+ if(now-runEnd>60000||runCount<20)return null
+ const a=runFrames.slice(0,runCount).sort(),ms=a.reduce((v,t)=>v+t,0)/a.length
+ if(ms*a.length<1500)return null
+ return {label:'วิ่งจริง · เป้า '+runCap,ms,fps:1000/ms,low:1000/a[Math.floor(a.length*.99)],frames:a.length}
+}
 async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||pw.measuring||!pw.ready)return
+  const runRow=recentRun(performance.now())
   const keepCap=frameCap,keepAuto=field.auto,keepPixels=pixels
   let res
   frameCap=60;field.auto=false;card.className='run';card.hidden=false
@@ -1548,7 +1569,7 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     res=await pw.measure(t=>{card.firstChild.textContent='กำลังวัด: '+t},
       touchBudget?scenePixels:null,min(60,cadence.hz))
     if(!res){card.hidden=true;return}
-    res.cadence=cadence
+    res.cadence=cadence;if(runRow)res.rows.unshift(runRow)
   }catch(err){
     console.warn('Benchmark stopped',err)
     card.innerHTML='<div>วัดไม่สำเร็จ ลองอีกครั้ง<button>ปิด</button></div>'
@@ -1558,7 +1579,7 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;scenePixels(keepPixels);strain=headroom=0;settle=1;card.className=''
   }
   const row=x=>'<tr><td>'+x.label+'</td><td><b>'+x.fps.toFixed(0)+'</b></td><td>'+x.low.toFixed(0)+'</td><td>'+x.ms.toFixed(1)+'</td></tr>';window.benchResult=res
-  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60d · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
+  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60e · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
 // the settings window. The world stands still behind it; now and then its picture is drawn again
 let stillFor=0
 const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen)||!!(S.redeem&&S.redeem.isOpen)||!!(S.party&&S.party.isOpen) // the lens is at the post house
@@ -1723,6 +1744,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
 function tick(now){
 if(samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
 if(S.rate)S.rate.tick(now)
+if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
 let raw=min(.05,clock.getDelta()),dt=raw
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
 if(bag.isOpen){bag.frame(raw);requestAnimationFrame(tick);return}
@@ -1767,6 +1789,7 @@ p.set(P.x+S.offX,P.y+S.dy+S.rootY+P.air,P.z+S.offZ)
 shade.position.set(p.x,H(p.x,p.z)+.025,p.z)
 shade.rotation.set(-Math.atan((H(p.x,p.z+.2)-H(p.x,p.z-.2))/.4),0,Math.atan((H(p.x+.2,p.z)-H(p.x-.2,p.z))/.4))
 const walking=P.real>.12&&!P.air&&!S.act
+sampleRun(now,walking&&P.real>3&&!field.travelling&&!CB.power.measuring&&benchCard.hidden&&!document.hidden,frameCap,P.x<300?1:P.x<900?2:3)
 blendMove+=(+walking-blendMove)*(1-Math.exp(-dt*(walking?19:10)));if(blendMove<.001)blendMove=0
 outfit.armsBack();if(S.act)combatPose(dt);else tag=''
 soulFrame(dt,raw)
@@ -1774,7 +1797,7 @@ santa.update(time,blendMove,state==="cut"?1:0)
 hero.updateMatrixWorld(true)
 chest.matrix.copy(hero.matrixWorld).invert().multiply(bones[12].matrixWorld).multiply(chestInv)
 chest.updateMatrixWorld(true)
-sword.scale.set(.93,1.10,.95);sword.position.set(soul.swP[0],soul.swP[1],soul.swP[2]);sword.quaternion.set(soul.swQ[0],soul.swQ[1],soul.swQ[2],soul.swQ[3]);prevBlade.copy(sword.quaternion);grip.visible=false;sword.updateMatrix();hero.updateMatrixWorld(true)
+sword.scale.set(.93,1.10,.95);sword.position.set(soul.swP[0],soul.swP[1],soul.swP[2]);sword.quaternion.set(soul.swQ[0],soul.swQ[1],soul.swQ[2],soul.swQ[3]);prevBlade.copy(sword.quaternion);grip.visible=false;sword.updateMatrixWorld(true)
 shade.visible=true;realShadow.visible=false
 inv-=dt;outfit.flash=inv>.75;outfit.grace=angel.grace
 field.frame(worldClock,p)
@@ -1808,7 +1831,11 @@ if(S.party)S.party.frame(raw)
 padFrame(raw)
 {const fx=CB.skillFx,body=S.name==='dash'&&fx.gone;hero.visible=!body||fx.flick!==null;shade.visible=!body
  if(body&&fx.flick!==null){const a=S.yaw0+[2.5,-.9,.75,-2.4][fx.flick],q=1.9;p.set(S.zx+sin(a)*q,H(S.zx+sin(a)*q,S.zz+cos(a)*q),S.zz+cos(a)*q);hero.rotation.y=a+pi;hero.updateMatrixWorld(true)}}
-sky.position.copy(cam.position);dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw();if(S.rate)S.rate.beat()
+sky.position.copy(cam.position);dressLight()
+const town=field.village
+if(town.shown)town.clipStatic(cam)
+try{if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam)}finally{town.restoreStatic()}
+CB.skillFx.draw();if(S.rate)S.rate.beat()
 if(r.softwareContext){
  const c=r.softwareContext,w=r.domElement.width,h=r.domElement.height
  function at(q){let u=q.clone().project(cam);return [(u.x+1)*w/2,(1-u.y)*h/2,u.z]}

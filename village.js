@@ -73,6 +73,17 @@ o=haze(o,gone);gl_FragColor=vec4(gloom(tone(o)),1.);}`})}
 const mats={},parts=new Map()
 for(const b of bins.values()){const g=new T.BufferGeometry();attr(g,'position',b.P,3);attr(g,'normal',b.N,4,true);attr(g,'uv',b.UV,2);attr(g,'hue',b.K,4,true);attr(g,'L0',b.L,4,true);attr(g,'L1',b.M,4,true);g.setIndex(new T.BufferAttribute(b.I,1));g.computeBoundingSphere()
  const m=new T.Mesh(g,mats[b.g]||(mats[b.g]=staticMat(b.g)));m.matrixAutoUpdate=false;m.name=b.part+':'+NAMES[b.g];if(b.part==='land'||b.part==='ropes')m.frustumCulled=false;(b.part==='mg'?arch:root).add(m);parts.set(m.name,m)}
+// Conservative world boxes for rigid geometry only. Restore visibility for other cameras.
+const rigidBins=[],hiddenBins=[],clipPlanes=new T.Frustum(),viewProj=new T.Matrix4()
+for(const m of parts.values())if(m.parent===root&&m.frustumCulled){
+ m.geometry.computeBoundingBox()
+ rigidBins.push({m,box:m.geometry.boundingBox.clone().applyMatrix4(root.matrixWorld).expandByScalar(.05)})
+}
+function clipStatic(camera){
+ clipPlanes.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ for(const b of rigidBins)if(b.m.visible&&!clipPlanes.intersectsBox(b.box)){b.m.visible=false;hiddenBins.push(b.m)}
+}
+function restoreStatic(){for(const m of hiddenBins)m.visible=true;hiddenBins.length=0}
 /* ---- the ground: every stone is drawn where it lies ---- */
 const lm=k=>{const t=pic(k,false);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t},g0=lm('g0'),g1=lm('g1'),g2=lm('g2')
 const PAVE=`float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -231,7 +242,7 @@ function lightAt(X,Z){const u=clamp((X-OX+64)/128*LG-.5,0,LG-1.01),v=clamp((Z-OZ
 let nextShell=1.5,turn=0,shown=false,lastT=0
 const HUE=[[1.,.34,.62],[.42,.66,1.],[1.,.74,.30],[.56,1.,.68],[.80,.48,1.],[1.,.46,.34],[.40,.95,1.]]
 function launch(t){const s=shells[turn],i=turn;turn=(turn+1)%SH;const a=random()<.62?rr(-.46,-.03):rr(.17,.50),r=rr(112,160),x=sin(a)*r,z=20-cos(a)*r,y=rr(30,50),h=HUE[floor(random()*HUE.length)];s.at=t+rr(.1,.6);litUntil=max(litUntil,s.at+3.11);fwU.at.value[i].set(x,y,z,s.at);fwU.hues.value[i].set(h[0],h[1],h[2],floor(random()*3));s.h=h;s.done=false;return i}
-const api={root,arch,map,tex,grain:tex.grain,warpK:vill.warpK,shells,fw:fwU,launch,ready,OX,OZ,allowed,ray,lightAt,places,solids,parts,free,
+const api={clipStatic,restoreStatic,root,arch,map,tex,grain:tex.grain,warpK:vill.warpK,shells,fw:fwU,launch,ready,OX,OZ,allowed,ray,lightAt,places,solids,parts,free,
  H:(x,z)=>0,road:(x,z)=>0,
  gate:{x:OX+9,z:OZ-40,out:-43.2+OZ},spawn:{x:OX-1.5,z:OZ+20.6},back:{x:OX+8.2,z:OZ-34},maid:{x:OX+1.75,z:OZ+20.6},sights:[[OX-15,34,-104],[OX+9,8,-40],[OX,4,0],[OX-52,24,-74],[OX-43,8,3]],
  bang:null,

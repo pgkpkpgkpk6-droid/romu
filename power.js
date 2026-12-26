@@ -12,15 +12,15 @@ let probe=null
 // A weak idle baseline must never qualify a slower tier for the crowd test.
 function crowdTier(rows,limit){
  const best=Math.max(...rows.map(x=>x.fps))
- const floor=Math.max(best*.93,Math.min(limit*.92,best))
+ const floor=Math.max(best*.93,Math.min(limit*.92,best*.96))
  const low=Math.max(...rows.filter(x=>x.fps>=floor).map(x=>x.low))
  const safe=rows.filter(x=>x.fps>=floor&&x.low>=low*.9)
  return safe[safe.length-1]
 }
 async function measure(say,resize,limit=60){
  if(!ready||probe)return null;const keep=want,out=[],wait=ms=>new Promise(k=>setTimeout(k,ms)),ids=Object.values(SK).filter(i=>fx.effects.has(i))
- const run=async(label,tier,n,sec)=>{fx.stopAll();fx.auto=false;if(tier){fx.setTier(tier);fx.compile()}probe={ms:[],last:0};let on=n>0,k=0;const fire=i=>{if(!on)return;const a=i*2.4,q=i?2.2+i*.42:0,ox=Math.sin(a)*q,oz=Math.cos(a)*q,m0=new M(),act={socket(nm,m){const f=sockets[nm];if(!f)return false;f(m);m.elements[12]+=ox;m.elements[14]+=oz;return true}},yw=yawNow(),x=P.x+ox+Math.sin(yw)*4,z=P.z+oz+Math.cos(yw)*4;fx.play(ids[(i+k++)%ids.length],act,{target:new V(x,H(x,z),z),local:i===0});if(!i&&S.edge)S.edge.demo(x,z,yw)}
-  const beat=()=>{for(let i=0;i<n;i++)setTimeout(()=>fire(i),i*90)};beat();const t=setInterval(beat,2500);try{say(label);await wait(900);probe.ms.length=0;probe.last=0;await wait(sec*1000)}finally{on=false;clearInterval(t)};const a=probe.ms.slice().sort((x,y)=>x-y),avg=a.reduce((x,y)=>x+y,0)/Math.max(1,a.length),low=a[Math.min(a.length-1,Math.floor(a.length*.99))]||0;if(!a.length||!low)throw Error('Missing frame samples');out.push({label,tier:fx.quality.tier,n,fps:1000/avg,low:1000/low,ms:avg,frames:a.length,draw:fx.stats.drawCalls})}
+ const run=async(label,tier,n,sec)=>{fx.stopAll();fx.auto=false;if(tier){fx.setTier(tier);fx.compile()}probe={ms:[],last:0};let on=n>0,k=0;const fire=(i,round)=>{if(!on)return;const a=i*2.4,q=i?2.2+i*.42:0,ox=Math.sin(a)*q,oz=Math.cos(a)*q,m0=new M(),act={socket(nm,m){const f=sockets[nm];if(!f)return false;f(m);m.elements[12]+=ox;m.elements[14]+=oz;return true}},yw=yawNow(),x=P.x+ox+Math.sin(yw)*4,z=P.z+oz+Math.cos(yw)*4;fx.play(ids[(i+round)%ids.length],act,{target:new V(x,H(x,z),z),local:i===0});if(!i&&S.edge)S.edge.demo(x,z,yw)}
+  const beat=()=>{const round=k++;for(let i=0;i<n;i++)setTimeout(()=>fire(i,round),i*90)};beat();const t=setInterval(beat,2500);try{say(label);await wait(900);probe.ms.length=0;probe.last=0;await wait(sec*1000)}finally{on=false;clearInterval(t)};const a=probe.ms.slice().sort((x,y)=>x-y),avg=a.reduce((x,y)=>x+y,0)/Math.max(1,a.length),low=a[Math.min(a.length-1,Math.floor(a.length*.99))]||0;if(!a.length||!low)throw Error('Missing frame samples');out.push({label,tier:fx.quality.tier,n,fps:1000/avg,low:1000/low,ms:avg,frames:a.length,draw:fx.stats.drawCalls})}
  try{
   // Compare two fixed pixel budgets in the same position, regardless of
   // whether the player arrived here from Ultra or an automatic fallback.
