@@ -1454,6 +1454,73 @@ maid.root.position.set(maidX,H(maidX,maidZ),maidZ);maid.root.rotation.y=maidHome
 const soulCam={x:0,y:0,z:0,w:.55,far:9,face:'smile'},soulMaid={x:maidX,y:0,z:maidZ,w:1.35,far:8,face:'smile'},soulFoe={x:0,y:0,z:0,d:9,face:null}
 // places worth a look: windmill, castle, waterfall, bridge
 const soulSights=(field.sights||[]).map(p=>({x:p[0],y:p[1],z:p[2],w:.30,far:60,face:'soft'}))
+// Moon Mochi: one reusable scalloped shell, little fins, and floating star dust.
+function makeMoonMochi(T){
+ const root=new T.Group(),canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256
+ const g=canvas.getContext('2d'),gradient=g.createLinearGradient(0,0,0,256)
+ for(const [v,col] of [[0,'#fffaff'],[.35,'#fffaff'],[.62,'#dfedff'],[.86,'#9f93ff'],[1,'#83f9ff']])gradient.addColorStop(v,col)
+ g.fillStyle=gradient;g.fillRect(0,0,1024,256)
+ function oval(x,y,w,h,color){g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fillStyle=color;g.fill()}
+ function shine(x,y,r){g.fillStyle='#fff19e';g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,b=i%2?r*.36:r;g.lineTo(x+Math.sin(a)*b,y-Math.cos(a)*b)}g.closePath();g.fill()}
+ for(const d of [-1,1]){
+  const x=512+d*69
+  oval(x,115,21,29,'#30224d');oval(x,127,14,12,'#7951bd');oval(x-5,102,8,9,'white');oval(x+8,119,4,4,'#fff')
+  oval(512+d*103,146,22,9,'#ff99be');oval(512+d*105,143,9,2,'#ffe8f2')
+  shine(512+d*158,77,14);shine(512+d*219,147,9)
+  shine(46+d*22,110+d*26,12);shine(967+d*29,120-d*16,10)
+ }
+ g.fillStyle='#402252';g.beginPath();g.moveTo(483,132);g.quadraticCurveTo(512,141,541,132);g.bezierCurveTo(532,186,492,186,483,132);g.fill()
+ oval(512,159,15,7,'#ff80a9')
+ g.fillStyle='#fff';g.beginPath();g.moveTo(489,134);g.lineTo(502,136);g.lineTo(495,148);g.fill()
+ // Moon on the back, visible while riding away.
+ for(const x of [0,1024]){oval(x,104,35,34,'#ffbe42');oval(x-2,100,32,31,'#fff19e');oval(x+12,91,29,28,'#eaf4ff');shine(x+13,94,14)}
+ const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding
+ const geo=new T.BufferGeometry(),v=[],uv=[],ix=[],N=48
+ const rings=[[.001,1.13],[.30,1.12],[.48,1.06],[.615,.94],[.69,.78],[.72,.59],[.731,.44],[.77,.29],[.65,.34],[.001,.45]]
+ for(let j=0;j<rings.length;j++)for(let i=0;i<=N;i++){
+  const a=2*Math.PI*(i/N-.5),[r,y]=rings[j],k=j*(N+1)+i,h=Math.max(0,Math.min(1,(j-4)/3))
+  v.push(r*Math.sin(a),y+.081*h*Math.cos(8*a),r*Math.cos(a)*.94)
+  uv.push(i/N,Math.max(.01,1-(1.13-y)/.90))
+  if(j&&i)ix.push(k-N-2,k-1,k,k-N-2,k,k-N-1)
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals()
+ const shell=new T.Mesh(geo,new T.MeshBasicMaterial({map,side:T.DoubleSide}));root.add(shell)
+ const finGeo=new T.SphereGeometry(1,14,9),finMat=new T.MeshLambertMaterial({color:0xfffaff,emissive:0x706088})
+ const fins=[-1,1].map(d=>{const f=new T.Mesh(finGeo,finMat);root.add(f);f.scale.set(.226,.115,.155);f.position.set(.714*d,.64,.11);return f})
+ const dustGeo=new T.OctahedronGeometry(.055),gold=new T.MeshBasicMaterial({color:0xffe980}),ice=new T.MeshBasicMaterial({color:0x91ffff})
+ const stars=Array.from({length:6},(_,i)=>{const m=new T.Mesh(dustGeo,i%2?gold:ice);root.add(m);return m})
+ root.name='Moon Mochi';root.visible=false
+ return {root,frame(t,run){
+  const bob=.055*Math.sin(t*3.3)+.04*run
+  root.position.y=bob;root.rotation.z=.028*Math.sin(t*2.9)
+  fins[0].rotation.z=.25+.37*Math.sin(5*t);fins[1].rotation.z=-fins[0].rotation.z
+  stars.forEach((m,i)=>{const a=(t*.82+i/6)%1,k=Math.sin(Math.PI*a);m.scale.set(k,k*1.55,k);m.position.set((i%2?1:-1)*(.52+.22*Math.sin(i+t)),.30+.36*a,-.46-a*(.25+run*.82))})
+  return 1.105+bob
+ }}
+}
+const mochiRide=(()=>{
+ let pet=null,on=false,lift=0
+ const b=document.createElement('button')
+ b.type='button';b.id='ghostRide';b.innerHTML='<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 30Q5 24 5 17C5 0 31 0 31 17Q31 24 33 30Q29 34 25 29Q21 35 17 29Q13 35 10 29Q6 33 4 30" fill="#e6dfff" stroke="#fff" stroke-width="2"/><g fill="#37265c"><ellipse cx="13" cy="17" rx="2.2" ry="3.3"/><ellipse cx="23" cy="17" rx="2.2" ry="3.3"/><path d="M15 21Q18 28 21 21Z"/></g><path fill="#ffcc51" d="m27 1 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></svg>'
+ function state(v){on=v;b.setAttribute('aria-pressed',String(v));b.title=v?'ลงจากน้องผี':'ขี่น้องผี';b.setAttribute('aria-label',b.title);b.style.background=v?'#804bcc':'transparent'}
+ function off(){if(!on)return;state(false);pet.root.visible=false;lift=0;if(soul.emote?.id==='sit')soul.stop()}
+ state(false)
+ b.addEventListener('pointerdown',e=>e.stopPropagation())
+ b.onclick=e=>{e.stopPropagation();if(on){off();return}
+  if(S.act||P.air||P.down||S.dart?.on||field.travelling||soul.sword!=='back'||soul.sheath||soul.emote?.id==='getup'){CB.say('รอให้ยืนและเก็บดาบก่อนนะ',1500);return}
+  if(!pet){pet=makeMoonMochi(T);hero.add(pet.root)}
+  soul.stop();soul.gest=null;soul.play('sit');soul.et=1.56;state(true);CB.say('ขี่น้องโมจิแล้ว • แตะผีอีกครั้งเพื่อลง',1900)
+ }
+ return {attach(){document.getElementById('chatPill')?.append(b)},off,get on(){return on},get lift(){return lift},
+ before(I){if(!on)return
+  if(I.act||I.down||I.dart>=0||I.air>0||field.travelling||soul.emote?.id!=='sit'||soul.next||soul.et>=7.55){off();return}
+  I.speed=0;I.danger=null;I.friend=false;soul.armedT=0;soul.landing=null;soul.yaw=P.yaw
+ },
+ after(){if(!on)return;if(soul.emote?.id!=='sit'){off();return}
+  pet.root.visible=true;lift=pet.frame(time,Math.min(1,P.real/4.55));bones[32].position.y+=lift;shade.scale.set(.68,1,.51)
+ }}
+})()
+
 let soulLook=0;soul.bowBack=-9
 function soulFrame(dt,raw){
  const I=soulIn;I.act=!!S.act;I.x=p.x;I.z=p.z;I.air=S.act?0:P.air;I.y=p.y-I.air;I.vy=P.vy;I.yaw=P.yaw+(S.act?S.rootYaw:0);I.dart=S.dart?S.dart.u:-1;I.speed=S.act||P.air>0?0:min(P.real,4.6);I.down=P.down;I.eye=S.bag&&S.bag.isOpen?null:cam.position;I.hp=CB.vital.hp/CB.vital.max;I.talking=!!(window.realmChat&&window.realmChat.speaking)
@@ -1468,7 +1535,7 @@ function soulFrame(dt,raw){
  if(soul.fest>0&&!S.act&&!I.danger){soul.fest-=raw;if(soul.fest<=0&&P.real<.1&&!P.down){soul.armedT=0;soul.play('joy');S.link&&S.link.act('m','joy')}}
  if(soul.bowBack>-3&&(soul.bowBack-=raw)<=0&&soul.mode==='stand'&&soul.stillT>.25&&soul.sword==='back'&&!soul.emote&&!I.danger&&md<5.6){soul.bowBack=-9;soul.play('greet')}
  if(!S.act){for(const i of ids){bones[i].quaternion.copy(restQ[i]);bones[i].position.copy(restP[i])}}
- soul.frame(dt,I)
+ mochiRide.before(I);soul.frame(dt,I)
  hero.rotation.y=S.act?P.yaw+S.rootYaw:soul.yaw+soul.spinYaw
  if(!S.act){outfit.wear(soul,RIG);for(const [i] of routes)lastQ[i].copy(bones[i].quaternion);prevX=bones[32].position.x;prevY=bones[32].position.y;prevZ=bones[32].position.z}else outfit.arms(soul,RIG)
  if(S.act&&S.act.own){const t0=S.t<blowT?0:blowT;for(const q of STAMP[S.name]||[])if(t0<q[0]&&S.t>=q[0])steps.ring(p.x+sin(S.yaw0)*q[3],p.z+cos(S.yaw0)*q[3],q[1],q[2]);blowT=S.t}else blowT=0
@@ -1807,7 +1874,7 @@ const hud=S.hud=makeHud({say:(t,ms)=>CB.say(t,ms),chime:()=>CB.chime(),name:()=>
  near(king){if(P.x>300)return field.door();let best=null,bd=1e9;for(const t of S.targets){if(!!t.boss!==king||t.mini||t.respawn>0||!t.g.visible)continue;const d=hypot(t.x-P.x,t.z-P.z);if(d<bd){bd=d;best=t}}return best},
  hero(){hudHero.x=P.x;hudHero.z=P.z;hudHero.yaw=P.yaw;hudHero.look=yaw+pi;return hudHero},friends:()=>S.party?S.party.dots():[],...(window.makeParty&&window.makePost&&window.realmCloud&&window.realmCloud.live&&!document.body.classList.contains('pc')?{party:()=>S.party&&S.party.openAt('team')}:{}),land:field.chart,place:()=>field.place==='village'?field.village.map:field.place==='isle'?field.isle.map:null,warps:()=>field.warps()})
 if(window.makePost&&!document.body.classList.contains('pc')){
- const shut=()=>vista||menu.isOpen||bag.isOpen||hud.isOpen||P.down||CB.power.measuring||field.travelling||!!(gate&&gate.isOpen)||!!(S.party&&S.party.isOpen)||!document.getElementById('talkPanel').hidden
+ mochiRide.attach();const shut=()=>vista||menu.isOpen||bag.isOpen||hud.isOpen||P.down||CB.power.measuring||field.travelling||!!(gate&&gate.isOpen)||!!(S.party&&S.party.isOpen)||!document.getElementById('talkPanel').hidden
  const stop=()=>{stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;P.vx=P.vz=0;S.walk=null;auto.set(false);window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true}
  // straight when nothing stands in between; or else the shortest way over a net of half metres, pulled tight
  function route(w){if((P.x<300||P.x>900)&&!w.wild)return [w];const rings=field.warps().filter(r=>hypot(r.x-w.x,r.z-w.z)>1.6),A=field.allowed,R=.32,ok=(x,z)=>A(x,z)&&(hypot(x-P.x,z-P.z)<.7||A(x+R,z)&&A(x-R,z)&&A(x,z+R)&&A(x,z-R))&&hypot(maidX-x,maidZ-z)>.98&&!rings.some(r=>hypot(r.x-x,r.z-z)<1.95)
@@ -1875,15 +1942,15 @@ if(S.rate)S.rate.tick(now)
 if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
 let raw=min(.05,clock.getDelta()),dt=raw
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
-if(bag.isOpen){bag.frame(raw);requestAnimationFrame(tick);return}
+if(bag.isOpen){mochiRide.off();bag.frame(raw);requestAnimationFrame(tick);return}
 if(S.post&&S.post.view.on){ // with Letty: the village lives on, he stands and waits, nothing of the fight moves
- const o=S.post;worldClock+=raw;time+=raw;if(o.tick(raw)){field.frame(worldClock,o.view.with.isle?o.view.with:o.at);if(S.mates)S.mates.frame(raw,{x:o.view.with.x,z:o.view.with.z,r:o.view.with.camp?17:7});const there=o.view.k<.5&&!o.view.cut,st=o.view.with.stage&&o.view.k>.5?o.view.with.stage():null;hero.visible=shade.visible=there||!!st;if(st){hero.position.set(st.x,st.y,st.z);hero.rotation.set(0,st.yaw,0);if(!o.placed){o.placed=true;soul.yaw=st.yaw;soul.spinYaw=0}shade.position.set(st.x,st.y+.02,st.z);shade.rotation.set(0,0,0);heroLens.position.copy(cam.position);posing(raw)}else if(there){heroLens.position.set(o.at.x,1.5,o.at.z);posing(raw)}if(S.party)S.party.frame(raw);sky.position.copy(cam.position);drawWorld()}
+ mochiRide.off();const o=S.post;worldClock+=raw;time+=raw;if(o.tick(raw)){field.frame(worldClock,o.view.with.isle?o.view.with:o.at);if(S.mates)S.mates.frame(raw,{x:o.view.with.x,z:o.view.with.z,r:o.view.with.camp?17:7});const there=o.view.k<.5&&!o.view.cut,st=o.view.with.stage&&o.view.k>.5?o.view.with.stage():null;hero.visible=shade.visible=there||!!st;if(st){hero.position.set(st.x,st.y,st.z);hero.rotation.set(0,st.yaw,0);if(!o.placed){o.placed=true;soul.yaw=st.yaw;soul.spinYaw=0}shade.position.set(st.x,st.y+.02,st.z);shade.rotation.set(0,0,0);heroLens.position.copy(cam.position);posing(raw)}else if(there){heroLens.position.set(o.at.x,1.5,o.at.z);posing(raw)}if(S.party)S.party.frame(raw);sky.position.copy(cam.position);drawWorld()}
  requestAnimationFrame(tick);return}
 if(S.post)S.post.placed=false
 worldClock+=raw;if(!vista&&!field.travelling){if(touchBudget)tuneMobile(raw);else field.tune(raw,frameCap,picture.level,window.realmLight)}if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/(rafLimit===30?30:frameCap))
 hero.rotation.x=0
 if(P.down){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false}
-if(vista){if(!(gate&&gate.isOpen))wideView(worldClock);requestAnimationFrame(tick);return}
+if(vista){mochiRide.off();if(!(gate&&gate.isOpen))wideView(worldClock);requestAnimationFrame(tick);return}
 if(S.hitStop>0){S.hitStop-=raw;dt*=.04}else if(S.slow>0){S.slow-=raw;dt*=.35}
 time+=dt;maidFrame(raw);if(S.post)S.post.frame(raw)
 document.body.classList.toggle('blessed',angel.busy);skyward+=((angel.busy&&angel.time<angel.LONG-1.1?1:0)-skyward)*(1-Math.exp(-raw*(angel.busy?3.4:2.2)))
@@ -1920,12 +1987,12 @@ const walking=P.real>.12&&!P.air&&!S.act
 sampleRun(now,walking&&P.real>3&&!field.travelling&&!CB.power.measuring&&benchCard.hidden&&!document.hidden,frameCap,P.x<300?1:P.x<900?2:3,r.getPixelRatio())
 blendMove+=(+walking-blendMove)*(1-Math.exp(-dt*(walking?19:10)));if(blendMove<.001)blendMove=0
 outfit.armsBack();if(S.act)combatPose(dt);else tag=''
-soulFrame(dt,raw)
+soulFrame(dt,raw);mochiRide.after()
 santa.update(time,blendMove,state==="cut"?1:0)
 hero.updateMatrixWorld(true)
 chest.matrix.copy(hero.matrixWorld).invert().multiply(bones[12].matrixWorld).multiply(chestInv)
 chest.updateMatrixWorld(true)
-sword.scale.set(.93,1.10,.95);sword.position.set(soul.swP[0],soul.swP[1],soul.swP[2]);sword.quaternion.set(soul.swQ[0],soul.swQ[1],soul.swQ[2],soul.swQ[3]);prevBlade.copy(sword.quaternion);grip.visible=false;sword.updateMatrixWorld(true)
+sword.scale.set(.93,1.10,.95);sword.position.set(soul.swP[0],soul.swP[1]+mochiRide.lift,soul.swP[2]);sword.quaternion.set(soul.swQ[0],soul.swQ[1],soul.swQ[2],soul.swQ[3]);prevBlade.copy(sword.quaternion);grip.visible=false;sword.updateMatrixWorld(true)
 shade.visible=true;realShadow.visible=false
 inv-=dt;outfit.flash=inv>.75;outfit.grace=angel.grace
 field.frame(worldClock,p)
@@ -1939,9 +2006,9 @@ if(S.foe){if(S.name!=='rush'&&performance.now()-dragAt>900){const a=Math.atan2(p
 else if(l>.08&&!S.act&&performance.now()-dragAt>900)yaw+=sin(aim-yaw-pi)*.95*raw
 if(turnTo!==null){const a=Math.atan2(sin(turnTo-yaw),cos(turnTo-yaw));yaw+=a*(1-Math.exp(-8*raw));if(abs(a)<.02||dragAt!==turnAt)turnTo=null}
 hud.tick(raw)
-{const show=soul.emote&&soul.emote.id!=='getup'&&soul.mode==='stand'?1:0;soulLook+=(show-soulLook)*(1-Math.exp(-raw*(show?2.4:4)));if(show&&!(S.post&&S.post.view.on)&&performance.now()-dragAt>900){const a=P.yaw+.38-yaw;yaw+=Math.atan2(sin(a),cos(a))*(1-Math.exp(-2.6*raw))}}
+{const show=!mochiRide.on&&soul.emote&&soul.emote.id!=='getup'&&soul.mode==='stand'?1:0;soulLook+=(show-soulLook)*(1-Math.exp(-raw*(show?2.4:4)));if(show&&!(S.post&&S.post.view.on)&&performance.now()-dragAt>900){const a=P.yaw+.38-yaw;yaw+=Math.atan2(sin(a),cos(a))*(1-Math.exp(-2.6*raw))}}
 S.edge.track(raw);const ex=S.edge.lx,ez=S.edge.lz,lens=playFov()+S.lens,still=!!(S.act&&S.act.edge),py=p.y-S.edge.ly-(still?S.rootY:0);if(abs(cam.fov-lens)>.01){cam.fov=lens;cam.updateProjectionMatrix()}
-let focus=1.45-.3*smooth((pitch-.08)/.63)
+let focus=1.45+(mochiRide.on?.19:0)-.3*smooth((pitch-.08)/.63)
 focus-=soulLook*.35*max(0,min(1,(.75-soul.B.hip[1])*2))
 const slope=solveCamera(p.x-ex,py+focus,p.z-ez,zoom-soulLook*min(3,zoom*.38)+S.rootY*(still?0:.56)+(1.45-.5*wide())*battle*(1-S.arena)*max(0,1-abs(zoom-standard())/1.4)*(1-skyward)+(1.5-.5*wide())*skyward*(1-S.arena)+(1.9-.7*wide())*(CB.skillFx.grand+CB.power.grand)*(1-S.arena*.6)+(8.9-standard())*S.arena,raw),dist=camDist
 cam.position.set(p.x-ex+sin(yaw)*dist*cos(slope),py+focus+dist*sin(slope),p.z-ez+cos(yaw)*dist*cos(slope))
