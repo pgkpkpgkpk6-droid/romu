@@ -16,7 +16,19 @@ function size(){
  if(canvas.style.height!==h+'px')canvas.style.height=h+'px'
  cam.aspect=w/h;cam.updateProjectionMatrix()
 }
-onresize=size;size()
+// Mobile browser bars can animate through several intermediate viewport heights.
+let viewportTimer=0
+function viewportChanged(){
+ clearTimeout(viewportTimer)
+ const w=innerWidth,h=innerHeight
+ if(!w||!h)return
+ if(!navigator.maxTouchPoints||(w>h)!==(cam.aspect>1)){size();return}
+ const style=r.domElement.style
+ style.width=w+'px';style.height=h+'px'
+ cam.aspect=w/h;cam.updateProjectionMatrix()
+ viewportTimer=setTimeout(size,125)
+}
+onresize=viewportChanged;size()
 const group=(p=s)=>{let g=new T.Group();p.add(g);return g}
 function mesh(geo,color,p=s,x=0,y=0,z=0){let m=new T.Mesh(geo,color.isMaterial?color:new T.MeshLambertMaterial({color}));p.add(m);m.position.set(x,y,z);return m}
 let sun=new T.DirectionalLight(0xffdaaa,.81);sun.position.set(-7,8,-4);s.add(sun,new T.HemisphereLight(0xfff1ff,0xd5c7f9,.81))
@@ -212,7 +224,7 @@ joy.onpointerdown=e=>{resetJoyBounds();joy.setPointerCapture(e.pointerId);move(e
 const touches=new Map(),screen=r.domElement
 let zoom=standard(),targetZoom=zoom,previousTap=0,lastStandard=zoom,battle=0,battleHold=0
 function setRange(d){targetZoom=max(2.9,min(11.5,d))}
-function gap(){let [a,b]=touches.values();return hypot(a.x-b.x,a.y-b.y)}
+function gap(){const points=touches.values(),a=points.next().value,b=points.next().value;return hypot(a.x-b.x,a.y-b.y)}
 screen.onwheel=e=>{e.preventDefault();setRange(targetZoom*Math.exp(.0011*e.deltaY))}
 screen.onpointerdown=e=>{if(vista)return;
  screen.setPointerCapture(e.pointerId)
@@ -224,7 +236,7 @@ screen.onpointermove=e=>{if(vista)return;
  let old=touches.size===2?gap():0
  if(touches.size===1){dragAt=performance.now();yaw-=(e.clientX-t.x)*.007;pitch=min(.87,max(-.14,pitch+(e.clientY-t.y)*.004))}
  t.x=e.clientX;t.y=e.clientY
- if(old>10&&gap()>10)setRange(targetZoom*old/gap())
+ if(old>10){const distance=gap();if(distance>10)setRange(targetZoom*old/distance)}
 }
 screen.onpointerup=e=>{if(vista)return;
  let t=touches.get(e.pointerId),now=performance.now()
@@ -1495,6 +1507,16 @@ if(test60)frameCap=60
 // persistent pressure, and allow a long recovery before stepping back up.
 const touchBudget=navigator.maxTouchPoints>0&&!document.body.classList.contains('pc')
 let strain=0,headroom=0,settle=0,rafLimit=0
+let pressureTime=0,pressureCount=0,pressureFast=0
+function resetPressure(){pressureTime=pressureCount=pressureFast=0}
+function mixedFrames(dt){
+ pressureTime+=dt;pressureCount++
+ if(dt<.021)pressureFast++
+ if(pressureTime<1.25)return false
+ const mixed=pressureFast>=8&&pressureCount/pressureTime<50
+ resetPressure()
+ return mixed
+}
 // Limit only the automatic mobile 60 fps preset. Retest when the user measures again.
 let autoScale=(window.realmFull?.app||test60)?1.2:1.6
 function measuredScale(rows,hz){
@@ -1509,19 +1531,22 @@ function scenePixels(value){
 }
 function tuneMobile(dt){
  if(!field.auto||picture.measuring||!picture.ready||document.hidden)return
- if(settle>0){settle-=dt;return}
+ if(settle>0){resetPressure();settle-=dt;return}
  const target=frameCap===30||rafLimit===30?30:60
  // An even 30 Hz is common on throttled displays. Don't chase it by
  // destroying image detail. Respond to dropped frames below that rate.
+ const mixed=target===60&&picture.level==='auto'&&mixedFrames(dt)
  const plateau=dt>=.030&&dt<=.036
  const late=dt>.038||(target===60&&!plateau&&dt>.021)
  strain=min(1.2,max(0,strain+(late?dt:-dt*.7)))
  const ceiling=picture.level==='ultra'?2.4:picture.level==='low'||window.realmLight?1.2:picture.level==='auto'&&target===60?autoScale:1.6
  headroom=pixels<ceiling&&dt<1.08/target?headroom+dt:0
- if(strain>1.1&&pixels>1){
-  const next=pixels>1.6?1.6:pixels>1.2?1.2:1
+ // Avoid a second allocation while the skill renderer is changing tiers.
+ if((strain>1.1||mixed)&&pixels>1){
+  if(picture.fx?.busy&&dt<.038)return
+  const next=pixels>1.6?1.6:pixels>1.2?1.2:mixed&&pixels>1.1?1.1:1
   scenePixels(next)
- }else if(headroom>=12&&pixels<ceiling){
+ }else if(headroom>=12&&pixels<ceiling&&!picture.fx?.busy){
   scenePixels(min(ceiling,pixels<1.2?1.2:pixels<1.6?1.6:2.4))
  }else return
  settle=2;strain=headroom=0
@@ -1670,7 +1695,7 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;scenePixels(res?.autoScale??keepPixels);strain=headroom=0;settle=1;card.className=''
   }
   const row=x=>'<tr><td>'+x.label+'</td><td><b>'+x.fps.toFixed(0)+'</b></td><td>'+x.low.toFixed(0)+'</td><td>'+x.ms.toFixed(1)+'</td></tr>';window.benchResult=res
-  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><section><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small></section><small class="quickStatus"></small><footer><button class="try60">ลอง 60 FPS อีกครั้ง</button><button class="closeBench">ปิด</button></footer></div>';card.querySelector('small').textContent='65-test60h · '+(window.realmFull?.app?'Web App':'เว็บ')+' · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.autoScale?' · ออโต้ '+res.autoScale+'×':res.hdr?' · HDR':'');bindResult()
+  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><section><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small></section><small class="quickStatus"></small><footer><button class="try60">ลอง 60 FPS อีกครั้ง</button><button class="closeBench">ปิด</button></footer></div>';card.querySelector('small').textContent='65-test60i · '+(window.realmFull?.app?'Web App':/Version\/[\d.]+.*Safari/.test(navigator.userAgent)?'Safari':'เว็บ')+' · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.autoScale?' · ออโต้ '+res.autoScale+'×':res.hdr?' · HDR':'');bindResult()
  if(res.cadence.hz<=31)card.querySelector('.quickStatus').textContent='เว็บได้เพียง '+res.cadence.hz+' ครั้ง/วิ · ลองปิดโหมดประหยัดพลังงาน'
 }
 // the settings window. The world stands still behind it; now and then its picture is drawn again
@@ -1835,7 +1860,11 @@ if(window.makePost&&!document.body.classList.contains('pc')){
   S.party=makeParty({icon:k=>pictures[k],moving:()=>hypot(stick[0],stick[1])>.15||stickAttack||!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD),S,P,cam,field,link:S.link,mates:S.mates,share:S.share,camp:S.camp,T,H,me,faces:()=>santa.faces,say:(t,ms)=>CB.say(t,ms),sound:()=>SFX.tools,chime:()=>CB.chime(),name:()=>gate&&gate.name||'',busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen||!!S.act||S.post.view.on,away:()=>vista||!!(gate&&gate.isOpen),stop,crest:window.realmCrest,
    opened(){stop();S.post.enter('party',S.camp)},closed(){S.post.exit()},signup:()=>gate.open('up'),walk:w=>{S.walkTo(w)},glass:r.domElement,travel(at){const a=Math.random()*6.283,o=.9+.7*Math.random(),dx=sin(a)*o,dz=cos(a)*o*.7,w=at==='field'?{to:'meadow',x:dx,z:47.6+dz,yaw:pi,name:'ทุ่งกังหันลม',sub:'ไปหาเพื่อน'}:at==='isle'?field.toCastle():{to:'village',x:608.7+dx,z:-35.4+dz,yaw:0,name:'หมู่บ้านโคมลอย',sub:'ไปหาเพื่อน'};S.goto=w},revive:()=>CB.revive(),down:()=>P.down})}}
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&quickProbe)quickProbe.finish(null)
+ if(document.hidden){
+  touches.clear();previousTap=0;stick=[0,0];keys={};knob.style.transform=''
+  if(quickProbe)quickProbe.finish(null)
+ }
+ resetPressure()
  runLast=0;nextFrame=0;prevCallback=-1;fastFrames=0;strain=headroom=0;settle=1
  if(!document.hidden){clock.getDelta();size()}
 })
@@ -1851,7 +1880,7 @@ if(S.post&&S.post.view.on){ // with Letty: the village lives on, he stands and w
  const o=S.post;worldClock+=raw;time+=raw;if(o.tick(raw)){field.frame(worldClock,o.view.with.isle?o.view.with:o.at);if(S.mates)S.mates.frame(raw,{x:o.view.with.x,z:o.view.with.z,r:o.view.with.camp?17:7});const there=o.view.k<.5&&!o.view.cut,st=o.view.with.stage&&o.view.k>.5?o.view.with.stage():null;hero.visible=shade.visible=there||!!st;if(st){hero.position.set(st.x,st.y,st.z);hero.rotation.set(0,st.yaw,0);if(!o.placed){o.placed=true;soul.yaw=st.yaw;soul.spinYaw=0}shade.position.set(st.x,st.y+.02,st.z);shade.rotation.set(0,0,0);heroLens.position.copy(cam.position);posing(raw)}else if(there){heroLens.position.set(o.at.x,1.5,o.at.z);posing(raw)}if(S.party)S.party.frame(raw);sky.position.copy(cam.position);drawWorld()}
  requestAnimationFrame(tick);return}
 if(S.post)S.post.placed=false
-worldClock+=raw;if(!vista&&!field.travelling){if(touchBudget)tuneMobile(raw);else field.tune(raw,frameCap,picture.level,window.realmLight)}if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/frameCap)
+worldClock+=raw;if(!vista&&!field.travelling){if(touchBudget)tuneMobile(raw);else field.tune(raw,frameCap,picture.level,window.realmLight)}if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/(rafLimit===30?30:frameCap))
 hero.rotation.x=0
 if(P.down){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false}
 if(vista){if(!(gate&&gate.isOpen))wideView(worldClock);requestAnimationFrame(tick);return}
