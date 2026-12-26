@@ -72,6 +72,38 @@ body:not(.pc) #bagWin .cells{justify-content:center;grid-template-columns:repeat
 body:not(.pc) #bagWin .cell{align-self:start}
 body:not(.pc) #bagWin .who span:first-child{direction:ltr}
 body:not(.pc) #bagWin .tell p *{touch-action:pan-y}
+body:not(.pc) #bagWin{--gloss:linear-gradient(#75d9ff,#459ff3 47%,#2784de 50%,#1b65bd);--navy:#304b7d;--pearl:#fffaf0;--gold:#d09238}
+body:not(.pc) #bagWin .bagCard{isolation:isolate;border:2px solid #fff4cd;border-radius:22px;background:linear-gradient(125deg,#f6ffff,#e0f0ff 45%,#c9dffd);box-shadow:0 0 0 1px #c08a47,0 0 0 3px #30497c,0 12px 26px #10204c80,inset 0 0 0 2px #fff,inset 0 -5px 0 #a3bfdf;padding:3px 10px 10px;gap:7px 9px}
+body:not(.pc) #bagWin .bagTop{isolation:isolate;position:relative;overflow:hidden;margin:0 -7px;padding:0 4px 0 11px;border-radius:16px 16px 7px 7px;border:1px solid #2664ad;background:radial-gradient(ellipse at 42% 0,#92e6ff80,transparent 65%),linear-gradient(#53bafe,#368be4 53%,#286aca);box-shadow:inset 0 2px 0 #bdedff,inset 0 -2px 0 #184f9e}
+body:not(.pc) #bagWin .bagTop:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(120deg,#fff1 0 2px,transparent 2px 9px);mask-image:linear-gradient(90deg,transparent,#000,transparent)}
+body:not(.pc) #bagWin .bagTop:after{content:"";pointer-events:none;position:absolute;z-index:-1;inset:0;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20116%2035%22%3E%3Cpath%20d%3D%22M51%2015Q31%2016%2012%206Q14%2013%2023%2016L18%2016Q22%2021%2031%2021L27%2023Q36%2027%2052%2021%22%20fill%3D%22%23fffdf2%22%20stroke%3D%22%23ffd784%22%20stroke-width%3D%221.3%22/%3E%3Cpath%20d%3D%22M1%2016h10m-5-4v8%22%20stroke%3D%22%23fff2b0%22%20stroke-width%3D%222%22/%3E%3Cg%20transform%3D%22translate%28116%200%29%20scale%28-1%201%29%22%3E%3Cpath%20d%3D%22M51%2015Q31%2016%2012%206Q14%2013%2023%2016L18%2016Q22%2021%2031%2021L27%2023Q36%2027%2052%2021%22%20fill%3D%22%23fffdf2%22%20stroke%3D%22%23ffd784%22%20stroke-width%3D%221.3%22/%3E%3Cpath%20d%3D%22M1%2016h10m-5-4v8%22%20stroke%3D%22%23fff2b0%22%20stroke-width%3D%222%22/%3E%3C/g%3E%3Cpath%20fill%3D%22%23fff5ba%22%20stroke%3D%22%23c58027%22%20d%3D%22M58%202%2069%2017%2058%2033%2047%2017Z%22/%3E%3Cpath%20fill%3D%22%232879e4%22%20d%3D%22M58%206%2065%2017%2058%2028%2051%2017Z%22/%3E%3Cpath%20fill%3D%22%23a5faff%22%20d%3D%22M58%206%2065%2017%2051%2017Z%22/%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M58%206V19L51%2017Z%22/%3E%3C/svg%3E") center center/116px 35px no-repeat}
+body:not(.pc) #bagWin .bagTop h2{font-size:20px;gap:6px;color:white;text-shadow:0 2px 1px #134c9c}
+body:not(.pc) #bagWin .bagTop h2 svg{color:#fff5ca}
+body:not(.pc) #bagWin .bagTop>small{font-size:12px;border-radius:12px;padding:2px 8px;background:#144888a6;color:#fff;border:1px solid #9ddaff80}
+body:not(.pc) #bagWin .purse{background:linear-gradient(#fffef6,#ffeabb);box-shadow:inset 0 1px white,0 2px 1px #154e9980;border:1px solid #edbc69;color:#78431c}
+body:not(.pc) #bagWin .bagShut svg{border-radius:50%;padding:3px;border:2px solid #fff5de;background:linear-gradient(#ff9c83,#ed615b 52%,#d6454f 53%,#ba3348);box-shadow:0 2px 0 #1f5189}
+body:not(.pc) #bagWin .stage{border-radius:16px;background:linear-gradient(#b8efff33,transparent 46%,#2045764f),url(${SCENE}) center/cover;box-shadow:inset 0 0 0 2px #fff7df,0 0 0 1px #8baacb}
+body:not(.pc) #bagWin .stage:before{content:"";grid-area:1/1;align-self:end;justify-self:center;width:65%;height:14%;margin-bottom:5%;border-radius:50%;border:1px solid #fff7c6;background:radial-gradient(ellipse,#fff7be80,#fff7b630 60%,#fff8c3a8 69%,transparent 72%);box-shadow:0 0 9px #ffe3a866;pointer-events:none}
+body:not(.pc) #bagWin .who{background:linear-gradient(100deg,#24487aee,#3763a4ed,#23457ced);border-top:2px solid #ffdf98;padding:4px 3px}
+body:not(.pc) #bagWin .worn{border-radius:27%;background:linear-gradient(#fcfdffe8,#d6edffeb);box-shadow:inset 0 0 0 2px white,0 0 0 1px #446da2,0 3px 3px #24487b44}
+body:not(.pc) #bagWin .worn.full{background:radial-gradient(ellipse at 50% 10%,#fff 15%,rgb(var(--h)/45%)),white;box-shadow:inset 0 0 0 2px white,0 0 0 1px var(--hue),0 2px 4px #1e4e8b4d}
+body:not(.pc) #bagWin .kinds{gap:5px}
+body:not(.pc) #bagWin .kinds button{background:linear-gradient(#fff,#eaf4ff);color:#3e6593;box-shadow:0 2px 0 #a8c6e7;border:1px solid #b1cdeb;border-radius:12px}
+body:not(.pc) #bagWin .kinds button[aria-checked=true]{background:var(--gloss);box-shadow:inset 0 2px 0 #baf5ff,0 2px 0 #174f9d;color:white;border:1px solid #3d8ed7;text-shadow:0 1px 1px #19559d}
+body:not(.pc) #bagWin .cells{background:linear-gradient(158deg,#cfdef0,#dcecff);border-radius:14px;box-shadow:inset 0 2px 4px #416ba737,0 1px 0 white;align-content:safe center;scrollbar-width:none}
+body:not(.pc) #bagWin .cells .cell{background:#f0f7ffb3;box-shadow:inset 0 1px 3px #557aa62b,0 1px 0 #f3faff}
+body:not(.pc) #bagWin .cells button.cell{background:radial-gradient(ellipse at 45% 15%,#fff 10%,rgb(var(--h)/40%)),white;box-shadow:inset 0 0 0 1.5px var(--hue),inset 0 0 0 3px white,0 2px 2px #3456802e}
+body:not(.pc) #bagWin .cells button.cell[aria-pressed=true],body:not(.pc) #bagWin .stage .worn[aria-pressed=true]{outline:2px solid #e59324;outline-offset:1px;background:linear-gradient(#fffef1,#ffdc86);box-shadow:inset 0 0 0 2px white,0 0 7px #ffb24880}
+body:not(.pc) #bagWin .cells button.cell[aria-pressed=true]:before{content:"✦";position:absolute;right:-4px;top:-9px;font:700 18px system-ui;color:#fff6aa;text-shadow:0 1px 2px #bd6f0b,0 0 2px #bf6e00;pointer-events:none;z-index:1}
+body:not(.pc) #bagWin .tell{border-radius:16px;background:radial-gradient(ellipse 80% 48% at 50% 6%,rgb(var(--t)/48%),transparent),linear-gradient(#fff,#fffaf0);border:1px solid #c79b58;box-shadow:inset 0 0 0 2px white,inset 0 0 0 3px #f5dda8,0 2px 3px #54769f36}
+body:not(.pc) #bagWin .tell>img{box-sizing:border-box;padding:6px;border-radius:24%;border:2px solid #fff;background:radial-gradient(white,rgb(var(--t)/48%));box-shadow:0 0 0 1px var(--hue),0 3px 0 #b6b4a944}
+body:not(.pc) #bagWin .tell h3{line-height:1.36;color:#304771}
+body:not(.pc) #bagWin .tell h3 span{border:1px solid #fff8;box-shadow:0 1px 1px #15295829}
+body:not(.pc) #bagWin .tell p{border-top:1px solid #e6dac0;padding:6px 2px 1px;color:#516488;line-height:1.48}
+body:not(.pc) #bagWin .tell .doit:not(.off):enabled{background:linear-gradient(#ffe799,#ffc456 48%,#ffae36 50%,#ff951d);border:1px solid #cc7b22;color:#603515;text-shadow:0 1px #ffe2a1;box-shadow:inset 0 2px 0 #fffae0,0 2px 0 #ab641a}
+body:not(.pc) #bagWin .tell .doit:active:enabled,body:not(.pc) #bagWin .kinds button:active{transform:translateY(1px)}
+@media(max-width:700px){body:not(.pc) #bagWin .bagTop:after{background-size:74px 26px}body:not(.pc) #bagWin .bagTop h2{font-size:17px}body:not(.pc) #bagWin .tell{padding:7px;gap:4px}body:not(.pc) #bagWin .bagCard{column-gap:6px}body:not(.pc) #bagWin .kinds button{font-size:12px}}
+@media(max-width:580px){body:not(.pc) #bagWin .bagTop:after{display:none}body:not(.pc) #bagWin .kinds{gap:2px}body:not(.pc) #bagWin .kinds button{padding:0 1px}body:not(.pc) #bagWin .tell h3{font-size:13px}body:not(.pc) #bagWin .tell .doit{font-size:13px}}
 `}))
  const icon=document.querySelector('#bagButton svg')
  if(icon){const copy=icon.cloneNode(true);copy.classList.add('mobileBagIcon');win.querySelector('#bagTitle').prepend(copy)}
