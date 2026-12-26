@@ -128,15 +128,14 @@ const css=`@font-face{font-family:NineUI;font-weight:400;src:url(data:font/woff2
 #heroName{position:fixed;z-index:4;left:calc(5% + 45px);top:calc(5% - 21px);max-width:min(40vw,210px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/19px NineUI,system-ui;color:#fff;text-shadow:0 0 2px #14224a,0 1px 3px #14224a,0 0 5px #14224a99;pointer-events:none}body.vista #heroName{display:none}
 #idButton{display:none;position:fixed;z-index:8;left:auto;bottom:auto;right:4%;top:4%;width:auto;aspect-ratio:auto;padding:8px 15px;border-radius:9px;border:1.500px solid #7fd6ff;background:linear-gradient(#1c56b4f0,#0a2f7cf0);box-shadow:0 0 9px #2f9bff99;font:600 14px/1.4 NineUI,system-ui;color:#fff;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.vista:not(.gated) #idButton{display:block}body.gated #playButton{display:none!important}
 @media(max-height:470px) and (orientation:landscape){#gate{padding-top:4px;padding-bottom:8px}.bar{height:37px}#gate .shut{height:37px}.win:before{background:linear-gradient(#0a2560 0,#0a2560 36px,#16458fF2 37px,#1f4b91F2 70%,#2a5ea8F2)}.bar p{font-size:17px}.body{padding:9px 16px 9px}.rows{gap:6px}.row input{height:38px;line-height:36px}.row input::placeholder{line-height:36px}.act{margin-top:8px;display:flex;justify-content:center;align-items:center;gap:2px;white-space:nowrap}#gate .go{min-width:0;min-height:44px;padding:0 10px;font-size:16px}#gate .soft{font-size:14px;padding:0 6px}#gate .soft span,.tip{display:none}.me .pic{width:54px;height:54px}.why{margin-top:3px;font-size:12px}#gateIn{width:clamp(262px,35vw,330px)}#gateIn.wide{width:min(720px,100%)}.menu{display:flex;justify-content:center}#gate .menu .go{min-width:170px}}
-#gate.signup{background:#fff8df url("field-load.webp?v=23efbee7") center/cover no-repeat;padding:12px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));color:#355575;overflow-y:auto}
+#gate.signup{background:#deeffb;padding:12px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));color:#355575;overflow-y:auto}
 #gate.signup #gateIn{margin:auto;width:min(328px,100%);flex:none;touch-action:pan-y}
 #gate.signup .win{background:linear-gradient(#fffdf4,#fff9ec);border:2px solid #84b4d5;border-radius:23px;box-shadow:0 0 0 4px #fffffff5,0 8px 0 #99b8c955,0 14px 28px #5a532f36;filter:none}
 #gate.signup .win:before,#gate.signup .win:after{display:none}
 #gate.signup .bar{border:0;border-radius:21px 21px 0 0;height:48px;background:linear-gradient(180deg,#d3ecff,#ebf8ff);box-shadow:inset 0 -1px #b9d7ea}
 #gate.signup .bar p{display:flex;align-items:center;gap:9px;padding:0;font-size:20px;color:#30587d;text-shadow:0 2px white}
-#gate.signup .bar p:before,#gate.signup .bar p:after{content:'';background:#ffc75e;box-shadow:0 -4px #fff,0 4px #fff,4px 0 #fff,-4px 0 #fff;width:6px;height:6px;border-radius:50%;margin:0 6px}
+#gate.signup .bar p:before,#gate.signup .bar p:after{content:none;display:none}
 #gate.signup .shut{width:44px;height:100%;padding:0;color:#436989}
-#gate.signup .kitty{position:absolute;left:9px;bottom:0;width:48px;height:39px;pointer-events:none}
 #gate.signup .body{padding:15px 17px 11px}
 #gate.signup .rows{gap:9px}
 #gate.signup .row{background:white;grid-template-columns:40px 1fr;border-radius:13px;box-shadow:0 0 0 1.5px #bfd5e2,inset 0 2px 4px #3d71900b}
@@ -162,7 +161,6 @@ const css=`@font-face{font-family:NineUI;font-weight:400;src:url(data:font/woff2
 #gate.signup #gateIn{width:min(306px,100%)}
 #gate.signup .bar{height:39px}
 #gate.signup .bar p{font-size:18px}
-#gate.signup .kitty{height:34px;width:42px}
 #gate.signup .body{padding:10px 14px 7px}
 #gate.signup .rows{gap:7px}
 #gate.signup .row input{height:37px}
@@ -217,7 +215,7 @@ function draw(next){
  if(door)root.hidden=false
  tab=next;cells={};shown=false;inn.textContent='';inn.className=tab==='title'?'wide':''
  if(tab==='title'){win=$('nav',{className:'menu'},button('go','สมัครสมาชิก',()=>draw('up')),button('go','เข้าสู่ระบบ',()=>draw('in')),button('go','เล่นเลย ไม่สมัคร',guest));inn.append(win);place();return}
- const w=VIEW[tab],form=$('form',{noValidate:true,className:'body'}),act=$('div',{className:'act'}),bar=$('header',{className:'bar'},$('p',{textContent:w.title}));win=$('section',{className:'win'},bar,form);if(tab==='up')bar.insertAdjacentHTML('afterbegin','<svg class="kitty" viewBox="0 0 54 42" aria-hidden="true"><g stroke="#ad673d" stroke-width="1.6" stroke-linejoin="round"><path fill="#ffbf73" d="M6 38Q1 30 7 19L6 4Q7 0 19 10Q26 7 35 10Q48 0 48 5L47 20Q53 30 47 38Z"/><path fill="#ffada0" stroke="none" d="M10 8L16 13L10 17ZM44 8L38 13L44 17Z"/><path fill="#fff6dc" stroke="none" d="M10 36Q10 28 20 26Q27 12 34 26Q45 28 44 36Z"/><path stroke="#df8645" stroke-width="3" stroke-linecap="round" d="M22 11L23 14M27 10V16M32 11L31 14"/><g fill="#533e37" stroke="none"><ellipse cx="17" cy="23" rx="2" ry="2.8"/><ellipse cx="37" cy="23" rx="2" ry="2.8"/></g><path fill="none" stroke-linecap="round" d="M23 29Q25 32 27 28Q29 32 31 29"/><path d="M25 26H29L27 28Z" fill="#ec8974"/><g fill="#fff8e2"><ellipse cx="12" cy="36" rx="7" ry="5"/><ellipse cx="42" cy="36" rx="7" ry="5"/></g></g></svg>')
+ const w=VIEW[tab],form=$('form',{noValidate:true,className:'body'}),act=$('div',{className:'act'}),bar=$('header',{className:'bar'},$('p',{textContent:w.title}));win=$('section',{className:'win'},bar,form);
  win.setAttribute('aria-label',w.title);form.onsubmit=e=>e.preventDefault()
  if(!['name','code','away'].includes(tab)&&!(door&&midway)){const x=button('shut','<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 3l14 14M17 3 3 17"/></svg>',()=>draw('title'));x.setAttribute('aria-label','ปิดหน้าต่าง');bar.append(x)}
  if(tab==='back'||tab==='pick'){const b=badge(live()),pic=$('img',{className:'pic',alt:''});pic.src=b.pic||'';form.append($('div',{className:'me'},pic,$('div',{},$('b',{textContent:book.now&&book.list[book.now].name||'ผู้มาเยือน'}),$('small',{textContent:'เลเวล '+b.level+' • เหรียญ '+b.coins}))));if(door)form.append(door.servers(pulse))}
