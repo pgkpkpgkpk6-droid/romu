@@ -287,7 +287,15 @@ function draw(next){
  const w=VIEW[tab],form=$('form',{noValidate:true,className:'body'}),act=$('div',{className:'act'}),bar=$('header',{className:'bar'},$('p',{textContent:w.title}));win=$('section',{className:'win'},bar,form);
  win.setAttribute('aria-label',w.title);form.onsubmit=e=>e.preventDefault()
  if(!['name','code','away'].includes(tab)&&!(door&&midway)){const x=button('shut','<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 3l14 14M17 3 3 17"/></svg>',()=>draw('title'));x.setAttribute('aria-label','ปิดหน้าต่าง');bar.append(x)}
- if(tab==='back'||tab==='pick'){const b=badge(live()),pic=$('img',{className:'pic',alt:''});pic.src=b.pic||'';form.append($('div',{className:'me'},pic,$('div',{},$('b',{textContent:book.now&&book.list[book.now].name||'ผู้มาเยือน'}),$('small',{textContent:'เลเวล '+b.level+' • เหรียญ '+b.coins}))));if(door)form.append(door.servers(pulse))}
+ if(tab==='back'||tab==='pick'){
+  const playerName=book.now&&book.list[book.now]?.name
+  if(playerName){
+   const b=badge(live()),pic=$('img',{className:'pic',alt:''})
+   pic.src=b.pic||''
+   form.append($('div',{className:'me'},pic,$('div',{},$('b',{textContent:playerName}),$('small',{textContent:'เลเวล '+b.level+' • เหรียญ '+b.coins}))))
+  }
+  if(door)form.append(door.servers(pulse))
+ }
  else if(tab==='code'){const c=$('p',{className:'code',textContent:rescue}),b=button('soft','<b>คัดลอก</b>',()=>navigator.clipboard?.writeText(rescue).then(()=>{b.firstChild.textContent='คัดลอกแล้ว'}).catch(()=>{}));form.append(c,say('ลืมรหัสผ่านเมื่อไร ใช้รหัสนี้ตั้งใหม่ได้ แคปหน้าจอเก็บไว้เลย จะเห็นแค่ครั้งนี้ อย่าให้ใครดู'));act.append(b)}
  else if(tab==='away')form.append(say('มีการเล่นไอดีนี้ที่เครื่องอื่น กดปุ่มนี้เพื่อเล่นต่อที่เครื่องนี้จากเซฟล่าสุด'))
  else{const rows=$('div',{className:'rows'});for(const k of w.rows)rows.append(cell(k));Object.values(cells).forEach((c,i,a)=>c.input.enterKeyHint=i<a.length-1?'next':'go');form.append(rows)}
