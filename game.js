@@ -1465,7 +1465,35 @@ field.greeter={maid,again(wait=.5){maidFresh=true;maidWait=wait;maidMet=0;maidTa
 // At 90 Hz alternate one and two refreshes for 60 fps. Never simulate extra ticks.
 let frameCap=60,nextFrame=0,priorCap=0
 try{if(localStorage.getItem('nine.fps')==='30')frameCap=30}catch{}
-const picture=CB.power,sharp=()=>{const k={ultra:2.4,low:1.2}[picture.level]||(window.realmLight?1.2:1.6);if(pixels!==k){pixels=k;size()}}
+// The DOM stays at display resolution. Only change the 3D buffer after
+// persistent pressure, and allow a long recovery before stepping back up.
+const touchBudget=navigator.maxTouchPoints>0&&!document.body.classList.contains('pc')
+let strain=0,headroom=0,settle=0,rafLimit=0
+function scenePixels(value){
+ if(pixels===value)return
+ pixels=value
+ if(r.getPixelRatio()!==min(devicePixelRatio,value))size()
+}
+function tuneMobile(dt){
+ if(!field.auto||picture.measuring||!picture.ready||document.hidden)return
+ if(settle>0){settle-=dt;return}
+ const target=frameCap===30||rafLimit===30?30:60
+ // An even 30 Hz is common on throttled displays. Don't chase it by
+ // destroying image detail. Respond to dropped frames below that rate.
+ const plateau=dt>=.030&&dt<=.036
+ const late=dt>.038||(target===60&&!plateau&&dt>.021)
+ strain=min(1.2,max(0,strain+(late?dt:-dt*.7)))
+ const ceiling=picture.level==='ultra'?2.4:picture.level==='low'||window.realmLight?1.2:1.6
+ headroom=pixels<ceiling&&dt<1.08/target?headroom+dt:0
+ if(strain>1.1&&pixels>1){
+  const next=pixels>1.6?1.6:pixels>1.2?1.2:1
+  scenePixels(next)
+ }else if(headroom>=12&&pixels<ceiling){
+  scenePixels(min(ceiling,pixels<1.2?1.2:pixels<1.6?1.6:2.4))
+ }else return
+ settle=2;strain=headroom=0
+}
+const picture=CB.power,sharp=()=>{strain=headroom=0;settle=1;const k={ultra:2.4,low:1.2}[picture.level]||(window.realmLight?1.2:1.6);if(pixels!==k){pixels=k;size()}}
 field.power=picture;picture.open(window.NRVFX_PACK).then(()=>{window.NRVFX_PACK=null;sharp();S.edge.warm()})
 function tooSoon(now){
  if(now===undefined)return false
@@ -1507,7 +1535,7 @@ function sampleDisplay(){
  })
 }
 async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||pw.measuring||!pw.ready)return
-  const keepCap=frameCap,keepAuto=field.auto
+  const keepCap=frameCap,keepAuto=field.auto,keepPixels=pixels
   let res
   frameCap=60;field.auto=false;card.className='run';card.hidden=false
   card.innerHTML='<div>กำลังวัดจังหวะเบราว์เซอร์ · พักภาพ 3D ชั่วคราว</div>'
@@ -1516,7 +1544,9 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     const cadence=await sampleDisplay()
     samplingDisplay=false;clock.getDelta();nextFrame=0
     if(!cadence){card.hidden=true;return}
-    res=await pw.measure(t=>{card.firstChild.textContent='กำลังวัด: '+t})
+    rafLimit=cadence.hz>=28&&cadence.hz<=31?30:0
+    res=await pw.measure(t=>{card.firstChild.textContent='กำลังวัด: '+t},
+      touchBudget?scenePixels:null,min(60,cadence.hz))
     if(!res){card.hidden=true;return}
     res.cadence=cadence
   }catch(err){
@@ -1525,10 +1555,10 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     card.querySelector('button').onclick=()=>card.hidden=true
     return
   }finally{
-    samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;card.className=''
+    samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;scenePixels(keepPixels);strain=headroom=0;settle=1;card.className=''
   }
   const row=x=>'<tr><td>'+x.label+'</td><td><b>'+x.fps.toFixed(0)+'</b></td><td>'+x.low.toFixed(0)+'</td><td>'+x.ms.toFixed(1)+'</td></tr>';window.benchResult=res
-  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>วัดที่เป้า 60 FPS · แถวหลายคนจำลองเฉพาะสกิล</small><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60c · เบราว์เซอร์พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
+  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60d · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
 // the settings window. The world stands still behind it; now and then its picture is drawn again
 let stillFor=0
 const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen)||!!(S.redeem&&S.redeem.isOpen)||!!(S.party&&S.party.isOpen) // the lens is at the post house
@@ -1700,7 +1730,7 @@ if(S.post&&S.post.view.on){ // with Letty: the village lives on, he stands and w
  const o=S.post;worldClock+=raw;time+=raw;if(o.tick(raw)){field.frame(worldClock,o.view.with.isle?o.view.with:o.at);if(S.mates)S.mates.frame(raw,{x:o.view.with.x,z:o.view.with.z,r:o.view.with.camp?17:7});const there=o.view.k<.5&&!o.view.cut,st=o.view.with.stage&&o.view.k>.5?o.view.with.stage():null;hero.visible=shade.visible=there||!!st;if(st){hero.position.set(st.x,st.y,st.z);hero.rotation.set(0,st.yaw,0);if(!o.placed){o.placed=true;soul.yaw=st.yaw;soul.spinYaw=0}shade.position.set(st.x,st.y+.02,st.z);shade.rotation.set(0,0,0);heroLens.position.copy(cam.position);posing(raw)}else if(there){heroLens.position.set(o.at.x,1.5,o.at.z);posing(raw)}if(S.party)S.party.frame(raw);sky.position.copy(cam.position);drawWorld()}
  requestAnimationFrame(tick);return}
 if(S.post)S.post.placed=false
-worldClock+=raw;if(!vista&&!field.travelling)field.tune(raw,frameCap,picture.level,window.realmLight);if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/frameCap)
+worldClock+=raw;if(!vista&&!field.travelling){if(touchBudget)tuneMobile(raw);else field.tune(raw,frameCap,picture.level,window.realmLight)}if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/frameCap)
 hero.rotation.x=0
 if(P.down){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false}
 if(vista){if(!(gate&&gate.isOpen))wideView(worldClock);requestAnimationFrame(tick);return}

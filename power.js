@@ -9,11 +9,30 @@ const yawNow=()=>S.act?S.yaw0:P.yaw,sockets={root:m=>m.makeRotationY(yawNow()).s
 const curve=(c,t)=>{for(let i=1;i<c.length;i++)if(t<=c[i][0]){const a=c[i-1],b=c[i],k=(t-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*k*k*(3-2*k)}return 0}
 // Frame rate on the player's own device: real time between the pictures shown, first without skills, then each quality level, then more casters at once
 let probe=null
-async function measure(say){
+// A weak idle baseline must never qualify a slower tier for the crowd test.
+function crowdTier(rows,limit){
+ const best=Math.max(...rows.map(x=>x.fps))
+ const floor=Math.max(best*.93,Math.min(limit*.92,best))
+ const low=Math.max(...rows.filter(x=>x.fps>=floor).map(x=>x.low))
+ const safe=rows.filter(x=>x.fps>=floor&&x.low>=low*.9)
+ return safe[safe.length-1]
+}
+async function measure(say,resize,limit=60){
  if(!ready||probe)return null;const keep=want,out=[],wait=ms=>new Promise(k=>setTimeout(k,ms)),ids=Object.values(SK).filter(i=>fx.effects.has(i))
  const run=async(label,tier,n,sec)=>{fx.stopAll();fx.auto=false;if(tier){fx.setTier(tier);fx.compile()}probe={ms:[],last:0};let on=n>0,k=0;const fire=i=>{if(!on)return;const a=i*2.4,q=i?2.2+i*.42:0,ox=Math.sin(a)*q,oz=Math.cos(a)*q,m0=new M(),act={socket(nm,m){const f=sockets[nm];if(!f)return false;f(m);m.elements[12]+=ox;m.elements[14]+=oz;return true}},yw=yawNow(),x=P.x+ox+Math.sin(yw)*4,z=P.z+oz+Math.cos(yw)*4;fx.play(ids[(i+k++)%ids.length],act,{target:new V(x,H(x,z),z),local:i===0});if(!i&&S.edge)S.edge.demo(x,z,yw)}
   const beat=()=>{for(let i=0;i<n;i++)setTimeout(()=>fire(i),i*90)};beat();const t=setInterval(beat,2500);try{say(label);await wait(900);probe.ms.length=0;probe.last=0;await wait(sec*1000)}finally{on=false;clearInterval(t)};const a=probe.ms.slice().sort((x,y)=>x-y),avg=a.reduce((x,y)=>x+y,0)/Math.max(1,a.length),low=a[Math.min(a.length-1,Math.floor(a.length*.99))]||0;if(!a.length||!low)throw Error('Missing frame samples');out.push({label,tier:fx.quality.tier,n,fps:1000/avg,low:1000/low,ms:avg,frames:a.length,draw:fx.stats.drawCalls})}
- try{await run('ยืนเฉยๆ ไม่ใช้สกิล',null,0,2.5);for(const t of['low','mid','high','ultra'])await run('ใช้สกิล · '+NAME[t],t,1,4);const best=[...out].slice(1).filter(x=>x.fps>=out[0].fps*.9).pop()||out[1];for(const n of[5,10,20])await run(n+' คนใช้พร้อมกัน · '+NAME[best.tier],best.tier,n,3.5)
+ try{
+  // Compare two fixed pixel budgets in the same position, regardless of
+  // whether the player arrived here from Ultra or an automatic fallback.
+  if(resize){
+   resize(1.6);await run('ยืนเฉย ๆ · 1.6×',null,0,2.5)
+   resize(1.2);await run('ยืนเฉย ๆ · 1.2×',null,0,2.5)
+   const a=out[0],b=out[1]
+   if(a.fps>=b.fps*.93&&a.low>=b.low*.85)resize(1.6)
+  }else await run('ยืนเฉย ๆ',null,0,2.5)
+  for(const t of ['low','mid','high','ultra'])await run('ใช้สกิล · '+NAME[t],t,1,4)
+  const best=crowdTier(out.filter(x=>x.n===1),limit)
+  for(const n of [5,10,20])await run(n+' คน · '+NAME[best.tier],best.tier,n,3.5)
  }finally{probe=null;fx.stopAll();api.set(keep)}let gpu='';try{const g=r.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');gpu=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER))}catch{}
  return {rows:out,gpu,size:[r.domElement.width,r.domElement.height],dpr:devicePixelRatio,hdr:fx.post.hdr}}
 const api={get ready(){return ready},get on(){return ready&&!!cast},get fx(){return fx},grand:0,actor:null,NAME,ORDER,get level(){return want},get tier(){return fx?fx.quality.tier:'-'},
