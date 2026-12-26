@@ -62,6 +62,15 @@ body.hud:not(.pc) #heroName{display:none}
 #road.loadMeadow #roadLine,#road.loadMeadow #roadPc{color:#304c78;text-shadow:0 1px 3px white,0 0 5px white;padding:0;font-weight:600}
 #road.loadMeadow.error #roadLow{background:white;padding:14px;border-radius:14px}
 #road.loadMeadow.error #roadTip{color:#32384b;text-shadow:none}
+
+#door>.market{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%;pointer-events:none}
+#door.form>.market,#door>.market[hidden]{display:none}
+#door:not(.form) #doorLogo{left:50%;width:min(20vw,41vh,360px);transform:translate(-50%,max(2vh,env(safe-area-inset-top,0px)));filter:drop-shadow(0 3px 5px #23446666)}
+#door:not(.form) #doorDim{height:24%;background:linear-gradient(transparent,#18214d99)}
+#door:not(.form) #doorFoot{left:0;right:0;bottom:max(4vh,env(safe-area-inset-bottom,0px));gap:3px}
+#door:not(.form) #doorTap{font-size:clamp(18px,5.3vh,30px);text-shadow:0 2px 2px #0e2449,0 0 5px #172547,0 0 12px #142344;animation:marketGlow 2.4s ease-in-out infinite}
+@keyframes marketGlow{50%{opacity:.8}}
+@media(prefers-reduced-motion:reduce){#door:not(.form) #doorTap{animation:none}}
 @media(prefers-reduced-motion:reduce){#doorLogo:after,#doorTap,#road img.bg,#road .mote{animation:none!important}}`
 if(BOOT.font)document.head.append($('style',{textContent:BOOT.font}))
 document.head.append($('style',{textContent:css}))
@@ -69,8 +78,10 @@ const svg=t=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://w
 const LAMP=svg('viewBox="0 0 40 40"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#fff3c0"/><stop offset=".5" stop-color="#ffc845"/><stop offset="1" stop-color="#c8741a"/></linearGradient><radialGradient id="b"><stop stop-color="#fff7c4"/><stop offset=".55" stop-color="#ffa53a"/><stop offset="1" stop-color="#d9541f"/></radialGradient></defs><circle cx="20" cy="20" r="18.500" fill="#2b2170" stroke="#54330c" stroke-width="1.500"/><circle cx="20" cy="20" r="16.300" fill="none" stroke="url(#a)" stroke-width="2.600"/><ellipse cx="20" cy="20" rx="9.500" ry="9" fill="url(#b)" stroke="#7a2f0c"/><path d="M15 9.500h10l-1.500 3h-7zM15 30.500h10l-1.500-3h-7z" fill="url(#a)" stroke="#7a4a10" stroke-width=".8"/><path d="M20 13.500l1.500 5 5 1.500-5 1.500-1.500 5-1.500-5-5-1.500 5-1.500z" fill="#fffef0"/>')
 const gem=(a,b,c)=>svg('viewBox="0 0 40 40"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs><circle cx="20" cy="20" r="17" fill="'+c+'" opacity=".28"/><path d="M20 4 31 14 20 36 9 14Z" fill="url(#a)" stroke="#33246e" stroke-width="1.600" stroke-linejoin="round"/><path d="M9 14h22M20 4l-5 10 5 22 5-22z" fill="none" stroke="#ffffffb0" stroke-width="1.100" stroke-linejoin="round"/><path d="M13 12l5-5" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>')
 /* ---- the picture ---- */
-const el=$('div',{id:'door',hidden:true}),first=$('img',{className:'first',alt:''}),dim=$('div',{id:'doorDim'}),logo=$('h1',{id:'doorLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),who=$('span',{id:'doorWho'}),tap=$('div',{id:'doorTap',hidden:true,textContent:'แตะเพื่อเริ่มเกม'}),foot=$('div',{id:'doorFoot'},who,tap)
-el.append(first,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
+const el=$('div',{id:'door',hidden:true}),first=$('img',{className:'first',alt:''}),dim=$('div',{id:'doorDim'}),logo=$('h1',{id:'doorLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),who=$('span',{id:'doorWho'}),tap=$('div',{id:'doorTap',hidden:true,textContent:'แตะเพื่อเล่น'}),foot=$('div',{id:'doorFoot'},who,tap)
+const market=$('img',{className:'market',alt:'',src:'market.webp?v=c68bdbf9',draggable:false})
+const marketReady=market.decode?market.decode().catch(()=>{if(!market.naturalWidth)market.hidden=true}):Promise.resolve()
+el.append(first,market,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
 let live=null,canvas=null,state='',win=null,go=null,sized='',slow=0,ratio=min(devicePixelRatio||1,window.realmLight?1.5:2.5)
 let drawn=null // when the living picture has really been painted
 const soft=()=>{if(!first.src&&ART&&ART.first)first.src=ART.first}
@@ -101,7 +112,7 @@ const api={el,phone,mark,get state(){return state},
  boot(p,text){if(broken)return api.up;if(!booting){booting=true;picture(loadArt);scene(null);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';feet(false)
    api.up=Promise.race([Promise.all([bg,rg.firstChild].map(q=>q.decode?q.decode().catch(()=>{}):0)),wait(3000)]).then(async()=>{road.hidden=false;void road.offsetWidth;road.style.transition='opacity .25s';road.style.opacity='1';await Promise.race([new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))),wait(900)]);await wait(280)})}
   set(p);if(text)rl.textContent=text;return api.up},
- title(next,name){state='title';win=null;go=next;show();el.classList.remove('form','typing');tap.hidden=false;if(booting){booting=false;set(1);rl.textContent='พร้อมแล้ว';Promise.race([drawn||0,wait(9000)]).then(()=>wait(160)).then(()=>{if(!el.classList.contains('up'))soft();if(!booting)fade()})}who.textContent='';if(name)who.append('ยินดีต้อนรับกลับ ',$('b',{textContent:name}));lay(620)},
+ title(next,name){state='title';win=null;go=next;show();el.classList.remove('form','typing');tap.hidden=false;if(booting){booting=false;set(1);rl.textContent='พร้อมแล้ว';Promise.race([marketReady,wait(9000)]).then(()=>wait(160)).then(()=>{if(!el.classList.contains('up'))soft();if(!booting)fade()})}who.textContent='';if(name)who.append('ยินดีต้อนรับกลับ ',$('b',{textContent:name}));lay(620)},
  calm(){booting=false;return fade()},
  // the game cannot start here: say why on the page that is showing
  fail(t){if(road.hidden)return;broken=true;road.classList.add("error");feet(false);rl.textContent='เปิดเกมไม่สำเร็จ';rp.textContent='';rt.textContent=t},
