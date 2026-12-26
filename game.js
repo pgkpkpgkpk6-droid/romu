@@ -96,7 +96,7 @@ function wideView(t){
 }
 async function forest(){
  await new Promise(q=>setTimeout(q,40)) // let the loading bar draw first
- field=makeWorld({T,s,cam,sky,sun,veilA,veilB,meadow:makeMeadow({T,s,cam,sky,sun,veilA,veilB,sharpness:k=>{pixels=k;size()}})});await field.village.ready;field.pose(true)
+ field=makeWorld({T,s,cam,sky,sun,veilA,veilB,meadow:makeMeadow({T,s,cam,sky,sun,veilA,veilB,sharpness:k=>{if(pixels!==k){pixels=k;size()}}})});await field.village.ready;field.pose(true)
 }
 let realShadow=mesh(new T.PlaneGeometry(.02,.02),new T.MeshBasicMaterial({color:0x382844,side:T.DoubleSide,transparent:true,opacity:.35,depthWrite:false}),s)
 realShadow.visible=false
@@ -524,7 +524,7 @@ const skillState=(()=>{
     const box=document.createElement('div');box.id='dmg';document.body.appendChild(box);FX.nums=[];
     for(let i=0;i<18;i++){const d=document.createElement('div');d.className='dn';box.appendChild(d);FX.nums.push({d,l:0});}
   }
-  function spark(p,n,col,spd=6){for(let k=0;k<n;k++){const s=FX.sp.p.find(q=>q.l<=0)||FX.sp.p[(Math.random()*FX.sp.N)|0];const a=Math.random()*TAU,u=Math.random()*1.6-0.3;
+  function spark(p,n,col,spd=6){FX.sp.live=true;for(let k=0;k<n;k++){const s=FX.sp.p.find(q=>q.l<=0)||FX.sp.p[(Math.random()*FX.sp.N)|0];const a=Math.random()*TAU,u=Math.random()*1.6-0.3;
     s.x=p.x;s.y=p.y;s.z=p.z;s.vx=Math.cos(a)*spd*(0.4+Math.random());s.vz=Math.sin(a)*spd*(0.4+Math.random());s.vy=u*spd*0.8;s.l=0.25+Math.random()*0.25;s.c=col;}}
   function flash(p,size){const f=FX.flash.find(q=>q.l<=0)||FX.flash[0];f.s.position.copy(p);f.l=0.14;f.size=size;f.s.visible=true;}
   function ring(x,y,z,R,d=0.4,col=0xbfe9ff){const r=FX.rings.find(q=>q.l<=0)||FX.rings[0];r.m.position.set(x,y+0.12,z);r.R=R;r.d=d;r.l=d;r.m.material.color.set(col);r.m.visible=true;}
@@ -641,7 +641,7 @@ const skillState=(()=>{
   function paintHp(){
     vital.max=maxHp();vital.hp=clamp(vital.hp,0,vital.max)
     const u=vital.hp/vital.max
-    hp.style.width=100*u+'%';hp.style.filter=u<.3?'hue-rotate(-95deg) saturate(1.5)':'';hpText.textContent=Math.ceil(vital.hp)+' / '+vital.max
+    hp.style.width=100*u+'%';hp.style.filter=u<.3?'hue-rotate(-95deg) saturate(1.5)':'';const label=Math.ceil(vital.hp)+' / '+vital.max;if(hpText.textContent!==label)hpText.textContent=label
   }
   let toastTimer
   let sayLater=0
@@ -911,13 +911,14 @@ const skillState=(()=>{
   }
 
   // Name plates keep one readable size, and give way to the hero and to the thumb controls.
-  let guards=[],guardAge=0
+  let guards=[],guardAge=0,plateHeroDistance=0
   const seat=new T.Vector3(),body=new T.Vector3()
   function plateFits(t,camera,far){
-    seat.set(t.x,t.y+1.5,t.z);body.set(bodyX(),P.y+1+S.rootY,bodyZ())
-    const d=seat.distanceTo(camera.position),h=body.distanceTo(camera.position),half=innerHeight*.5*camera.projectionMatrix.elements[5]
+    if(far>10&&t.anger<=0&&t.show<.001){t.rise=0;return false}
+    seat.set(t.x,t.y+1.5,t.z)
+    const d=seat.distanceTo(camera.position),h=plateHeroDistance,half=innerHeight*.5*camera.projectionMatrix.elements[5]
     t.bar.scale.setScalar(Math.min(1.25,Math.max(.36,d*.1)))
-    seat.project(camera);body.project(camera)
+    seat.project(camera)
     t.rise=0;t.near=d
     t.cover=!t.boss&&abs(seat.x-body.x)*innerWidth/2<64&&(d<h-.25?seat.y>body.y-.45:S.rootY>.35&&abs(seat.y-body.y)<.34)
     if(t.boss||far>10||d<1.9||seat.z>1)return false
@@ -937,6 +938,8 @@ const skillState=(()=>{
     if((guardAge-=dt)<=0){guardAge=.5;guards=['joy','bRush','bSweep','bLift','bBurst','bJump','hit','bDash','bRed','bBlue'].map(id=>document.getElementById(id)).filter(Boolean).map(e=>e.getBoundingClientRect())}
     if(guide>0&&(guide-=dt)<=0)say('เดินไปที่ซุ้มประตู เหยียบวงวาปเพื่อออกไปล่าสไลม์',5200)
     const sh=shared(),follow=!!sh&&sh.follow,gdt=sh?dt:S.edge.still?0:dt*(S.hitStop>0?.06:S.slow>0?.4:1) // what is shared with others does not stand still for one
+    body.set(bodyX(),P.y+1+S.rootY,bodyZ())
+    plateHeroDistance=body.distanceTo(camera.position);body.project(camera)
     heroMark.x=bodyX();heroMark.y=P.y;heroMark.z=bodyZ()
     if(vital.guard>0){vital.guard-=dt;inv=Math.max(inv,.02)}
     if(vital.max!==maxHp()){vital.hp=vital.max=maxHp();paintHp()} // a new level restores the hero
@@ -950,7 +953,7 @@ const skillState=(()=>{
       if(t.goHome&&!follow){hopTo(t,t.hx,t.hz,4,gdt);if(hypot(t.x-t.hx,t.z-t.hz)<.5||t.awake)t.goHome=false}
       if(t.respawn>0)continue
       // bodies do not overlap
-      if(!follow&&t.st!=='leap'&&t.st!=='roll')for(const o of S.targets)if(o!==t&&!o.respawn){const x=t.x-o.x,z=t.z-o.z,q=hypot(x,z)||.01,m=.55*(t.size+o.size)*.92;if(q<m&&t.size<=o.size)shift(t,x/q*(m-q)*.3,z/q*(m-q)*.3)}
+      if(!follow&&t.st!=='leap'&&t.st!=='roll')for(const o of S.targets)if(o!==t&&!o.respawn){const x=t.x-o.x,z=t.z-o.z,m=.55*(t.size+o.size)*.92;if(t.size<=o.size&&x*x+z*z<m*m){const q=hypot(x,z)||.01;shift(t,x/q*(m-q)*.3,z/q*(m-q)*.3)}}
       if(!follow&&!t.boss&&t.st!=='leap'&&d<.72&&!P.down){const q=d||.01;shift(t,(t.x-bodyX())/q*(.72-d)*.4,(t.z-bodyZ())/q*(.72-d)*.4)}
       t.y=TY(t.x,t.z);t.g.position.set(t.x,t.y,t.z)
       const turn=t.want-t.face;t.face+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-10*gdt));t.g.rotation.y=t.face
@@ -1095,7 +1098,7 @@ const skillState=(()=>{
     }
     coinMesh.count=coinRim.count=n;coinMesh.instanceMatrix.needsUpdate=true
     // strength from a star
-    if(S.power>0){S.power=Math.max(0,S.power-dt);powerText.textContent=Math.ceil(S.power)+' วิ';if(Math.random()<dt*9&&!P.down)spark(new T.Vector3(bodyX()+.5*(Math.random()-.5),P.y+.3+1.2*Math.random(),bodyZ()+.5*(Math.random()-.5)),1,[1,.55,.2],1.2)}
+    if(S.power>0){S.power=Math.max(0,S.power-dt);const label=Math.ceil(S.power)+' วิ';if(powerText.textContent!==label)powerText.textContent=label;if(Math.random()<dt*9&&!P.down)spark(new T.Vector3(bodyX()+.5*(Math.random()-.5),P.y+.3+1.2*Math.random(),bodyZ()+.5*(Math.random()-.5)),1,[1,.55,.2],1.2)}
     powerBox.hidden=!(S.power>0)
   }
 
@@ -1214,6 +1217,7 @@ const skillState=(()=>{
   const ease=t=>t*t*(3-2*t);
   /* effects + dummies each frame (real dt for decay, game dt for motion) */
   const _tp=new THREE.Vector3(),_bp=new THREE.Vector3(),_pv=new THREE.Vector3();
+  const skillDials=['rush','sweep','lift','burst'].map(key=>({key,id:'b'+key[0].toUpperCase()+key.slice(1)}))
   function fxUpdate(dt,rig,cam3){
     
     bladeFX.frame(dt,cam3,bodyX(),P.y+S.dy,bodyZ(),vista)
@@ -1223,13 +1227,21 @@ const skillState=(()=>{
     for(let i=0;i<T.N;i++)T.age[i]+=dt;
     if(active){rig.wHand.updateMatrixWorld(true);_tp.copy(rig.tipL).applyMatrix4(rig.wHand.matrixWorld);_bp.copy(rig.baseL).lerp(rig.tipL,0.15).applyMatrix4(rig.wHand.matrixWorld);
       for(let i=T.N-1;i>0;i--){T.base[i].copy(T.base[i-1]);T.tip[i].copy(T.tip[i-1]);T.age[i]=T.age[i-1];}T.base[0].copy(_bp);T.tip[0].copy(_tp);T.age[0]=0;for(let j=1;j<T.N;j++)if(T.age[j]>1){T.tip[j].copy(T.tip[j-1]);T.base[j].copy(T.base[j-1])}}
+    const trailLive=T.age[0]<.2;
+    if(trailLive){
     const pos=T.geo.attributes.position.array,al=T.geo.attributes.al.array;
     for(let i=0;i<T.N;i++){const a=clamp(1-T.age[i]/0.2,0,1)*(1-i/T.N);pos[i*6]=T.base[i].x;pos[i*6+1]=T.base[i].y;pos[i*6+2]=T.base[i].z;pos[i*6+3]=T.tip[i].x;pos[i*6+4]=T.tip[i].y;pos[i*6+5]=T.tip[i].z;al[i*2]=a;al[i*2+1]=a;}
     T.geo.attributes.position.needsUpdate=true;T.geo.attributes.al.needsUpdate=true;
-    // sparks
-    const sp=FX.sp,sa=sp.geo.attributes.position.array,scl=sp.geo.attributes.color.array;
-    sp.p.forEach((s,i)=>{if(s.l>0){s.l-=dt;s.vy-=14*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.vx*=0.96;s.vz*=0.96;const k=clamp(s.l*3,0,1);scl[i*3]=s.c[0]*k;scl[i*3+1]=s.c[1]*k;scl[i*3+2]=s.c[2]*k;}else{s.y=-999;}
+    }
+    // No draw call or GPU uploads for empty pools. Reset expired slots before reuse.
+    const sp=FX.sp
+    FX.sparks.visible=!!sp.live
+    if(sp.live){
+    sp.live=false
+    const sa=sp.geo.attributes.position.array,scl=sp.geo.attributes.color.array;
+    sp.p.forEach((s,i)=>{if(s.l>0){s.l-=dt;if(s.l>0)sp.live=true;s.vy-=14*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.vx*=0.96;s.vz*=0.96;const k=clamp(s.l*3,0,1);scl[i*3]=s.c[0]*k;scl[i*3+1]=s.c[1]*k;scl[i*3+2]=s.c[2]*k;}else{s.y=-999;}
       sa[i*3]=s.x;sa[i*3+1]=s.y;sa[i*3+2]=s.z;});sp.geo.attributes.position.needsUpdate=true;sp.geo.attributes.color.needsUpdate=true;
+    }
     FX.flash.forEach(f=>{if(f.l>0){f.l-=dt;const k=f.l/0.14;f.s.scale.setScalar(f.size*(1.3-k*0.5));f.s.material.opacity=k;}else f.s.visible=false;});
     FX.rings.forEach(r=>{if(r.l>0){r.l-=dt;const k=1-r.l/r.d;r.m.scale.setScalar(Math.max(0.01,r.R*(0.2+0.8*(1-Math.pow(1-k,3)))));r.m.material.opacity=(1-k)*0.9;}else r.m.visible=false;});
     FX.dust.forEach(d=>{if(d.l>0){d.l-=dt;d.s.position.x+=d.vx*dt;d.s.position.z+=d.vz*dt;d.s.position.y+=d.vy*dt;d.vx*=0.94;d.vz*=0.94;const k=d.l/d.L;d.s.scale.setScalar(1+(1-k)*2.4);d.s.material.opacity=0.55*k;}else d.s.visible=false;});
@@ -1240,9 +1252,19 @@ const skillState=(()=>{
     S.targets.forEach(t=>{t.vx+=(-t.ax*60-t.vx*5.5)*dt;t.vz+=(-t.az*60-t.vz*5.5)*dt;t.ax+=t.vx*dt*0.12;t.az+=t.vz*dt*0.12;
       t.pivot.rotation.set(0,0,0);const inv=-t.g.rotation.y,lx=t.ax*Math.cos(inv)-t.az*Math.sin(inv),lz=t.ax*Math.sin(inv)+t.az*Math.cos(inv);t.pivot.rotation.set(lz,0,-lx);
       if(t.flash>0){t.flash-=dt;t.mats.forEach(m=>m.emissive.setRGB(t.flash*5,t.flash*5,t.flash*5));}else t.mats.forEach(m=>m.emissive.setRGB(0,0,0));});
-    practiceFrame(dt,cam3);if(S.share)S.share.frame(dt);flameFrame(dt);slashFrame(dt);FX.trailMesh.visible=S.name!=='slam'&&!(S.act&&S.act.edge)&&S.name!=='dash'&&S.name!=='leap'&&!(S.name==='cyclone'&&S.t<.42)&&!(S.act&&S.act.arcs);
+    practiceFrame(dt,cam3);if(S.share)S.share.frame(dt);flameFrame(dt);slashFrame(dt);FX.trailMesh.visible=trailLive&&S.name!=='slam'&&!(S.act&&S.act.edge)&&S.name!=='dash'&&S.name!=='leap'&&!(S.name==='cyclone'&&S.t<.42)&&!(S.act&&S.act.arcs);
     // cooldown dials
-    [['rush','bRush'],['sweep','bSweep'],['lift','bLift'],['burst','bBurst']].forEach(([k,id])=>{const b=document.getElementById(id);if(!b)return;b.dataset.cd=S.cd[k]>0?Math.ceil(S.cd[k]):"";const f=S.cd[k]/ACT[k].cd;b.style.setProperty('--cd',(f*100).toFixed(1)+'%');b.classList.toggle('cool',f>0);});
+    for(const dial of skillDials){
+      const left=S.cd[dial.key]
+      if(left===dial.last)continue
+      const b=dial.button||(dial.button=document.getElementById(dial.id))
+      if(!b)continue
+      const label=left>0?String(Math.ceil(left)):''
+      if(label!==dial.label){b.dataset.cd=label;dial.label=label}
+      if((left>0)!==(dial.last>0)||dial.last===undefined)b.classList.toggle('cool',left>0)
+      b.style.setProperty('--cd',(100*left/ACT[dial.key].cd).toFixed(1)+'%')
+      dial.last=left
+    }
   }
   return{mend,over,rid(){if(S.act)end(true)},wild:{ME,targets:S.targets,shots,warn,unwarn,born,die,trainHit,blow,hearts:spill,roar,shoot,nameTag,num,flash,spark,ring,dust,slash,lift:(t,h)=>S.edge.lift(t,h,unwarn)},revive(){rise.here=true;rise()},hit:doHit,vital,shapes,spend,say,award,refit:()=>paintHp(),chime(){SFX.gem();SFX.coin()},gain(n){coins+=n;coinsText.textContent=coins.toLocaleString('en-US');coinsBox.classList.remove('bump');void coinsBox.offsetWidth;coinsBox.classList.add('bump');try{localStorage.setItem('nine.coins',String(coins))}catch{}},coinsNow:()=>coins,levelNow:()=>level,restore(){readLevel();readCoins();if(S.bag)S.bag.read();if(S.hud)S.hud.read();if(S.mail)S.mail.read();if(S.guild)S.guild.read();if(S.refine){S.refine.read();shine();paintHp()}if(S.potions)S.potions.reset();paintXp();S.power=0;for(const t of S.targets)if(!(t.respawn>0))born(t)},get level(){return level},get coins(){return coins},measure,puff(v){dust(v.x,v.y-.26,v.z,2,.6)},skillFx,power,warm(){skillFx.warm(()=>r.render(s,cam));flame.warm(()=>r.render(s,cam));slash.warm(()=>r.render(s,cam))},S,ACT,FX,segInfo,init(){initFX();practice();bindBtn('bAtk','atk');{const b=document.getElementById('bAtk');if(b){b.addEventListener('pointerdown',()=>{IN.held=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{IN.held=false;}));}}bindBtn('bBlink','blink');bindBtn('bS1','dash');bindBtn('bS2','slam');bindBtn('bS3','cyclone');},update,pose,fxUpdate,IN,start:begin};
 })();
@@ -1382,18 +1404,21 @@ function maidFrame(dt){
 const clamp1=(v,k)=>max(-k,min(k,v))
 field.greeter={maid,again(wait=.5){maidFresh=true;maidWait=wait;maidMet=0;maidTalk=9;maid.time=-1}} // used by the tests
 // Frame limit chosen by the player: 60 for smooth play, 30 to keep the phone cool. The picture itself is the same in both.
-// Frames are spaced on the screen's own rhythm (60, 90, 120 Hz ...), so the wait between two pictures is always equal.
-let frameCap=60,lastShown=-1e9,lastCall=0,screenBeat=1000/60;const beats=[]
+// Advance an absolute deadline, not a rounded number of screen refreshes.
+// At 90 Hz alternate one and two refreshes for 60 fps. Never simulate extra ticks.
+let frameCap=60,nextFrame=0,priorCap=0
 try{if(localStorage.getItem('nine.fps')==='30')frameCap=30}catch{}
 const picture=CB.power,sharp=()=>{const k={ultra:2.4,low:1.2}[picture.level]||(window.realmLight?1.2:1.6);if(pixels!==k){pixels=k;size()}}
 field.power=picture;picture.open(window.NRVFX_PACK).then(()=>{window.NRVFX_PACK=null;sharp();S.edge.warm()})
 function tooSoon(now){
  if(now===undefined)return false
- const gap=now-lastCall;lastCall=now
- if(gap>3&&gap<60){beats.push(gap);if(beats.length>40)beats.shift();if(beats.length>9)screenBeat=[...beats].sort((a,b)=>a-b)[beats.length*.25|0]}
- const every=max(1,Math.ceil(1000/frameCap/screenBeat-.3))
- if(now-lastShown<(every-.5)*screenBeat)return true
- lastShown=now;return false
+ const step=1000/frameCap
+ if(priorCap!==frameCap||now-nextFrame>=step||nextFrame-now>step+4){
+  priorCap=frameCap;nextFrame=now
+ }
+ if(now+3.5<nextFrame)return true
+ nextFrame+=step
+ return false
 }
 const benchCard=document.getElementById('benchCard')
 async function speedTest(){const pw=CB.power,card=benchCard;if(pw.measuring||!pw.ready)return
@@ -1406,8 +1431,8 @@ const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild
 const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const MOST_=()=>{let v=null;try{v=localStorage.getItem('romu.most')}catch{}return v===null?window.realmLight?6:14:+v}
 const menu=makeSettings({
- fps:{get:()=>frameCap,set(v){if(v===frameCap)return;frameCap=v;field.relax();keep('nine.fps',v)}},
- gfx:{get:()=>picture.level,now:()=>picture.tier,set(v){if(v===picture.level)return;picture.set(v);keep('nine.gfx',v);sharp();stillFor=0}},
+ fps:{get:()=>frameCap,set(v){if(v===frameCap)return;frameCap=v;field.relax();sharp();keep('nine.fps',v)}},
+ gfx:{get:()=>picture.level,now:()=>picture.tier,set(v){if(v===picture.level)return;field.relax();picture.set(v);keep('nine.gfx',v);sharp();stillFor=0}},
  turn:{get:()=>realmTurn.want,set:v=>realmTurn.set(v),now:()=>realmTurn.now,can:()=>realmTurn.can},full:realmFull,app:window.realmApp,
  ...(window.PAD?{pad:{get:()=>padMode(),set(v){keep('romu.pad',v)}}}:{}),
  sound:{get:()=>!SFX.muted,set(on){if(on===SFX.muted)SFX.toggle();if(on)SFX.coin()}},
@@ -1571,7 +1596,7 @@ if(S.post&&S.post.view.on){ // with Letty: the village lives on, he stands and w
  const o=S.post;worldClock+=raw;time+=raw;if(o.tick(raw)){field.frame(worldClock,o.view.with.isle?o.view.with:o.at);if(S.mates)S.mates.frame(raw,{x:o.view.with.x,z:o.view.with.z,r:o.view.with.camp?17:7});const there=o.view.k<.5&&!o.view.cut,st=o.view.with.stage&&o.view.k>.5?o.view.with.stage():null;hero.visible=shade.visible=there||!!st;if(st){hero.position.set(st.x,st.y,st.z);hero.rotation.set(0,st.yaw,0);if(!o.placed){o.placed=true;soul.yaw=st.yaw;soul.spinYaw=0}shade.position.set(st.x,st.y+.02,st.z);shade.rotation.set(0,0,0);heroLens.position.copy(cam.position);posing(raw)}else if(there){heroLens.position.set(o.at.x,1.5,o.at.z);posing(raw)}if(S.party)S.party.frame(raw);sky.position.copy(cam.position);drawWorld()}
  requestAnimationFrame(tick);return}
 if(S.post)S.post.placed=false
-worldClock+=raw;field.tune(raw);if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/frameCap)
+worldClock+=raw;if(!vista&&!field.travelling)field.tune(raw,frameCap,picture.level,window.realmLight);if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/frameCap)
 hero.rotation.x=0
 if(P.down){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false}
 if(vista){if(!(gate&&gate.isOpen))wideView(worldClock);requestAnimationFrame(tick);return}

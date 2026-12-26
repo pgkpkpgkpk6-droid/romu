@@ -141,7 +141,8 @@ for(let j=0;j<M;j++)for(let i=0;i<M;i++){const x=mx0+(i+.5)*msize/M,z=mz0+(j+.5)
 const maskTex=new T.DataTexture(mask,M,M,T.RGBAFormat);maskTex.magFilter=T.LinearFilter;maskTex.minFilter=T.LinearFilter;maskTex.needsUpdate=true
 const FIELD=`uniform sampler2D maskMap;
 vec4 marks(vec2 p){return texture2D(maskMap,(p-vec2(${mx0}.,${mz0}.))/${msize}.);}
-vec3 turf(vec4 m,vec2 p){float w=.5+.5*sin(p.x*.13-p.y*.09+sin(p.y*.11)*1.4);vec3 c=mix(vec3(.31,.62,.13),vec3(.60,.83,.19),clamp(m.a*.85+.18*w,0.,1.));return mix(c,c*vec3(.44,.62,.62),m.b*.82);}
+vec3 turfWeight(vec4 m,float w){vec3 c=mix(vec3(.31,.62,.13),vec3(.60,.83,.19),clamp(m.a*.85+.18*w,0.,1.));return mix(c,c*vec3(.44,.62,.62),m.b*.82);}
+vec3 turf(vec4 m,vec2 p){return turfWeight(m,.5+.5*sin(p.x*.13-p.y*.09+sin(p.y*.11)*1.4));}
 float gust(vec2 p){float a=sin(dot(p,vec2(.21,.13))-time*1.25+1.7*sin(p.y*.07+time*.17));return smoothstep(.35,1.,a);}`
 {
  const xs=axis(-64,64,-190,190),zs=axis(-68,60,-190,96),pos=[],nor=[],idx=[]
@@ -288,19 +289,22 @@ const sails=[]
  const P=[],I=[];let n=0;for(let b=0;b<6;b++){const a=b*2.4+R(),d=.05+.17*sqrt(R()),x=cos(a)*d,z=sin(a)*d,f=R()*3.14,w=rr(.020,.034),hh=rr(.65,1.1),lean=rr(.05,.2),la=R()*6.28
   for(const [t,k] of [[0,1],[.5,.8]])for(const q of [-1,1])P.push(x+cos(f)*w*k*q+cos(la)*lean*t*t,hh*t,z+sin(f)*w*k*q+sin(la)*lean*t*t);P.push(x+cos(la)*lean,hh,z+sin(la)*lean);I.push(n,n+1,n+2,n+2,n+1,n+3,n+2,n+3,n+4);n+=5}
  const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:uniforms({maskMap:{value:maskTex}}),
- vertexShader:AIR+CAST+FIELD+BLOWN+`uniform float reach;attribute vec4 spot;attribute vec2 turn;varying vec3 col,wp;
- void main(){vec3 o=spot.xyz;float d=distance(o.xz,cameraPosition.xz),keep=1.-smoothstep(17.*reach,31.*reach,d+turn.y*7.);vec4 m=marks(o.xz);
-  float up=position.y,c=cos(turn.x),s=sin(turn.x);vec3 p=position;p.xz=mat2(c,-s,s,c)*p.xz*(1.+d*.035);p.y*=spot.w*keep;
+ vertexShader:AIR+CAST+FIELD+BLOWN+`uniform float reach;attribute vec4 spot;attribute vec4 turn;varying vec3 col,wp;
+ void main(){vec3 o=spot.xyz;float d=distance(o.xz,cameraPosition.xz),keep=1.-smoothstep(17.*reach,31.*reach,d+turn.y*7.);
+  // Discard the same fully faded blades before texture, shadow and wind work.
+  if(keep<.02){col=wp=vec3(0.);gl_Position=vec4(2.,2.,2.,1.);return;}
+  vec4 m=marks(o.xz);
+  float up=position.y,c=turn.x,s=turn.z;vec3 p=position;p.xz=mat2(c,-s,s,c)*p.xz*(1.+d*.035);p.y*=spot.w*keep;
   float g=gust(o.xz),b=up*up*spot.w;p.x+=b*(.05*sin(time*2.6+o.x*1.7+o.z)+.30*g);p.z-=b*(.04*cos(time*2.1+o.z*1.9)+.14*g);
   vec2 q=o.xz-hero.xz;float near=(1.-smoothstep(.15,.85,length(q)))*(1.-smoothstep(.2,1.,abs(o.y-hero.y)));p.xz+=normalize(q+.001)*near*.26*up;p.y*=1.-.6*near;vec3 bl=blown(o.xz);p.xz+=bl.xy*up*.30;p.y*=bl.z;
-  vec3 base=turf(m,o.xz)*1.0,tip=mix(base*1.22+vec3(.10,.10,.0),vec3(.86,.96,.42),.22+.40*g);tip=mix(tip,base*1.1,m.b*.8);
-  col=mix(base*.90,tip,smoothstep(.1,1.,up))*(.93+.14*turn.y);wp=o+p;if(d<200.&&dot(q,q)<16.)col*=castHard(wp);gl_Position=projectionMatrix*viewMatrix*vec4(wp,keep<.02?0.:1.);if(keep<.02)gl_Position=vec4(2.,2.,2.,1.);}`,
+  vec3 base=turfWeight(m,turn.w),tip=mix(base*1.22+vec3(.10,.10,.0),vec3(.86,.96,.42),.22+.40*g);tip=mix(tip,base*1.1,m.b*.8);
+  col=mix(base*.90,tip,smoothstep(.1,1.,up))*(.93+.14*turn.y);wp=o+p;if(d<200.&&dot(q,q)<16.)col*=castHard(wp);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
  fragmentShader:AIR+'varying vec3 col,wp;void main(){gl_FragColor=vec4(air(col*dayM,wp),1.);}'})
  const size=9;for(let cx=-58;cx<58;cx+=size)for(let cz=-62;cz<58;cz+=size){const A=[],B=[];let lo=99,hi=-99
   for(let i=0;i<size*size*7.5;i++){const x=cx+R()*size,z=cz+R()*size;if(road(x,z)<1.15+.4*R()||river(x,z)<1.35||onBridge(x,z))continue;const y=land(x,z);if(abs(land(x+.5,z)-y)>.6||abs(land(x,z+.5)-y)>.6)continue
-   A.push(x,y-.03,z,rr(.22,.40)*(.8+.5*noise(x*.4,z*.4)));B.push(R()*6.28,R());lo=min(lo,y);hi=max(hi,y)}
+   A.push(x,y-.03,z,rr(.22,.40)*(.8+.5*noise(x*.4,z*.4)));const angle=R()*6.28;B.push(cos(angle),R(),sin(angle),.5+.5*sin(x*.13-z*.09+sin(z*.11)*1.4));lo=min(lo,y);hi=max(hi,y)}
   if(!A.length)continue
-  const g=new T.InstancedBufferGeometry();g.setIndex(I);g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('spot',new T.InstancedBufferAttribute(new Float32Array(A),4));g.setAttribute('turn',new T.InstancedBufferAttribute(new Float32Array(B),2));g.instanceCount=A.length/4
+  const g=new T.InstancedBufferGeometry();g.setIndex(I);g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('spot',new T.InstancedBufferAttribute(new Float32Array(A),4));g.setAttribute('turn',new T.InstancedBufferAttribute(new Float32Array(B),4));g.instanceCount=A.length/4
   g.boundingSphere=new T.Sphere(new V(cx+size/2,(lo+hi)/2,cz+size/2),size*.74+(hi-lo)/2+.5)
   const m=show(g,mat);m.userData.far=[cx+size/2,cz+size/2]}
  // flowers
@@ -372,7 +376,7 @@ for(const o of s.children)if(o.isHemisphereLight){o.color.set(0xeaf6ff);o.ground
 cam.far=1100;cam.updateProjectionMatrix()
 
 const tmp=new T.Matrix4(),chunks=root.children.filter(m=>m.userData.far)
-let slow=0,level=0,pace=1/60
+let slow=0,level=0,pace=1/60,stable=0
 let dim=-1;const tn=new V(1,1,1)
 const spot={h:0,road:0,slope:0,ok:true,steep:false,inside:true}
 return {H,road,allowed,sun:{sunMap:U.sunMap,sunM:U.sunM,sunK:U.sunK},
@@ -385,14 +389,31 @@ return {H,road,allowed,sun:{sunMap:U.sunMap,sunM:U.sunM,sunK:U.sunK},
  lamp(x,y,z,k){U.lamp.value.set(x,y,z,k)},
  blast(x,z,r,k){U.blast.value.set(x,z,r,k)},wake(w,k){U.wakeK.value=w?k:0;if(w)U.wakeL.value.set(w[0],w[1],w[2],w[3])},slits(l){for(let i=0;i<8;i++){const e=l[i];e?U.slitL.value[i].set(e[0],e[1],e[2],e[3]):U.slitL.value[i].set(999,999,999.1,999)}},slitK(k){U.slitK.value=k},boss:[arena.x,arena.z],
  // A phone that cannot keep 26 frames a second gets shorter grass range first, then a softer picture
- relax(){if(level){U.reach.value=1;sharpness(1.6)}slow=level=0;pace=1/60}, // full picture again, after the player changes the frame limit
- tune(dt){if(!this.auto||level>2)return;pace+=(dt-pace)*.1;slow=clamp(slow+(pace>.0385?dt:-dt*.6),0,3);if(slow>=2.5){slow=0;level++;if(level===1)U.reach.value=.7;else if(level===2)sharpness(1.2);else{U.reach.value=.5;sharpness(1)}}},
+ relax(){U.reach.value=1;stable=slow=level=0;pace=1/60},
+ // Preserve the old emergency threshold. Restore one step at a time after
+ // sustained headroom. Never override an explicit graphics preset.
+ tune(dt,cap=60,preset='auto',light=false){
+  if(!this.auto||preset!=='auto')return
+  pace+=(dt-pace)*.1
+  slow=clamp(slow+(pace>.0385?dt:-dt*.6),0,3)
+  stable=level&&pace<1.08/cap?stable+dt:0
+  if(slow>=2.5&&level<3)level++
+  else if(stable>=10)level--
+  else return
+  stable=slow=0
+  U.reach.value=level===3?.5:level?.7:1
+  sharpness(level===3?1:level===2||light?1.2:1.6)
+ },
  slimes:[[6.4,33.2,1,0x4ae4ab],[-6,30,1,0x4ae4ab],[7,28,2,0x77bbff],[-13,17,2,0x77bbff],[0,16,2,0x77bbff],[24,30,3,0xe097ff],[-24,8,3,0xe097ff],[20,-8,3,0xe097ff],[24,-16,4,0xffad59],[-30,-39,4,0xffad59]],
  // Free distance from (x,y,z) along a unit direction, against the ground
  ray(x,y,z,dx,dy,dz,far){for(let d=.4;d<far;d+=.35){const X=x+dx*d,Z=z+dz*d;if(y+dy*d<H(X,Z)+.12)return d}return far},
  frame(t,p){U.time.value=t;U.hero.value.copy(p);sky.userData.clouds.rotation.y=t*.0016
   for(const [o,m,v,a] of sails){o.matrix.copy(m).multiply(tmp.makeRotationZ(t*v+a));o.matrixWorldNeedsUpdate=true}
-  for(const m of chunks)m.visible=hypot(m.userData.far[0]-cam.position.x,m.userData.far[1]-cam.position.z)<8+30*U.reach.value
+  const limit2=(8+30*U.reach.value)**2
+  for(const m of chunks){
+   const c=m.userData.far,dx=c[0]-cam.position.x,dz=c[1]-cam.position.z
+   m.visible=dx*dx+dz*dz<limit2
+  }
   for(const m of puffs){const u=(t*.32+m.userData.o)%1;m.position.set(m.userData.x,.3+u*2.6,m.userData.z+u*1.1);m.scale.setScalar(2+u*3.4);m.material.opacity=.62*sin(PI*u)}},
  // slow look over the field for the title screen
  vista(t,angle){const a=.16*sin(t*.09)+angle;cam.fov=cam.aspect<1?62:46;cam.position.set(sin(a)*30+2,11.5,20+cos(a)*30);cam.lookAt(5,6.5,-30);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);sky.position.copy(cam.position)}
