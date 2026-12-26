@@ -53,6 +53,13 @@ body.hud:not(.pc) #heroName{display:none}
 @media(max-height:470px) and (orientation:landscape){#gate.romu .code{font-size:clamp(15px,2.900vw,23px)}#gate.romu .srv small{font-size:clamp(9.500px,1.600vw,11.500px)}#gate.romu #gateIn .srv button{min-height:51px;padding:2px 2px 3px}#gate.romu #gateIn .maps button{height:55px}#gate.romu .maps button[aria-pressed=true]:after{right:4px;top:4px;width:18px;height:18px;background-size:12px,auto}#gate.romu{padding:6px max(14px,env(safe-area-inset-right)) 8px 14px}#gate.romu #gateIn{width:min(330px,44%);margin:auto 0 auto auto}#gate.romu .bar{height:40px}#gate.romu .bar p{padding-top:7px;font-size:17px}#gate.romu .shut{height:40px;padding-top:2px}#gate.romu .body{padding:11px 16px 9px}#gate.romu .rows{gap:6px}#gate.romu .row input{height:37px;line-height:35px}#gate.romu .act{margin-top:9px}#gate.romu .go{min-height:42px;font-size:17px;padding:0 20px 1px}#gate.romu .soft{min-height:32px;margin-top:5px;font-size:14px;padding:0 6px}#gate.romu .tip{display:none}#gate.romu .me{padding-bottom:8px}#gate.romu .me .pic{width:44px;height:44px}#doorTap{font-size:19px}#roadName b{font-size:25px}#roadLow{gap:5px;bottom:calc(env(safe-area-inset-bottom,0px) + 13px)}#roadTip{max-width:none}#roadLogo{top:4vh;left:max(22px,env(safe-area-inset-left));transform:none;width:min(29vw,250px)}#gate.romu .srv button{min-height:56px;padding:3px 2px 4px}.srv i{width:19px;height:19px}#gate.romu .maps button{height:62px}.pick{gap:5px}.pick h3{font-size:12.5px}}
 @media(max-height:620px) and (orientation:portrait){#gate.romu .row input{height:40px;line-height:38px}#gate.romu .body{padding:12px 16px 8px}#gate.romu .act{margin-top:10px}#gate.romu .go{min-height:46px}#gate.romu .tip{display:none}}
 #road.still img.bg{animation:none!important}#road.still .mote{display:none}
+
+#road.townMeadow img.bg{inset:0;width:100%;height:100%;object-fit:cover;animation:none!important}
+#road.townMeadow .mote,#road.townMeadow:after,#road.townMeadow #roadCat,#road.townMeadow #roadLogo,#road.townMeadow #roadName,#road.townMeadow #roadTip,#road.townMeadow .doorBar:before,#road.townMeadow .doorBar:after{display:none}
+#road.townMeadow #roadLow{left:50%;right:auto;transform:translateX(-50%);bottom:max(4%,env(safe-area-inset-bottom));width:min(50%,500px);gap:5px}
+#road.townMeadow .doorBar{height:12px;background:#e3eff8;border-radius:20px;box-shadow:0 0 0 3px #fff,0 2px 8px #56687988}
+#road.townMeadow .doorBar i{inset:0 auto 0 0;width:calc(100% * var(--p));background:linear-gradient(#9fdfff,#62aff8);box-shadow:none}
+#road.townMeadow #roadLine,#road.townMeadow #roadPc{color:#304c78;text-shadow:0 1px 3px white,0 0 5px white;padding:0;font-weight:600}
 @media(prefers-reduced-motion:reduce){#doorLogo:after,#doorTap,#road img.bg,#road .mote{animation:none!important}}`
 if(BOOT.font)document.head.append($('style',{textContent:BOOT.font}))
 document.head.append($('style',{textContent:css}))
@@ -61,7 +68,7 @@ const LAMP=svg('viewBox="0 0 40 40"><defs><linearGradient id="a" x2="0" y2="1"><
 const gem=(a,b,c)=>svg('viewBox="0 0 40 40"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs><circle cx="20" cy="20" r="17" fill="'+c+'" opacity=".28"/><path d="M20 4 31 14 20 36 9 14Z" fill="url(#a)" stroke="#33246e" stroke-width="1.600" stroke-linejoin="round"/><path d="M9 14h22M20 4l-5 10 5 22 5-22z" fill="none" stroke="#ffffffb0" stroke-width="1.100" stroke-linejoin="round"/><path d="M13 12l5-5" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>')
 /* ---- the picture ---- */
 const el=$('div',{id:'door',hidden:true}),first=$('img',{className:'first',alt:''}),dim=$('div',{id:'doorDim'}),logo=$('h1',{id:'doorLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),who=$('span',{id:'doorWho'}),tap=$('div',{id:'doorTap',hidden:true,textContent:'แตะเพื่อเริ่มเกม'}),foot=$('div',{id:'doorFoot'},who,tap)
-BOOT.pic={k:'m',src:'field-load.webp?v=23efbee7'};first.src=BOOT.pic.src;el.append(first,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
+el.append(first,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
 let live=null,canvas=null,state='',win=null,go=null,sized='',slow=0,ratio=min(devicePixelRatio||1,window.realmLight?1.5:2.5)
 let drawn=null // when the living picture has really been painted
 const soft=()=>{if(!first.src&&ART&&ART.first)first.src=ART.first}
@@ -89,13 +96,13 @@ const mark=v=>{try{v?localStorage.setItem('romu.step',String(Date.now())):localS
 addEventListener('visibilitychange',()=>{if(document.hidden)mark(0)});addEventListener('pagehide',()=>mark(0))
 const api={el,phone,mark,get state(){return state},
  // while the game loads: a painting, the name of the game, a tip and the long bar
- boot(p,text){if(broken)return api.up;if(!booting){booting=true;road.classList.add("meadow");picture(BOOT.pic);scene(null);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';feet(false)
+ boot(p,text){if(broken)return api.up;if(!booting){booting=true;picture(BOOT.pic);scene(null);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';feet(true)
    api.up=Promise.race([Promise.all([bg,rg.firstChild].map(q=>q.decode?q.decode().catch(()=>{}):0)),wait(3000)]).then(async()=>{road.hidden=false;void road.offsetWidth;road.style.transition='opacity .25s';road.style.opacity='1';await Promise.race([new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))),wait(900)]);await wait(280)})}
   set(p);if(text)rl.textContent=text;return api.up},
- title(next,name){state='title';win=null;go=next;show();el.classList.remove('form','typing');tap.hidden=booting;if(booting){booting=false;set(1);rl.textContent='พร้อมแล้ว';Promise.race([drawn||0,wait(9000)]).then(()=>wait(160)).then(()=>{if(!el.classList.contains('up'))soft();if(!booting){if(state==='title')press();fade()}})}who.textContent='';if(name)who.append('ยินดีต้อนรับกลับ ',$('b',{textContent:name}));lay(620)},
+ title(next,name){state='title';win=null;go=next;show();el.classList.remove('form','typing');tap.hidden=false;if(booting){booting=false;set(1);rl.textContent='พร้อมแล้ว';Promise.race([drawn||0,wait(9000)]).then(()=>wait(160)).then(()=>{if(!el.classList.contains('up'))soft();if(!booting)fade()})}who.textContent='';if(name)who.append('ยินดีต้อนรับกลับ ',$('b',{textContent:name}));lay(620)},
  calm(){booting=false;return fade()},
  // the game cannot start here: say why on the page that is showing
- fail(t){if(road.hidden)return;broken=true;road.classList.add("error");feet(false);rl.textContent='เปิดเกมไม่สำเร็จ';rp.textContent='';rt.textContent=t},
+ fail(t){if(road.hidden)return;broken=true;feet(false);rl.textContent='เปิดเกมไม่สำเร็จ';rp.textContent='';rt.textContent=t},
  form(w,typing){win=w;state='form';show();el.classList.add('form');el.classList.toggle('typing',!!typing);if(!typing)lay(520)},
  close(){if(el.hidden)return;state='';el.style.opacity='0';setTimeout(()=>{if(state)return;el.hidden=true;dark()},460)}}
 const press=()=>{if(state==='title'&&go){const f=go;go=null;f()}}
@@ -131,9 +138,10 @@ function paintings(){const w=lying(),S=window.ROADSET||{},F=window.ROADFILE||{};
 // pictures of a place that are fetched a little before one goes there
 const had={};api.ready=where=>{const w=lying(),L=(where==='isle'&&window.ROADISLE||{})[w];if(!L||had[w])return;had[w]=L.map(p=>{const i=new Image();i.src=p.src;return i})}
 // where: 'town' | 'field' | 'isle'; work(tell): what is really being got ready, tell(0..1) as it goes
+const townArt={k:'town-meadow',src:'field-load.webp?v=23efbee7'}
 api.road=async(where,work,least=1500)=>{
- road.classList.remove("meadow");const first_=!!state;if(first_)mark(1);const L=((where==='isle'&&window.ROADISLE||{})[lying()]||paintings()).filter(p=>p.for.includes(where)&&p.k!==last);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(L[Math.floor(Math.random()*L.length)]||BOOT.pic);scene(where);rl.textContent='กำลังเดินทาง…';document.body.classList.add('loading')
- await Promise.race([bg.decode?bg.decode().catch(()=>{}):0,wait(1500)]);void road.offsetWidth;road.style.transition='opacity .22s';road.style.opacity='1';feet(true);const t0=performance.now()
+ const town=where==='town';road.classList.toggle('townMeadow',town);const first_=!!state;if(first_)mark(1);const L=((where==='isle'&&window.ROADISLE||{})[lying()]||paintings()).filter(p=>p.for.includes(where)&&p.k!==last);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(town?townArt:L[Math.floor(Math.random()*L.length)]||BOOT.pic);scene(where);rl.textContent=town?'กำลังเข้าเมือง…':'กำลังเดินทาง…';document.body.classList.add('loading')
+ await Promise.race([bg.decode?bg.decode().catch(()=>{}):0,wait(1500)]);void road.offsetWidth;road.style.transition='opacity .22s';road.style.opacity='1';feet(!town);const t0=performance.now()
  await wait(260);if(state){state='';el.hidden=true;dark();await wait(220)} // the title gives its memory back before the world is drawn
  let done=0;const tell=v=>{done=max(done,v)},job=Promise.resolve(work?work(tell):0).catch(e=>console.error(e)).then(()=>{done=1})
  while(true){const k=min(1,(performance.now()-t0)/least);set(.03+.97*min(done,k*.98+.02*done));if(done>=1&&k>=1)break;await wait(60)}
