@@ -184,19 +184,41 @@ const css=`@font-face{font-family:NineUI;font-weight:400;src:url(data:font/woff2
 #gate.realms .me b{font-size:15px;max-width:32vw;overflow:hidden;text-overflow:ellipsis}
 #gate.realms .me small{font-size:12px;color:#516579;white-space:nowrap}
 #gate.realms .pick{gap:0}
-#gate.realms .pick h3,#gate.realms:not(.places) .maps,#gate.realms.places .srv{display:none}
-#gate.realms .srv{gap:10px}
+
+#gate.realms .srv{gap:12px}
+#gate.realms #gateIn .pick button{inset:auto;min-width:0;width:100%;max-width:100%;margin:0;align-self:stretch}
+#gate.realms #gateIn .pick{grid-template-columns:minmax(0,1fr);min-width:0}
+#gate.realms .maps{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#gate.realms .maps span{bottom:7px;display:block;overflow-wrap:anywhere}
+#gate.realms .maps b{white-space:normal;line-height:1.3}
+#gate.realms .maps small{display:block;line-height:1.35}
+#gate.realms .bar{padding-inline:44px}
+#gate.realms .bar p{font-size:clamp(14px,3.8vw,18px);text-align:center;line-height:1.25}
+#gate.realms #gateIn .me .pic{width:30px!important;height:30px!important}
+#gate.realms .me b{min-width:0;white-space:nowrap}
+#gate.realms .win{background:#fffaf0}
+#gate.realms .me small{flex:none}
+#gate.realms #gateIn .act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;justify-items:center}
+#gate.realms #gateIn .act .go{margin:0;grid-column:1/-1;min-width:0;max-width:100%}
+#gate.realms #gateIn .act .soft{max-width:100%;margin:0;min-width:0;white-space:normal;text-align:center;padding:3px 2px;line-height:1.3}
+#gate.realms .act .soft:only-of-type,#gate.realms .go+.soft:last-child{grid-column:1/-1}
+#gate.realms .act .soft span{display:none}
+#gate.realms .srv button b,#gate.realms .srv button small{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#gate.realms #gateIn .srv button{min-width:0}
+#gate.realms .srv i{flex:none}
+body:has(#gate:is(.signup,.realms):not([hidden]):not(.bye)) #door{visibility:hidden}
+
 #gate.realms #gateIn .srv button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden;padding:0 0 6px;position:relative;background:white;box-shadow:0 0 0 1px #ccc9c2;color:#2c4d73}
 #gate.realms #gateIn .srv button[disabled]{opacity:1;filter:none}
 #gate.realms #gateIn .srv button[disabled] i{filter:saturate(.72);opacity:.84}
 #gate.realms #gateIn .srv button[aria-pressed=true]{box-shadow:0 0 0 2.5px #3893cf,0 3px 9px #4184c14d}
 #gate.realms .srv button[aria-pressed=true]:after{content:'✓';position:absolute;top:6px;right:6px;border-radius:50%;width:21px;line-height:21px;background:#2688c9;color:white;box-shadow:0 0 0 2px white}
-#gate.realms .srv i{width:100%;height:clamp(72px,26vh,148px);background:url("realms.webp?v=8e8e7bea") 0% 46%/300% auto no-repeat;margin-bottom:5px}
+#gate.realms .srv i{width:100%;height:clamp(62px,23vh,140px);background:url("realms.webp?v=8e8e7bea") 0% 46%/300% auto no-repeat;margin-bottom:5px}
 #gate.realms .srv button:nth-child(2) i{background-position-x:50%}
 #gate.realms .srv button:nth-child(3) i{background-position-x:100%}
 #gate.realms .srv b{font-size:clamp(13px,2vw,17px)}
 #gate.realms #gateIn .srv small{font-size:12px}
-#gate.realms #gateIn .maps button{height:clamp(112px,35vh,180px)}
+#gate.realms #gateIn .maps button{height:clamp(94px,30vh,164px)}
 #gate.realms .maps button[aria-pressed=true]{box-shadow:0 0 0 3px #3893cf}
 #gate.realms .act{margin-top:11px;gap:0}
 #gate.realms .go{border-radius:17px;margin:0 calc(50% - 106px);width:212px;min-height:41px;font-size:17px;background:linear-gradient(#63b9ed,#317cc3);box-shadow:0 3px #20547e;text-shadow:0 1px 2px #174b71}
@@ -206,6 +228,12 @@ const css=`@font-face{font-family:NineUI;font-weight:400;src:url(data:font/woff2
 @media(max-width:485px){#gate.realms .srv i{height:25vw}#gate.realms .srv{gap:6px}#gate.realms .body{padding-inline:9px}}
 @media(max-height:355px){#gate.realms .srv i{height:65px}#gate.realms .bar{height:34px}#gate.realms .me{padding-bottom:4px}#gate.realms .body{padding-block:6px}}
 
+@media(max-height:355px){
+#gate.realms #gateIn .me{display:none}
+#gate.realms #gateIn .maps button{height:92px}
+#gate.realms #gateIn .srv i{height:52px}
+#gate.realms .shut{height:34px}
+}
 @media(prefers-reduced-motion:reduce){#gate *,#gateArt *,#gateArt{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}.petal{display:none}}`
 document.head.append($('style',{textContent:css}))
 const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/>',OFF='<path d="M4 4l16 16"/>'
@@ -273,15 +301,17 @@ function draw(next){
  if(tab==='pick'&&!book.now)act.append(button('soft','<b>สมัครไอดี กันเซฟหาย</b>',()=>draw('up')))
  if(door&&(tab==='back'||tab==='pick')){
   const title=bar.querySelector('p'),go=act.querySelector('.go'),server=form.querySelector('.srv button:not(:disabled)')
+  const picker=form.querySelector('.pick'),servers=picker.querySelector('.srv'),maps=picker.querySelector('.maps')
   const back=button('soft','<b>เปลี่ยนเซิร์ฟเวอร์</b>',()=>stage(false))
-  act.insertBefore(back,go.nextSibling)
   function stage(places){
    if(busy)return
+   picker.replaceChildren(places?maps:servers)
    root.classList.toggle('places',places)
    title.textContent=places?'เลือกแผนที่ · S1 แสงแรก':'เลือกเซิร์ฟเวอร์'
    win.setAttribute('aria-label',title.textContent)
    go.textContent=places?'เข้าเกม':'เลือกแผนที่'
-   back.style.display=places?'':'none'
+   if(places)act.insertBefore(back,go.nextSibling)
+   else back.remove()
    root.scrollTop=0
   }
   server.onclick=()=>stage(true)
