@@ -1486,14 +1486,17 @@ field.greeter={maid,again(wait=.5){maidFresh=true;maidWait=wait;maidMet=0;maidTa
 // Frame limit chosen by the player: 60 for smooth play, 30 to keep the phone cool. The picture itself is the same in both.
 // Advance an absolute deadline, not a rounded number of screen refreshes.
 // At 90 Hz alternate one and two refreshes for 60 fps. Never simulate extra ticks.
-let frameCap=60,nextFrame=0,priorCap=0
+let frameCap=60,nextFrame=0,priorCap=0,prevCallback=-1
 try{if(localStorage.getItem('nine.fps')==='30')frameCap=30}catch{}
+// Direct test link only overrides the saved cap for this load.
+const test60=new URLSearchParams(location.search).get('fps')==='60'
+if(test60)frameCap=60
 // The DOM stays at display resolution. Only change the 3D buffer after
 // persistent pressure, and allow a long recovery before stepping back up.
 const touchBudget=navigator.maxTouchPoints>0&&!document.body.classList.contains('pc')
 let strain=0,headroom=0,settle=0,rafLimit=0
 // Limit only the automatic mobile 60 fps preset. Retest when the user measures again.
-let autoScale=window.realmFull?.app?1.2:1.6
+let autoScale=(window.realmFull?.app||test60)?1.2:1.6
 function measuredScale(rows,hz){
  const [a,b]=rows.filter(x=>x.n===0)
  if(!a||!b||hz<55)return autoScale
@@ -1527,6 +1530,12 @@ const picture=CB.power,sharp=()=>{strain=headroom=0;settle=1;const k={ultra:2.4,
 field.power=picture;picture.open(window.NRVFX_PACK).then(()=>{window.NRVFX_PACK=null;sharp();S.edge.warm()})
 function tooSoon(now){
  if(now===undefined)return false
+ const gap=now-prevCallback
+ prevCallback=now
+ // At display rates near 60, never skip an available frame due to small timestamp jitter.
+ if(frameCap===60&&gap>=15.7&&gap<=20&&now+6>=nextFrame){
+  priorCap=60;nextFrame=now+1000/60;return false
+ }
  const step=1000/frameCap
  if(priorCap!==frameCap||now-nextFrame>=step||nextFrame-now>step+4){
   priorCap=frameCap;nextFrame=now
@@ -1538,7 +1547,55 @@ function tooSoon(now){
 const benchCard=document.getElementById('benchCard')
 // Measure the browser callback cadence separately from the game limiter.
 // Drain queued GPU frames before sampling, ignore the warm-up and abort on app switching.
-let samplingDisplay=false
+let samplingDisplay=false,quickProbe=null,fastFrames=0
+function observeFrame(now){
+ if(rafLimit===30&&frameCap===60&&Number.isFinite(now)){
+  const gap=now-prevCallback
+  fastFrames=gap>0&&gap<23?fastFrames+1:0
+  if(fastFrames>=8){rafLimit=0;fastFrames=0;strain=headroom=0;settle=1}
+ }
+}
+function quickFrames(){
+ return new Promise(resolve=>{
+  const p={start:performance.now()+450,first:0,frames:0,finish}
+  const timer=setTimeout(()=>finish(null),6500)
+  function finish(value){clearTimeout(timer);quickProbe=null;resolve(value)}
+  quickProbe=p
+ })
+}
+function countDraw(t){
+ const p=quickProbe
+ if(!p||t<p.start)return
+ if(!p.first){p.first=t;return}
+ p.frames++
+ const elapsed=t-p.first
+ if(elapsed>=3000)p.finish(1000*p.frames/elapsed)
+}
+async function retry60(){
+ if(samplingDisplay||quickProbe||picture.measuring)return
+ const card=benchCard,old=card.innerHTML,cap=frameCap
+ frameCap=60;samplingDisplay=true;card.className='run'
+ card.innerHTML='<div>เช็กจังหวะเบราว์เซอร์…</div>'
+ let hz=0,fps=null
+ try{
+  const c=await sampleDisplay()
+  if(!c)return
+  hz=c.hz;rafLimit=hz>=28&&hz<=31?30:0
+  samplingDisplay=false;clock.getDelta();nextFrame=0
+  card.firstChild.textContent='ลองวิ่งได้เลย · กำลังวัด 3 วินาที'
+  fps=await quickFrames()
+ }finally{
+  samplingDisplay=false;frameCap=cap;nextFrame=0;clock.getDelta()
+  card.className='';card.innerHTML=old
+  bindResult()
+  const label=card.querySelector('.quickStatus')
+  label.textContent=fps===null?'วัดไม่ครบ ลองอีกครั้ง':('รอบใหม่ · เว็บ '+hz+' ครั้ง/วิ · เกม '+fps.toFixed(1)+' FPS'+(hz<=31?' · ลองปิดโหมดประหยัดพลังงาน':''))
+ }
+}
+function bindResult(){
+ benchCard.querySelector('.closeBench').onclick=()=>benchCard.hidden=true
+ benchCard.querySelector('.try60').onclick=retry60
+}
 function sampleDisplay(){
  return new Promise(resolve=>{
   let start=null,first=null,n=0,worst=0,last=0,handle
@@ -1613,7 +1670,9 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
     samplingDisplay=false;frameCap=keepCap;field.auto=keepAuto;scenePixels(res?.autoScale??keepPixels);strain=headroom=0;settle=1;card.className=''
   }
   const row=x=>'<tr><td>'+x.label+'</td><td><b>'+x.fps.toFixed(0)+'</b></td><td>'+x.low.toFixed(0)+'</td><td>'+x.ms.toFixed(1)+'</td></tr>';window.benchResult=res
-  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><section><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small></section><button>ปิด</button></div>';card.querySelector('small').textContent='65-test60g · '+(window.realmFull?.app?'Web App':'เว็บ')+' · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.autoScale?' · ออโต้ '+res.autoScale+'×':res.hdr?' · HDR':'');card.querySelector('button').onclick=()=>card.hidden=true}
+  card.innerHTML='<div><h3>ผลวัด FPS บนเครื่องนี้</h3><section><table><tr><th>ฉาก</th><th>FPS</th><th>ต่ำสุด 1%</th><th>ms</th></tr>'+res.rows.map(row).join('')+'</table><small></small><small>เป้า 60 FPS · หลายคนจำลองเฉพาะสกิล</small></section><small class="quickStatus"></small><footer><button class="try60">ลอง 60 FPS อีกครั้ง</button><button class="closeBench">ปิด</button></footer></div>';card.querySelector('small').textContent='65-test60h · '+(window.realmFull?.app?'Web App':'เว็บ')+' · พัก 3D '+res.cadence.hz+' ครั้ง/วินาที · '+res.size.join('×')+(res.autoScale?' · ออโต้ '+res.autoScale+'×':res.hdr?' · HDR':'');bindResult()
+ if(res.cadence.hz<=31)card.querySelector('.quickStatus').textContent='เว็บได้เพียง '+res.cadence.hz+' ครั้ง/วิ · ลองปิดโหมดประหยัดพลังงาน'
+}
 // the settings window. The world stands still behind it; now and then its picture is drawn again
 let stillFor=0
 const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen)||!!(S.redeem&&S.redeem.isOpen)||!!(S.party&&S.party.isOpen) // the lens is at the post house
@@ -1776,10 +1835,12 @@ if(window.makePost&&!document.body.classList.contains('pc')){
   S.party=makeParty({icon:k=>pictures[k],moving:()=>hypot(stick[0],stick[1])>.15||stickAttack||!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD),S,P,cam,field,link:S.link,mates:S.mates,share:S.share,camp:S.camp,T,H,me,faces:()=>santa.faces,say:(t,ms)=>CB.say(t,ms),sound:()=>SFX.tools,chime:()=>CB.chime(),name:()=>gate&&gate.name||'',busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen||!!S.act||S.post.view.on,away:()=>vista||!!(gate&&gate.isOpen),stop,crest:window.realmCrest,
    opened(){stop();S.post.enter('party',S.camp)},closed(){S.post.exit()},signup:()=>gate.open('up'),walk:w=>{S.walkTo(w)},glass:r.domElement,travel(at){const a=Math.random()*6.283,o=.9+.7*Math.random(),dx=sin(a)*o,dz=cos(a)*o*.7,w=at==='field'?{to:'meadow',x:dx,z:47.6+dz,yaw:pi,name:'ทุ่งกังหันลม',sub:'ไปหาเพื่อน'}:at==='isle'?field.toCastle():{to:'village',x:608.7+dx,z:-35.4+dz,yaw:0,name:'หมู่บ้านโคมลอย',sub:'ไปหาเพื่อน'};S.goto=w},revive:()=>CB.revive(),down:()=>P.down})}}
 document.addEventListener('visibilitychange',()=>{
- runLast=0;nextFrame=0;strain=headroom=0;settle=1
+ if(document.hidden&&quickProbe)quickProbe.finish(null)
+ runLast=0;nextFrame=0;prevCallback=-1;fastFrames=0;strain=headroom=0;settle=1
  if(!document.hidden){clock.getDelta();size()}
 })
 function tick(now){
+if(!document.hidden&&!samplingDisplay)observeFrame(now)
 if(document.hidden||samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
 if(S.rate)S.rate.tick(now)
 if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
@@ -1873,7 +1934,7 @@ sky.position.copy(cam.position);dressLight()
 const town=field.village
 if(town.shown)town.clipStatic(cam)
 try{if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam)}finally{town.restoreStatic()}
-CB.skillFx.draw();if(S.rate)S.rate.beat()
+CB.skillFx.draw();if(quickProbe)countDraw(performance.now());if(S.rate)S.rate.beat()
 if(r.softwareContext){
  const c=r.softwareContext,w=r.domElement.width,h=r.domElement.height
  function at(q){let u=q.clone().project(cam);return [(u.x+1)*w/2,(1-u.y)*h/2,u.z]}

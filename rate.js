@@ -23,6 +23,10 @@ body #benchCard:not(.run){grid-template-rows:minmax(0,1fr);padding: max(6px,env(
 body #benchCard:not(.run) section{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
 body #benchCard:not(.run) button,body #benchCard:not(.run) h3{flex:none}
 .wide #benchCard:not(.run) td,.wide #benchCard:not(.run) th{padding:1px 4px;line-height:1.3}
+#benchCard footer{display:flex;justify-content:center;gap:10px;flex:none}
+body #benchCard footer button{margin:5px 0 0;min-height:38px;padding:4px 14px}
+body #benchCard .quickStatus{color:#ffdc88;text-align:center;flex:none;font-size:12px}
+#benchCard .quickStatus:empty{display:none}
 .wide #benchCard.run>div{padding:8px 16px}
 @media(prefers-reduced-motion:reduce){#rateCard{animation:none}}`
 document.head.append(el('style',{textContent:css}))
