@@ -190,6 +190,7 @@ const airy=[]
   fragmentShader:`varying vec3 col;varying float gone,ok;${TONE}${HAZE}void main(){vec3 o=col*col*2.7*ok;o=mix(o,uFog,(1.-exp(-pow(gone*.0036,1.6)))*.75);gl_FragColor=vec4(gloom(tone(o)),1.);}`}));m.frustumCulled=false;m.name='sky lanterns';root.add(m);airy.push(m)
  const h=quad();inst(h,'spot',P,4);inst(h,'way',Q,4);h.instanceCount=n;const mh=new T.Mesh(h,mat({...ADD,vertexShader:`attribute vec4 spot,way;varying vec2 q;varying float k;uniform float time,uLamp;${MOVE}void main(){vec4 o=fly(spot,way);vec4 v=viewMatrix*modelMatrix*vec4(o.xyz-vec3(0.,.25*spot.w,0.),1.);float d=-v.z;q=position.xy;k=o.w*smoothstep(2.,7.,d)*exp(-d*.0035);v.xy+=position.xy*spot.w*(1.9+d*.012);gl_Position=k<.02||d<1.?vec4(2.,2.,2.,1.):projectionMatrix*v;}`,fragmentShader:'varying vec2 q;varying float k;void main(){float r=length(q);if(r>1.)discard;float a=1.-r;gl_FragColor=vec4(vec3(1.,.55,.20)*k*(a*a*.26+pow(a,5.)*.40),1.);}'}));mh.frustumCulled=false;mh.renderOrder=6;root.add(mh);airy.push(mh)}
 // fireworks: six shells that go up in turn; every spark is worked out from the moment its shell burst
+const sailTurn=new T.Matrix4();let fireworks,litUntil=-Infinity
 const SH=6,SPARK=150,shells=[...Array(SH)].map(()=>({t:-9,p:new V(),c:new V(),k:0,up:0})),fwU={at:{value:shells.map(()=>new T.Vector4(0,0,0,-9))},hues:{value:shells.map(()=>new T.Vector4(1,1,1,0))}}
 {const n=SH*SPARK,g=quad(),D=new Float32Array(n*4),E=new Float32Array(n*2);for(let s=0;s<SH;s++)for(let i=0;i<SPARK;i++){const y=1-2*(i+.5)/SPARK,a=i*2.39996,q=sqrt(max(0,1-y*y));D.set([cos(a)*q,y,sin(a)*q,random()],(s*SPARK+i)*4);E.set([s,i/SPARK],(s*SPARK+i)*2)}inst(g,'dir',D,4);inst(g,'who',E,2);g.instanceCount=n
  const m=new T.Mesh(g,mat({...ADD,side:T.DoubleSide,uniforms:fwU,vertexShader:`attribute vec4 dir;attribute vec2 who;varying vec2 q;varying vec3 col;uniform vec4 at[${SH}],hues[${SH}];uniform float time;
@@ -198,7 +199,7 @@ const SH=6,SPARK=150,shells=[...Array(SH)].map(()=>({t:-9,p:new V(),c:new V(),k:
   float kind=K.w,two=step(.62,who.y);vec3 d=dir.xyz;float v=26.*(.90+.16*dir.w);if(kind>.5&&kind<1.5){d=normalize(vec3(d.x,d.y*.10,d.z));d=mix(d,normalize(dir.xyz),two);v*=mix(1.12,.55,two);}else if(kind>1.5){v*=mix(1.,.52,two);}
   float life=2.0+.8*dir.w;if(t>life)return;vec3 a=path(d,v,t),b=path(d,v,max(0.,t-.10-.05*t));vec4 va=viewMatrix*modelMatrix*vec4(A.xyz+a,1.),vb=viewMatrix*modelMatrix*vec4(A.xyz+b,1.);vec2 e=va.xy-vb.xy;float l=length(e);e=l>.001?e/l:vec2(0.,1.);vec2 s=vec2(-e.y,e.x);float w=(.44+.18*dir.w)*(1.-.45*t/life);vec4 z=mix(vb,va,position.y*.5+.5);z.xy+=s*position.x*w+e*position.y*w;gl_Position=projectionMatrix*z;
   float fade=smoothstep(0.,.05,t)*pow(max(0.,1.-t/life),1.3),tw=t>1.0?.55+.45*sin(time*31.+dir.w*60.):1.;vec3 h=mix(K.rgb,mix(vec3(1.,.93,.72),K.rgb.brg,step(1.5,kind)),two*step(.5,kind));h=mix(vec3(1.,.97,.90),h,smoothstep(0.,.32,t));col=h*fade*tw*1.9;}`,
-  fragmentShader:'varying vec2 q;varying vec3 col;void main(){float x=1.-abs(q.x),y=smoothstep(-1.,.8,q.y)*smoothstep(1.,.86,q.y);gl_FragColor=vec4(col*x*x*y,1.);}'}));m.frustumCulled=false;m.renderOrder=5;m.name='fireworks';root.add(m);airy.push(m)}
+  fragmentShader:'varying vec2 q;varying vec3 col;void main(){float x=1.-abs(q.x),y=smoothstep(-1.,.8,q.y)*smoothstep(1.,.86,q.y);gl_FragColor=vec4(col*x*x*y,1.);}'}));m.frustumCulled=false;m.renderOrder=5;m.name='fireworks';fireworks=m;m.visible=false;root.add(m);airy.push(m)}
 {const n=130,g=quad(),P=new Float32Array(n*4);for(let i=0;i<n;i++)P.set([random(),random(),random(),random()],i*4);inst(g,'seed',P,4);g.instanceCount=n
  const m=new T.Mesh(g,mat({side:T.DoubleSide,vertexShader:`attribute vec4 seed;varying vec2 q;varying float lum,ok;uniform float time;void main(){float R=11.;vec3 c=cameraPosition,o=vec3(seed.x*R*2.+time*(.35+.3*seed.w)+.5*sin(time*.7+seed.w*9.),0.,seed.z*R*2.+.6*cos(time*.6+seed.x*9.));o.xz=mod(o.xz-c.xz+R,R*2.)-R+c.xz;o.y=6.5*fract(seed.y-time*(.050+.03*seed.w));float a=time*(1.2+2.*seed.x)+seed.y*20.,b=time*(.9+1.7*seed.z);mat3 m1=mat3(cos(a),sin(a),0.,-sin(a),cos(a),0.,0.,0.,1.),m2=mat3(1.,0.,0.,0.,cos(b),sin(b),0.,-sin(b),cos(b));vec3 p=m2*m1*(position*vec3(.045,.030,0.));float d=distance(o,c);ok=step(1.6,d);q=position.xy;lum=.75+.25*sin(b*2.);gl_Position=ok<.5?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(o+p,1.);}`,
   fragmentShader:`varying vec2 q;varying float lum,ok;uniform vec3 uSky,uA,uB,uC,uM;uniform float uLamp;${TONE}void main(){if(length(q*vec2(1.,1.+.35*q.x))>1.)discard;vec3 l=uSky*1.1+(uA+uB+uC+uM)*.55+vec3(.34,.22,.16)*uLamp;gl_FragColor=vec4(tone(vec3(1.,.55,.70)*lum*l),1.);}`}));m.frustumCulled=false;m.name='petals';root.add(m);airy.push(m)}
@@ -229,7 +230,7 @@ function lightAt(X,Z){const u=clamp((X-OX+64)/128*LG-.5,0,LG-1.01),v=clamp((Z-OZ
 /* ---- fireworks go up ---- */
 let nextShell=1.5,turn=0,shown=false,lastT=0
 const HUE=[[1.,.34,.62],[.42,.66,1.],[1.,.74,.30],[.56,1.,.68],[.80,.48,1.],[1.,.46,.34],[.40,.95,1.]]
-function launch(t){const s=shells[turn],i=turn;turn=(turn+1)%SH;const a=random()<.62?rr(-.46,-.03):rr(.17,.50),r=rr(112,160),x=sin(a)*r,z=20-cos(a)*r,y=rr(30,50),h=HUE[floor(random()*HUE.length)];s.at=t+rr(.1,.6);fwU.at.value[i].set(x,y,z,s.at);fwU.hues.value[i].set(h[0],h[1],h[2],floor(random()*3));s.h=h;s.done=false;return i}
+function launch(t){const s=shells[turn],i=turn;turn=(turn+1)%SH;const a=random()<.62?rr(-.46,-.03):rr(.17,.50),r=rr(112,160),x=sin(a)*r,z=20-cos(a)*r,y=rr(30,50),h=HUE[floor(random()*HUE.length)];s.at=t+rr(.1,.6);litUntil=max(litUntil,s.at+3.11);fwU.at.value[i].set(x,y,z,s.at);fwU.hues.value[i].set(h[0],h[1],h[2],floor(random()*3));s.h=h;s.done=false;return i}
 const api={root,arch,map,tex,grain:tex.grain,warpK:vill.warpK,shells,fw:fwU,launch,ready,OX,OZ,allowed,ray,lightAt,places,solids,parts,free,
  H:(x,z)=>0,road:(x,z)=>0,
  gate:{x:OX+9,z:OZ-40,out:-43.2+OZ},spawn:{x:OX-1.5,z:OZ+20.6},back:{x:OX+8.2,z:OZ-34},maid:{x:OX+1.75,z:OZ+20.6},sights:[[OX-15,34,-104],[OX+9,8,-40],[OX,4,0],[OX-52,24,-74],[OX-43,8,3]],
@@ -237,9 +238,10 @@ const api={root,arch,map,tex,grain:tex.grain,warpK:vill.warpK,shells,fw:fwU,laun
  show(on){if(on===shown)return;shown=root.visible=on;if(on)root.updateMatrixWorld(true)},get shown(){return shown},
  chart(x,z){return 0},
  frame(t,p){lastT=t;vill.heroP.value.copy(p)
-  sails.matrix.copy(sailM).multiply(new T.Matrix4().makeRotationZ(t*.42));sails.matrixWorldNeedsUpdate=true
+  sails.matrix.copy(sailM).multiply(sailTurn.makeRotationZ(t*.42));sails.matrixWorldNeedsUpdate=true
   if(U.lamp.value>.93&&hours.hour>19||U.lamp.value>.93&&hours.hour<4){if((nextShell-=min(.1,max(0,t-(api.was||t))))<=0){nextShell=random()<.24?rr(3.2,6.):rr(.5,2.1);launch(t)}}api.was=t
-  for(let i=0;i<SH;i++){const s=shells[i];if(s.h&&!s.done&&t>=s.at){s.done=true;U.flash.value.x+=s.h[0]*.16;U.flash.value.y+=s.h[1]*.16;U.flash.value.z+=s.h[2]*.16;if(api.bang)api.bang(hypot(fwU.at.value[i].x-(p.x-OX),fwU.at.value[i].z-p.z))}}},
+  fireworks.visible=t<=litUntil
+  if(fireworks.visible)for(let i=0;i<SH;i++){const s=shells[i];if(s.h&&!s.done&&t>=s.at){s.done=true;U.flash.value.x+=s.h[0]*.16;U.flash.value.y+=s.h[1]*.16;U.flash.value.z+=s.h[2]*.16;if(api.bang)api.bang(hypot(fwU.at.value[i].x-(p.x-OX),fwU.at.value[i].z-p.z))}}},
  // a phone that is short of breath gets fewer things in the air
  ease(level){const l=root.children;for(const m of l){if(m.name==='petals')m.visible=level<1;else if(m.name==='sky lanterns')m.geometry.instanceCount=level<1?m.geometry.attributes.spot.count:Math.ceil(m.geometry.attributes.spot.count*(level<3?.6:.35))}},
  // a slow look over the roofs, for the map view

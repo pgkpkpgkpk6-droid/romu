@@ -734,6 +734,55 @@ const skillState=(()=>{
     g.fillStyle='#8d1424';g.font='bold 36px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(Math.ceil(sec),98,100)
     t.markMap.needsUpdate=true
   }
+  // Bake only rigid, always-on pieces with identical materials. Expressions
+  // remain separate. Retain the boss originals for back-to-front alpha sorting.
+  const rigidCache=new Map()
+  function batchBody(pivot,k,boss,brows,mouth){
+    const sets=new Map(),originals=[],joined=[]
+    for(const piece of pivot.children){
+      if(piece===mouth||brows.includes(piece)||!piece.isMesh)continue
+      piece.updateMatrix();piece.matrixAutoUpdate=false
+      if(!sets.has(piece.material))sets.set(piece.material,[])
+      sets.get(piece.material).push(piece)
+    }
+    let slot=0
+    for(const [material,parts] of sets){
+      if(parts.length<2)continue
+      const key=(boss?'king:':'field:')+k+':'+slot++
+      let geo=rigidCache.get(key)
+      if(!geo){
+        geo=new T.BufferGeometry()
+        const xyz=[],norm=[],uv=[],idx=[]
+        for(const piece of parts){
+          const copy=piece.geometry.clone().applyMatrix4(piece.matrix)
+          const base=xyz.length/3
+          xyz.push(...copy.attributes.position.array)
+          norm.push(...copy.attributes.normal.array)
+          uv.push(...copy.attributes.uv.array)
+          for(const i of copy.index.array)idx.push(base+i)
+          copy.dispose()
+        }
+        geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+        geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
+        geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+        geo.setIndex(idx);geo.computeBoundingSphere();rigidCache.set(key,geo)
+      }
+      const batch=new T.Mesh(geo,material);batch.matrixAutoUpdate=false
+      pivot.add(batch);joined.push(batch)
+      for(const part of parts){
+        if(boss){part.visible=false;originals.push(part)}
+        else pivot.remove(part)
+      }
+    }
+    if(!boss)return
+    let split=false
+    return alpha=>{
+      if(split===alpha)return
+      split=alpha
+      for(const m of originals)m.visible=alpha
+      for(const m of joined)m.visible=!alpha
+    }
+  }
   function build(o){
     const g=group(scene),pivot=group(g),k=o.size||1
     const coat=seeThrough(new T.MeshPhongMaterial({color:o.color,shininess:70,specular:0x99cadd}))
@@ -762,6 +811,7 @@ const skillState=(()=>{
     const markCtx=sheet(128,128),markMap=new T.CanvasTexture(markCtx.canvas),mark=new T.Sprite(new T.SpriteMaterial({map:markMap,transparent:true,depthWrite:false,depthTest:false}));mark.renderOrder=5;mark.visible=false;g.add(mark)
     const t={g,pivot,bar,hpBar,ctx,tagMap,mark,markCtx,markMap,markStep:-1,pop:0,brows,mouth,coat,calm:new C(o.color),mats:[coat],plate:[back,red,tag.material],show:0,rise:0,lift:0,ax:0,az:0,vx:0,vz:0,flash:0,
       name:'สไลม์ป่า',size:k,big:0,air:0,sq:0,face:0,anger:0,cool:0,st:'idle',timer:R(),hop:R()*3,respawn:0,lane:0,lastNumber:-9999,...o}
+    t.splitBody=batchBody(pivot,k,o.boss,brows,mouth)
     t.clear=1;t.skin=[];if(o.boss)pivot.traverse(m=>{if(m.isMesh){m.material=m.material===inkMat||m.material===whiteMat||m.material===pinkMat?seeThrough(m.material.clone()):m.material;if(!t.skin.includes(m.material))t.skin.push(m.material)}})
     t.hx=t.x;t.hz=t.z;t.y=TY(t.x,t.z);S.targets.push(t);born(t);return t
   }
@@ -980,8 +1030,13 @@ const skillState=(()=>{
     S.arena+=((seen&&!P.down?1:0)-S.arena)*(1-Math.exp(-2*dt))
     const ax=boss.x-camera.position.x,az=boss.z-camera.position.z,bx=bodyX()-camera.position.x,bz=bodyZ()-camera.position.z,bl=hypot(bx,bz)||1,along=(ax*bx+az*bz)/bl,side=abs(ax*bz-az*bx)/bl
     boss.clear+=((along<bl-.6&&side<2.4&&along>-2.5?.22:1)-boss.clear)*(1-Math.exp(-9*dt))
+    boss.splitBody(boss.clear<.985)
     for(const m of boss.skin){m.transparent=boss.clear<.985;m.opacity=boss.clear}
-    if(seen){bossFill.style.width=100*boss.hp/boss.maxHp+'%';bossBar.classList.toggle('mad',boss.rage>0)}
+    if(seen){
+      const health=boss.hp/boss.maxHp,mad=boss.rage>0
+      if(health!==boss.lastFill){bossFill.style.width=100*health+'%';boss.lastFill=health}
+      if(mad!==boss.lastMad){bossBar.classList.toggle('mad',mad);boss.lastMad=mad}
+    }
   }
 
   /* ==== LOOT ====
@@ -1072,9 +1127,9 @@ const skillState=(()=>{
     flow.value=time
     if(gained&&(gainWait-=dt)<=0){S.bag.got('coin',gained);gained=0}
     hand.set(bodyX(),P.y+.95,bodyZ())
-    if(!P.down)loot.filter(o=>(o.state==='rest'||o.state==='air'&&o.age>.65)&&hypot(o.x-hand.x,o.z-hand.z)<TOUCH&&abs(o.y-P.y)<1.9).forEach((o,i)=>{o.state='fly';o.t=-.03*i;o.fx=o.x;o.fy=o.y;o.fz=o.z})
+    if(!P.down&&loot.length)loot.filter(o=>(o.state==='rest'||o.state==='air'&&o.age>.65)&&hypot(o.x-hand.x,o.z-hand.z)<TOUCH&&abs(o.y-P.y)<1.9).forEach((o,i)=>{o.state='fly';o.t=-.03*i;o.fx=o.x;o.fy=o.y;o.fz=o.z})
     let n=0
-    for(const o of [...loot]){
+    if(loot.length)for(const o of [...loot]){
       o.age+=dt;o.t+=dt
       const ground=TY(o.x,o.z)
       let size=1
@@ -1096,10 +1151,12 @@ const skillState=(()=>{
         o.beam.position.set(o.x,ground+.05,o.z);o.pool.position.set(o.x,ground+.30,o.z);o.pool.scale.setScalar(o.kind==='coin'?.55:.75);o.beam.material.uniforms.on.value=on*(o.kind==='coin'?.8:1);o.pool.material.uniforms.on.value=on
         const s=clamp(d*.085,.4,1.3);o.tag.position.set(o.x,o.y+.36+.36*s,o.z);o.tag.scale.set(3.1*s,.62*s,1);o.tag.material.opacity+=((on>.5&&d<17?1:0)-o.tag.material.opacity)*(1-Math.exp(-dt*9));o.tag.visible=o.tag.material.opacity>.03}
     }
-    coinMesh.count=coinRim.count=n;coinMesh.instanceMatrix.needsUpdate=true
+    coinMesh.visible=coinRim.visible=n>0
+    coinMesh.count=coinRim.count=n
+    if(n)coinMesh.instanceMatrix.needsUpdate=true
     // strength from a star
     if(S.power>0){S.power=Math.max(0,S.power-dt);const label=Math.ceil(S.power)+' วิ';if(powerText.textContent!==label)powerText.textContent=label;if(Math.random()<dt*9&&!P.down)spark(new T.Vector3(bodyX()+.5*(Math.random()-.5),P.y+.3+1.2*Math.random(),bodyZ()+.5*(Math.random()-.5)),1,[1,.55,.2],1.2)}
-    powerBox.hidden=!(S.power>0)
+    if(powerBox.hidden===(S.power>0))powerBox.hidden=!(S.power>0)
   }
 
   /* ---- input ---- */
