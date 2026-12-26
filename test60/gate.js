@@ -128,6 +128,50 @@ const css=`@font-face{font-family:NineUI;font-weight:400;src:url(data:font/woff2
 #heroName{position:fixed;z-index:4;left:calc(5% + 45px);top:calc(5% - 21px);max-width:min(40vw,210px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/19px NineUI,system-ui;color:#fff;text-shadow:0 0 2px #14224a,0 1px 3px #14224a,0 0 5px #14224a99;pointer-events:none}body.vista #heroName{display:none}
 #idButton{display:none;position:fixed;z-index:8;left:auto;bottom:auto;right:4%;top:4%;width:auto;aspect-ratio:auto;padding:8px 15px;border-radius:9px;border:1.500px solid #7fd6ff;background:linear-gradient(#1c56b4f0,#0a2f7cf0);box-shadow:0 0 9px #2f9bff99;font:600 14px/1.4 NineUI,system-ui;color:#fff;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.vista:not(.gated) #idButton{display:block}body.gated #playButton{display:none!important}
 @media(max-height:470px) and (orientation:landscape){#gate{padding-top:4px;padding-bottom:8px}.bar{height:37px}#gate .shut{height:37px}.win:before{background:linear-gradient(#0a2560 0,#0a2560 36px,#16458fF2 37px,#1f4b91F2 70%,#2a5ea8F2)}.bar p{font-size:17px}.body{padding:9px 16px 9px}.rows{gap:6px}.row input{height:38px;line-height:36px}.row input::placeholder{line-height:36px}.act{margin-top:8px;display:flex;justify-content:center;align-items:center;gap:2px;white-space:nowrap}#gate .go{min-width:0;min-height:44px;padding:0 10px;font-size:16px}#gate .soft{font-size:14px;padding:0 6px}#gate .soft span,.tip{display:none}.me .pic{width:54px;height:54px}.why{margin-top:3px;font-size:12px}#gateIn{width:clamp(262px,35vw,330px)}#gateIn.wide{width:min(720px,100%)}.menu{display:flex;justify-content:center}#gate .menu .go{min-width:170px}}
+#gate.signup{background:#fff8df url("field-load.webp?v=23efbee7") center/cover no-repeat;padding:12px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));color:#355575;overflow-y:auto}
+#gate.signup #gateIn{margin:auto;width:min(328px,100%);flex:none;touch-action:pan-y}
+#gate.signup .win{background:linear-gradient(#fffdf4,#fff9ec);border:2px solid #84b4d5;border-radius:23px;box-shadow:0 0 0 4px #fffffff5,0 8px 0 #99b8c955,0 14px 28px #5a532f36;filter:none}
+#gate.signup .win:before,#gate.signup .win:after{display:none}
+#gate.signup .bar{border:0;border-radius:21px 21px 0 0;height:48px;background:linear-gradient(180deg,#d3ecff,#ebf8ff);box-shadow:inset 0 -1px #b9d7ea}
+#gate.signup .bar p{display:flex;align-items:center;gap:9px;padding:0;font-size:20px;color:#30587d;text-shadow:0 2px white}
+#gate.signup .bar p:before,#gate.signup .bar p:after{content:'';background:#ffc75e;box-shadow:0 -4px #fff,0 4px #fff,4px 0 #fff,-4px 0 #fff;width:6px;height:6px;border-radius:50%;margin:0 6px}
+#gate.signup .shut{width:44px;height:100%;padding:0;color:#436989}
+#gate.signup .kitty{position:absolute;left:9px;bottom:0;width:48px;height:39px;pointer-events:none}
+#gate.signup .body{padding:15px 17px 11px}
+#gate.signup .rows{gap:9px}
+#gate.signup .row{background:white;grid-template-columns:40px 1fr;border-radius:13px;box-shadow:0 0 0 1.5px #bfd5e2,inset 0 2px 4px #3d71900b}
+#gate.signup .row>span{background:#edf7fd;border-right:1px solid #dcecf4}
+#gate.signup .row>span svg{fill:#5486a9;width:18px;height:18px}
+#gate.signup .row input{font-size:16px;color:#233e60;height:44px;line-height:normal;padding:0 9px}
+#gate.signup .row input::placeholder{color:#57748e;line-height:normal}
+#gate.signup .row:focus-within{box-shadow:0 0 0 2px #459de1,0 0 0 5px #87cdff33}
+#gate.signup .cell.bad .row{box-shadow:0 0 0 2px #d96952}
+#gate.signup .why{color:#a0352e}
+#gate.signup .act{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 0;margin:13px 0 0}
+#gate.signup .go{margin:0;width:100%;min-height:46px;border:1px solid #27699e;border-radius:15px;background:linear-gradient(#62baf0,#348bd0);box-shadow:inset 0 2px #ffffff69,0 3px #276399;color:white;text-shadow:0 1px 2px #125797;font-size:18px;font-weight:600}
+#gate.signup .go:active{transform:translateY(2px);box-shadow:0 1px #276399}
+#gate.signup .soft{margin:2px 0 0;padding:0 12px;min-height:40px;font-size:14px}
+#gate.signup .soft span{display:none}
+#gate.signup .soft b{color:#286796;text-decoration:none}
+#gate.signup .soft+.soft b{color:#75552d}
+#gate.signup .tip{display:block;color:#675c4c;font-size:12px;line-height:1.4;text-align:center}
+#gate.signup .tip span{display:block}
+#gate.signup .win,#gate.signup .body,#gate.signup .rows,#gate.signup .cell,#gate.signup .bar,#gate.signup .act,#gate.signup .tip{touch-action:pan-y}
+@media(max-height:440px){
+#gate.signup{padding-top:7px;padding-bottom:max(7px,env(safe-area-inset-bottom))}
+#gate.signup #gateIn{width:min(306px,100%)}
+#gate.signup .bar{height:39px}
+#gate.signup .bar p{font-size:18px}
+#gate.signup .kitty{height:34px;width:42px}
+#gate.signup .body{padding:10px 14px 7px}
+#gate.signup .rows{gap:7px}
+#gate.signup .row input{height:37px}
+#gate.signup .act{margin-top:9px}
+#gate.signup .go{min-height:40px;font-size:17px}
+#gate.signup .soft{min-height:33px;margin:1px 0 0}
+#gate.signup .tip{line-height:1.25}
+}
+
 @media(prefers-reduced-motion:reduce){#gate *,#gateArt *,#gateArt{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}.petal{display:none}}`
 document.head.append($('style',{textContent:css}))
 const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/>',OFF='<path d="M4 4l16 16"/>'
@@ -146,11 +190,12 @@ const FIELD={
  again:{label:'ยืนยันรหัสผ่าน',icon:'lock',max:64,secret:true,check:(v,o)=>v&&v===o.pass?'':'รหัสผ่านสองช่องยังไม่ตรงกัน'},
  code:{label:'รหัสกู้บัญชี',icon:'lock',max:24,auto:'off',check:v=>v.replace(/[^A-Za-z0-9]/g,'').length===16?'':'รหัสกู้มี 16 ตัว'},
  name:{label:'ชื่อตัวละคร',icon:'sword',max:24,auto:'nickname',check:v=>{const n=globalThis.Intl?.Segmenter?[...new Intl.Segmenter('th').segment(v)].length:v.length;return [...v].length<2||n>14?'ตั้งชื่อยาว 2-14 ตัวอักษร':/^[\p{L}\p{M}\p{N} ._-]+$/u.test(v)?'':'ใช้ตัวอักษร ตัวเลข เว้นวรรค . _ - ได้'}}}
-const VIEW={up:{title:'สมัครสมาชิก',go:'สมัครสมาชิก',rows:['id','pass','again']},in:{title:'เข้าสู่ระบบ',go:'เข้าเกม',rows:['id','pass']},name:{title:'ตั้งชื่อตัวละคร',go:'เริ่มผจญภัย',rows:['name']},back:{title:door?'เซิร์ฟเวอร์และแมพ':'ยินดีต้อนรับกลับ',go:'เข้าเกม',rows:[]},pick:{title:'เซิร์ฟเวอร์และแมพ',go:'เข้าเกม',rows:[]},fix:{title:'ตั้งรหัสผ่านใหม่',go:'ตั้งรหัสใหม่',rows:['id','code','pass','again']},code:{title:'รหัสกู้บัญชี',go:'เก็บไว้แล้ว',rows:[]},away:{title:'เปิดอยู่อีกเครื่อง',go:'เล่นที่เครื่องนี้',rows:[]}}
+const VIEW={up:{title:'สมัครไอดี',go:'สร้างบัญชี',rows:['id','pass','again']},in:{title:'เข้าสู่ระบบ',go:'เข้าเกม',rows:['id','pass']},name:{title:'ตั้งชื่อตัวละคร',go:'เริ่มผจญภัย',rows:['name']},back:{title:door?'เซิร์ฟเวอร์และแมพ':'ยินดีต้อนรับกลับ',go:'เข้าเกม',rows:[]},pick:{title:'เซิร์ฟเวอร์และแมพ',go:'เข้าเกม',rows:[]},fix:{title:'ตั้งรหัสผ่านใหม่',go:'ตั้งรหัสใหม่',rows:['id','code','pass','again']},code:{title:'รหัสกู้บัญชี',go:'เก็บไว้แล้ว',rows:[]},away:{title:'เปิดอยู่อีกเครื่อง',go:'เล่นที่เครื่องนี้',rows:[]}}
 const value=k=>{const v=cells[k].input.value;return k==='id'?v.trim().toLowerCase():k==='name'?v.trim().replace(/\s+/g,' ').normalize('NFC'):v}
 function complain(k,why){const c=cells[k];c.why.textContent=why;c.box.classList.toggle('bad',!!why);c.input.setAttribute('aria-invalid',why?'true':'false')}
 function cell(k){
  const f=FIELD[k],input=$('input',{id:'gate-'+k,type:f.secret?'password':'text',placeholder:f.label,maxLength:f.max,autocapitalize:'none',spellcheck:false}),why=$('p',{className:'why',id:'gate-'+k+'-why'}),line=$('div',{},input),row=$('label',{className:'row'},$('span',{innerHTML:ICON[f.icon]}),line),box=$('div',{className:'cell'},row,why)
+ if(tab==='up')input.placeholder=({id:'ไอดี  a-z, 0-9, _  (4–16 ตัว)',pass:'รหัสผ่าน 8 ตัวขึ้นไป',again:'ยืนยันรหัสผ่าน'})[k]||f.label
  input.setAttribute('aria-label',f.label);input.setAttribute('autocorrect','off');input.autocomplete=f.secret?(tab==='in'?'current-password':'new-password'):f.auto;input.setAttribute('aria-describedby',why.id);why.setAttribute('role','alert')
  if(k==='pass'){const b=$('button',{type:'button',className:'eye'}),look=()=>{b.innerHTML=EYE+(shown?'':OFF)+'</svg>';b.setAttribute('aria-label',shown?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน');for(const q of ['pass','again'])if(cells[q])cells[q].input.type=shown?'text':'password'};b.onclick=()=>{shown=!shown;look()};b.addEventListener('pointerdown',e=>e.preventDefault());line.append(b);queueMicrotask(look)}
  input.addEventListener('focus',()=>setTimeout(()=>box.scrollIntoView({block:'nearest',behavior:'smooth'}),260))
@@ -166,11 +211,14 @@ const say=t=>$('p',{className:'say',textContent:t})
 // how the one open server is doing: asked, never made up
 const pulse=async()=>{await ready;if(cloud.state==='none')return 'เปิดให้เล่น';if(!online())return 'ต่อไม่ได้ตอนนี้';const t=performance.now();const r=await fetch('manifest.webmanifest?'+Date.now(),{method:'HEAD',cache:'no-store'});return r.ok?'เปิดอยู่ • '+Math.round(performance.now()-t)+' ms':'เปิดให้เล่น'}
 function draw(next){
+ root.classList.toggle('signup',next==='up')
+ root.scrollTop=0
  if(door&&next==='title'){tab=next;cells={};inn.textContent='';win=null;root.hidden=true;door.title(()=>{root.hidden=false;draw(start())},book.now&&!relog?book.list[book.now].name:'');return}
  if(door)root.hidden=false
  tab=next;cells={};shown=false;inn.textContent='';inn.className=tab==='title'?'wide':''
  if(tab==='title'){win=$('nav',{className:'menu'},button('go','สมัครสมาชิก',()=>draw('up')),button('go','เข้าสู่ระบบ',()=>draw('in')),button('go','เล่นเลย ไม่สมัคร',guest));inn.append(win);place();return}
- const w=VIEW[tab],form=$('form',{noValidate:true,className:'body'}),act=$('div',{className:'act'}),bar=$('header',{className:'bar'},$('p',{textContent:w.title}));win=$('section',{className:'win'},bar,form);win.setAttribute('aria-label',w.title);form.onsubmit=e=>e.preventDefault()
+ const w=VIEW[tab],form=$('form',{noValidate:true,className:'body'}),act=$('div',{className:'act'}),bar=$('header',{className:'bar'},$('p',{textContent:w.title}));win=$('section',{className:'win'},bar,form);if(tab==='up')bar.insertAdjacentHTML('afterbegin','<svg class="kitty" viewBox="0 0 54 42" aria-hidden="true"><g stroke="#ad673d" stroke-width="1.6" stroke-linejoin="round"><path fill="#ffbf73" d="M6 38Q1 30 7 19L6 4Q7 0 19 10Q26 7 35 10Q48 0 48 5L47 20Q53 30 47 38Z"/><path fill="#ffada0" stroke="none" d="M10 8L16 13L10 17ZM44 8L38 13L44 17Z"/><path fill="#fff6dc" stroke="none" d="M10 36Q10 28 20 26Q27 12 34 26Q45 28 44 36Z"/><path stroke="#df8645" stroke-width="3" stroke-linecap="round" d="M22 11L23 14M27 10V16M32 11L31 14"/><g fill="#533e37" stroke="none"><ellipse cx="17" cy="23" rx="2" ry="2.8"/><ellipse cx="37" cy="23" rx="2" ry="2.8"/></g><path fill="none" stroke-linecap="round" d="M23 29Q25 32 27 28Q29 32 31 29"/><path d="M25 26H29L27 28Z" fill="#ec8974"/><g fill="#fff8e2"><ellipse cx="12" cy="36" rx="7" ry="5"/><ellipse cx="42" cy="36" rx="7" ry="5"/></g></g></svg>')
+ win.setAttribute('aria-label',w.title);form.onsubmit=e=>e.preventDefault()
  if(!['name','code','away'].includes(tab)&&!(door&&midway)){const x=button('shut','<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 3l14 14M17 3 3 17"/></svg>',()=>draw('title'));x.setAttribute('aria-label','ปิดหน้าต่าง');bar.append(x)}
  if(tab==='back'||tab==='pick'){const b=badge(live()),pic=$('img',{className:'pic',alt:''});pic.src=b.pic||'';form.append($('div',{className:'me'},pic,$('div',{},$('b',{textContent:book.now&&book.list[book.now].name||'ผู้มาเยือน'}),$('small',{textContent:'เลเวล '+b.level+' • เหรียญ '+b.coins}))));if(door)form.append(door.servers(pulse))}
  else if(tab==='code'){const c=$('p',{className:'code',textContent:rescue}),b=button('soft','<b>คัดลอก</b>',()=>navigator.clipboard?.writeText(rescue).then(()=>{b.firstChild.textContent='คัดลอกแล้ว'}).catch(()=>{}));form.append(c,say('ลืมรหัสผ่านเมื่อไร ใช้รหัสนี้ตั้งใหม่ได้ แคปหน้าจอเก็บไว้เลย จะเห็นแค่ครั้งนี้ อย่าให้ใครดู'));act.append(b)}
