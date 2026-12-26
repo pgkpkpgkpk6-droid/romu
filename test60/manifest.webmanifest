@@ -1,0 +1,28 @@
+{
+  "name": "ROMU Test",
+  "short_name": "ROMU Test",
+  "description": "ROMU รุ่นทดสอบบนมือถือ • เซฟแยกจากเกมจริง",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#170f49",
+  "theme_color": "#0a1b3d",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "id": "./"
+}
