@@ -110,7 +110,7 @@ function switchView(active){
  stick=[0,0];keys={}
 }
 playButton.onclick=()=>switchView(false)
-r.domElement.addEventListener('pointerdown',e=>{if(vista){dragX=e.clientX;angle0=vistaAngle;r.domElement.setPointerCapture(e.pointerId)}})
+r.domElement.addEventListener('pointerdown',e=>{if(vista){dragX=e.clientX;angle0=vistaAngle;grab(r.domElement,e.pointerId)}})
 r.domElement.addEventListener('pointermove',e=>{if(vista&&dragX!==null)vistaAngle=angle0-(e.clientX-dragX)*.008})
 r.domElement.addEventListener('lostpointercapture',()=>dragX=null)
 addEventListener('keydown',e=>{if(vista&&!(gate&&gate.isOpen)&&(e.code==='Enter'||e.code==='KeyW'||e.code==='Space'))switchView(false)})
@@ -219,15 +219,14 @@ let joyBounds=null
 const resetJoyBounds=()=>{joyBounds=null}
 addEventListener('resize',resetJoyBounds)
 if(window.ResizeObserver)new ResizeObserver(resetJoyBounds).observe(joy)
-function move(e){let b=joyBounds||(joyBounds=joy.getBoundingClientRect()),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,l=max(b.width*.32,hypot(x,y));stick=[x/l,y/l];knob.style.transform='translate('+stick[0]*72+'%,'+stick[1]*72+'%)'}
-joy.onpointerdown=e=>{resetJoyBounds();joy.setPointerCapture(e.pointerId);move(e)};joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))move(e)};joy.onlostpointercapture=()=>{stick=[0,0];knob.style.transform=''}
+function move(e){let b=joyBounds||(joyBounds=joy.getBoundingClientRect()),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,l=max(1,b.width*.32,hypot(x,y));stick=[x/l,y/l];knob.style.transform='translate('+stick[0]*72+'%,'+stick[1]*72+'%)'}
 const touches=new Map(),screen=r.domElement
 let zoom=standard(),targetZoom=zoom,previousTap=0,lastStandard=zoom,battle=0,battleHold=0
 function setRange(d){targetZoom=max(2.9,min(11.5,d))}
 function gap(){const points=touches.values(),a=points.next().value,b=points.next().value;return hypot(a.x-b.x,a.y-b.y)}
 screen.onwheel=e=>{e.preventDefault();setRange(targetZoom*Math.exp(.0011*e.deltaY))}
 screen.onpointerdown=e=>{if(vista)return;
- screen.setPointerCapture(e.pointerId)
+ grab(screen,e.pointerId)
  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,t:performance.now(),multi:false})
  if(touches.size>=2){for(let v of touches.values())v.multi=true;previousTap=0}
 }
@@ -1366,11 +1365,6 @@ const skillState=(()=>{
 let CB=skillState,S=CB.S,stickAttack=false
 const rigFX={wHand:sword,tipL:vec(0,1.012,0),baseL:vec(0,.12,0)}
 CB.init()
-window.addEventListener('chatfocus',()=>{
-  keys={};stick=[0,0];stickAttack=false
-  knob.style.transform='translate(0,0)'
-  for(const key in CB.IN)CB.IN[key]=false
-})
 const speechPoint=new THREE.Vector3()
 let restClock=0,spinWeight=0
 let state='idle',cut=0,elapsed=0,lastArm=holdArm,previous=ready,prior='',phaseMix=0,armNow=downArm,bodyNow=startHand
@@ -1382,9 +1376,55 @@ for(const [k,b] of [['rush','bRush'],['sweep','bSweep'],['lift','bLift'],['burst
  for(const k of AL.EMOTES){const e=document.createElement('button');e.type='button';e.dataset.emote=k;e.innerHTML='<i>'+icon[k]+'</i><span>'+AL.EMOTE[k].th+'</span>';e.addEventListener('pointerdown',v=>v.stopPropagation());e.onclick=()=>{box.hidden=true;if(!S.act&&!P.down&&P.air<=0){soul.armedT=0;soul.play(k);S.link&&S.link.act('m',k);askedAt=worldClock}};box.append(e)}
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{box.hidden=!box.hidden};document.querySelector('canvas').addEventListener('pointerdown',()=>{box.hidden=true})}
 doSlash=()=>{CB.IN.atk=true}
-hit.onpointerdown=e=>{e.preventDefault();hit.setPointerCapture(e.pointerId);stickAttack=true;doSlash()}
-hit.onlostpointercapture=()=>stickAttack=false
-addEventListener('blur',()=>{stickAttack=false})
+// Keep the joystick, attack and camera independent even when iOS interrupts a gesture.
+let joyFinger=null,hitFinger=null
+const hitControl=document.getElementById('hit')
+function grab(node,id){try{node.setPointerCapture(id)}catch{}}
+function ungrab(node,id){try{if(node.hasPointerCapture(id))node.releasePointerCapture(id)}catch{}}
+function endStick(id){
+ if(id===null||id!==joyFinger)return
+ joyFinger=null;stick=[0,0];knob.style.transform='';resetJoyBounds();ungrab(joy,id)
+}
+function endHit(id){
+ if(id===null||id!==hitFinger)return
+ hitFinger=null;stickAttack=false;ungrab(hitControl,id)
+}
+function finishControls(e){endStick(e.pointerId);endHit(e.pointerId)}
+joy.onpointerdown=e=>{
+ if(joyFinger!==null&&joyFinger!==e.pointerId)endStick(joyFinger)
+ joyFinger=e.pointerId;resetJoyBounds();grab(joy,joyFinger);move(e)
+}
+joy.onpointermove=e=>{if(joyFinger===e.pointerId)move(e)}
+joy.onlostpointercapture=e=>endStick(e.pointerId)
+hitControl.onpointerdown=e=>{
+ e.preventDefault()
+ if(hitFinger!==null&&hitFinger!==e.pointerId)endHit(hitFinger)
+ hitFinger=e.pointerId;grab(hitControl,hitFinger);stickAttack=true;doSlash()
+}
+hitControl.onlostpointercapture=e=>endHit(e.pointerId)
+function clearContacts(){
+ endStick(joyFinger);endHit(hitFinger)
+ for(const id of touches.keys())ungrab(screen,id)
+ touches.clear();resetJoyBounds()
+}
+function resetControls(){
+ clearContacts();keys={};stick=[0,0];previousTap=0;stickAttack=false;P.jump=false
+ knob.style.transform=''
+ for(const k in CB.IN)CB.IN[k]=false
+}
+for(const k of ['pointerup','pointercancel'])window.addEventListener(k,e=>{
+ finishControls(e)
+ if(k==='pointercancel'||e.target!==screen||vista)touches.delete(e.pointerId)
+},true)
+// A new contact with the same ID invalidates any missed end event.
+window.addEventListener('pointerdown',e=>{
+ finishControls(e);touches.delete(e.pointerId)
+},true)
+for(const k of ['blur','pagehide','pageshow','orientationchange','chatfocus'])window.addEventListener(k,resetControls)
+document.addEventListener('visibilitychange',resetControls)
+for(const k of ['touchend','touchcancel'])window.addEventListener(k,e=>{
+ if(!e.touches.length)clearContacts()
+},{passive:true,capture:true})
 function advance(dt,raw,moving,aim){
  CB.IN.held=!!(stickAttack||keys.Space||keys.KeyF||keys.KeyJ)
  let busy=CB.update(dt,time,aim,moving)
@@ -1935,6 +1975,50 @@ document.addEventListener('visibilitychange',()=>{
  runLast=0;nextFrame=0;prevCallback=-1;fastFrames=0;strain=headroom=0;settle=1
  if(!document.hidden){clock.getDelta();size()}
 })
+// Do not allow the NPC camera to make an open native dialog invisible and inert.
+function checkContactLayers(){
+ const at=document.body.classList.contains('atpost')
+ if(at){
+  const d=document.getElementById('friendsSky')
+  if(d?.open)d.close()
+  if(!S.post?.view.on)document.body.classList.remove('atpost')
+ }
+}
+const inputLayers=new MutationObserver(records=>{
+ let changed=false
+ for(const r of records){
+  if(r.target===document.body){
+   if((r.oldValue||'').split(' ').includes('atpost')!==document.body.classList.contains('atpost'))changed=true
+  }else{changed=true;break}
+ }
+ if(changed){resetControls();checkContactLayers()}
+})
+inputLayers.observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['class']})
+for(const id of ['bagWin','questWin','setWin','friendsSky','talkPanel','talkWin','mailWin','guildWin','redeemWin','refineWin']){
+ const node=document.getElementById(id)
+ if(node)inputLayers.observe(node,{attributes:true,attributeFilter:['hidden','open']})
+}
+// Three fingertips held still for 1.5 s resets input without reloading the game.
+let rescueTimer=0
+function cancelRescue(){clearTimeout(rescueTimer);rescueTimer=0}
+window.addEventListener('touchstart',e=>{
+ cancelRescue()
+ if(e.touches.length!==3||vista||document.hidden)return
+ rescueTimer=setTimeout(()=>{
+  cancelRescue()
+  if(vista||document.hidden)return
+  resetControls();checkContactLayers()
+  if(S.post?.view.on&&document.getElementById('talkWin')?.hidden!==false&&!S.mail?.isOpen&&!S.guild?.isOpen&&!S.refine?.isOpen&&!S.redeem?.isOpen&&!S.party?.isOpen)S.post.exit()
+  const d=document.getElementById('friendsSky')
+  if(d?.open)d.close()
+  window.realmChat?.close()
+  if(document.activeElement?.matches('input,textarea'))document.activeElement.blur()
+  CB.say('รีเซ็ตปุ่มควบคุมแล้ว',1600)
+ },1500)
+},{capture:true,passive:true})
+for(const k of ['touchend','touchcancel','blur','pagehide'])window.addEventListener(k,cancelRescue,true)
+document.addEventListener('visibilitychange',cancelRescue)
+
 function tick(now){
 if(!document.hidden&&!samplingDisplay)observeFrame(now)
 if(document.hidden||samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
