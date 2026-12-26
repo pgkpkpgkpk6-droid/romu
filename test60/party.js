@@ -306,4 +306,130 @@ const api={get isOpen(){return open},get view(){return view},open:()=>openAt('te
  dots(){const p=party(),o=[];for(const m of mates.list.values()){if(m.ghost)continue;const mine=p&&m.party===p.id;o.push({x:m.x,z:m.z,r:mine?3.8:2.4,hue:mine?hueOf(m.pid):'#dfe9ff'})}return o},
  helping(m,k){if(!m){help.hidden=true;if(k===undefined)return;return}help.hidden=false;help.firstChild.textContent='กำลังพยุง '+m.name;help.style.setProperty('--k',k);if(k>=1){help.hidden=true;bell();G.say('พยุง '+m.name+' ขึ้นมาแล้ว',2200)}},
  saved(name){G.revive();bell();G.say(name+' ช่วยพยุงขึ้นมาแล้ว!',2600)},get following(){return follow},about,put,list}
+// Friends on the static test site. The invite is a contact card, never a login.
+function friendBook(){
+ const pill=document.getElementById('chatPill')
+ if(!pill)return
+ const launch=$('button',{type:'button',id:'friendBook',innerHTML:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a8 8 0 0 1 16 0v2zM17 8V5h2v3h3v2h-3v3h-2v-3h-3V8z"/></svg><span>เพื่อน</span>'})
+ launch.setAttribute('aria-label','เพื่อน')
+ const dot=$('b',{hidden:true,textContent:'!'});launch.append(dot)
+ const unused=pill.querySelector('.shutDoor');if(unused)unused.replaceWith(launch);else pill.append(launch)
+ const dlg=$('dialog',{id:'friendsSky'});dlg.setAttribute('aria-label','สมุดเพื่อน')
+ document.body.append(dlg)
+ document.head.append($('style',{textContent:`
+#friendBook b{position:absolute;right:3px;top:0;background:#f44d68;border-radius:20px;width:17px;line-height:17px;font-size:12px}
+#friendsSky::backdrop{background:#081e48a6}
+#friendsSky{position:fixed;inset:0;margin:auto;width:min(728px,calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));height:min(440px,calc(100dvh - 26px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));max-width:none;max-height:none;overflow:hidden;padding:0;border:2px solid white;border-radius:21px;color:#244675;box-shadow:0 0 0 2px #679edc,0 12px 42px #03183888;background:#f5faff;font:500 15px/1.4 NineUI,system-ui,sans-serif}
+#friendsSky[open]{display:grid;grid-template:54px minmax(0,1fr) auto/1fr}
+#friendsSky *{box-sizing:border-box;touch-action:pan-y}
+#friendsSky button,#friendsSky input{position:static;width:auto;height:auto;min-width:0;margin:0;padding:0 14px;border:1px solid #bcd7f4;border-radius:12px;background:white;font:600 14px/1.3 NineUI,system-ui,sans-serif;color:#285693;min-height:40px;box-shadow:0 2px 0 #d6e6f9;white-space:nowrap;touch-action:manipulation}
+#friendsSky button:active{filter:brightness(.94)}
+#friendsSky header,#friendsSky button.sky{background:linear-gradient(#76cdff,#429def 50%,#3088e9 51%,#246ac8);color:white;text-shadow:0 1px 2px #174e8e}
+#friendsSky header{display:flex;align-items:center;gap:12px;padding:0 10px 0 18px;font-size:21px}
+#friendsSky header small{font-size:13px;margin-left:auto;color:#fff}
+#friendsSky header button{font-size:24px;border-radius:50%;padding:0;width:40px;box-shadow:none}
+#friendsSky main{display:grid;grid-template-columns:182px minmax(0,1fr);min-height:0}
+#friendsSky nav,#friendsSky section{overflow:auto;overscroll-behavior:contain;min-height:0;padding:12px}
+#friendsSky nav{background:linear-gradient(#dcedff,#eff8ff);border-right:1px solid #cfe2ff;display:flex;flex-direction:column;gap:8px}
+#friendsSky nav button{text-align:left}
+#friendsSky .row{display:flex;align-items:center;gap:10px;border-radius:14px;background:white;border:1px solid #c9e2fd;padding:10px;margin-bottom:8px;box-shadow:0 2px 0 #e0edfb}
+#friendsSky .info{min-width:0;flex:1;overflow-wrap:anywhere}
+#friendsSky small{display:block;font-size:13px;color:#587593}
+#friendsSky .ptFace{border-color:white;box-shadow:0 0 0 1px #9ec8ff}
+#friendsSky .ptFace b{background:#255fba;color:white;border:1px solid white;text-shadow:none}
+#friendsSky .tools{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+#friendsSky .gold{color:#af6507;background:#fff4cb;border-color:#fad481}
+#friendsSky .red{color:#b22f4e;background:#fff5f7}
+#friendsSky input{font-size:16px;width:100%;margin-bottom:8px;user-select:text;-webkit-user-select:text}
+#friendsSky footer{font-size:13px;background:#e5f2ff;padding:6px 14px;color:#486891;text-align:center}
+#friendsSky .empty{text-align:center;padding:10px 0}
+#friendsSky .empty svg{display:block;margin:0 auto 6px;width:100px;height:62px}
+#friendsSky .empty button{margin-top:12px}
+#friendsSky .yes{color:#087f66}
+@media(max-width:550px){#friendsSky main{grid-template:56px minmax(0,1fr)/minmax(0,1fr)}#friendsSky nav{flex-direction:row;padding:6px;gap:4px}#friendsSky nav button{flex:1;padding:0 3px;font-size:13px;text-align:center}#friendsSky section{padding:8px}#friendsSky .row{gap:6px;padding:8px}#friendsSky button{padding:0 9px}#friendsSky header{font-size:17px}}
+`}))
+ const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('')
+ const name=()=>String(G.name()||link.name||'นักเดินทาง '+db.id.slice(-4)).slice(0,32)
+ const clean=x=>typeof x==='string'&&/^[a-f0-9]{16}$/.test(x)
+ const readCard=str=>{
+  try{
+   if(str.length>1600)return
+   const u=new URL(str.trim());if(u.origin!==location.origin||u.pathname!==location.pathname||!u.hash.startsWith('#friend='))return
+   const [id,n,lv,hat,to,nonce]=JSON.parse(decodeURIComponent(u.hash.slice(8)))
+   if(!clean(id)||!clean(nonce)||!(to===''||clean(to))||typeof n!=='string'||!n.trim()||n.length>32||/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(n)||!Number.isInteger(lv)||lv<1||lv>99999)return
+   return {id,name:n,lv,look:[0,0,hat===1?1:0],to,nonce}
+  }catch{}
+ }
+ let key,db,tab='list',incoming=null,selected='',search='',buffer='',output=''
+ const head=$('header'),nav=$('nav'),pane=$('section'),foot=$('footer');foot.setAttribute('role','status')
+ dlg.append(head,$('main',{},nav,pane),foot)
+ const button=(t,fn,c='')=>$('button',{type:'button',className:c,textContent:t,onclick:fn})
+ const save=()=>localStorage.setItem(key,JSON.stringify(db))
+ function change(f){const old=JSON.stringify(db);try{f();save();return true}catch{db=JSON.parse(old);foot.textContent='บันทึกไม่ได้ ตรวจสอบพื้นที่จัดเก็บ';return false}}
+ const card=(to='',nonce=db.nonce)=>location.origin+location.pathname+'#friend='+encodeURIComponent(JSON.stringify([db.id,name(),G.me().lv,G.me().look[2]?1:0,to,nonce]))
+ function capture(){const x=readCard(location.href);if(!x)return;incoming=x;dot.hidden=false;try{sessionStorage.setItem('romu.friend.in',JSON.stringify(x));history.replaceState(history.state,'',location.pathname+location.search)}catch{}}
+ try{incoming=JSON.parse(sessionStorage.getItem('romu.friend.in'));dot.hidden=!incoming}catch{}
+ capture();window.addEventListener('hashchange',()=>{capture();if(dlg.open)go('add')})
+ function clear(){incoming=null;dot.hidden=true;buffer='';try{sessionStorage.removeItem('romu.friend.in')}catch{}}
+ function go(k){tab=k;selected=search=output='';paint()}
+ const nearby=()=>link.ready?[...mates.list.values()].filter(m=>!m.ghost&&m.pid!==link.pid):[]
+ const liveFriend=x=>{const found=nearby().filter(m=>m.name===x.name);return found.length===1?found[0]:null}
+ const row=(x,sub,...actions)=>$('div',{className:'row'},face(x.look,x.lv),$('div',{className:'info'},$('strong',{textContent:x.name}),$('small',{textContent:sub,className:sub.startsWith('●')?'yes':''})),...actions)
+ const tools=(...kids)=>$('div',{className:'tools'},...kids)
+ function showLink(url,title){
+  const field=$('input',{readOnly:true,value:url,onclick:e=>e.target.select()});field.setAttribute('aria-label',title)
+  pane.append($('strong',{textContent:title}),field,tools(navigator.share?button('แชร์ลิงก์',async()=>{try{await navigator.share({title:'ROMU',text:title,url})}catch(e){if(e.name!=='AbortError')foot.textContent='ลองคัดลอกลิงก์แทน'}} ,'sky'):null,button('คัดลอก',async()=>{try{await navigator.clipboard.writeText(url);foot.textContent='คัดลอกแล้ว ส่งให้เพื่อนได้เลย'}catch{field.focus();field.select();foot.textContent='แตะค้างที่ลิงก์เพื่อคัดลอก'}})))
+ }
+ function add(){
+  if(output){showLink(output,'ส่งลิงก์ตอบกลับให้เพื่อนเปิดเพื่อบันทึกคุณ');pane.append(button('กลับไปรายชื่อ',()=>go('list')));return}
+  if(incoming){
+   const x=incoming,wrong=x.to&&(x.to!==db.id||x.nonce!==db.nonce),exists=db.people.some(p=>p.id===x.id)
+   const error=x.id===db.id?'นี่คือลิงก์ของคุณ':wrong?'ลิงก์ตอบกลับนี้ไม่ตรงกับบัญชีในเครื่อง':exists?'อยู่ในรายชื่อแล้ว':''
+   pane.append(row(x,error||(x.to?'ตอบรับคำชวนแล้ว':'อยากเป็นเพื่อนกับคุณ')),tools(!error?button(x.to?'บันทึกเพื่อน':'ยอมรับ',()=>{
+    if(!change(()=>db.people.push(x)))return
+    clear();if(!x.to)output=card(x.id,x.nonce);else tab='list';paint()
+   },'sky'):null,button('ปิดคำขอ',()=>{clear();paint()})))
+   return
+  }
+  pane.append(row({name:name(),...G.me()},'บัตรของฉัน • แชร์เฉพาะคนที่รู้จัก'))
+  showLink(card(),'ชวนเพื่อนผ่าน LINE หรือแชต')
+  const input=$('input',{type:'url',placeholder:'วางลิงก์จากเพื่อนที่นี่',value:buffer,oninput:e=>buffer=e.target.value});input.setAttribute('aria-label','ลิงก์จากเพื่อน')
+  const check=()=>{const x=readCard(input.value);if(!x){foot.textContent='ลิงก์ไม่ถูกต้อง ใช้ลิงก์เพื่อนของเว็บทดสอบนี้';return}incoming=x;paint()}
+  input.onkeydown=e=>{if(e.key==='Enter')check()};pane.append(input,button('ตรวจลิงก์',check,'sky'))
+  foot.textContent='เปิดลิงก์ในเบราว์เซอร์เดิม แล้วแตะเพื่อนเพื่อรับคำชวน'
+ }
+ function list(){
+  const grid=$('div')
+  function filter(){
+   grid.replaceChildren()
+   const items=db.people.filter(x=>(tab!=='fav'||x.star)&&x.name.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>Number(!!b.star)-Number(!!a.star)||a.name.localeCompare(b.name,'th'))
+   if(!items.length){grid.append($('div',{className:'empty',innerHTML:'<svg viewBox="0 0 120 76"><path fill="#dcefff" d="M0 60Q60 -28 120 60Z"/><g fill="#79bdf9"><circle cx="76" cy="28" r="15"/><path d="M51 65a25 24 0 0 1 50 0Z"/></g><g fill="#347cdb" stroke="white" stroke-width="3"><circle cx="43" cy="24" r="18"/><path d="M13 69a30 29 0 0 1 60 0Z"/></g><path fill="#ffb035" d="m100 0 4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/></svg>'},$('strong',{textContent:search?'ไม่พบชื่อนี้':tab==='fav'?'ยังไม่มีคนโปรด':'ออกผจญภัยด้วยกันไหม?'}),$('small',{textContent:tab==='fav'?'แตะดาวข้างชื่อเพื่อนเพื่อปักหมุด':'แชร์บัตรให้เพื่อน แล้วเปิดลิงก์ตอบกลับ'}),button('＋ เพิ่มเพื่อน',()=>go('add'),'sky')));return}
+   for(const x of items){
+    const m=liveFriend(x),star=button(x.star?'★':'☆',()=>{if(change(()=>x.star=!x.star))filter()},x.star?'gold':'');star.setAttribute('aria-label','คนโปรด '+x.name);star.setAttribute('aria-pressed',!!x.star)
+    grid.append(row(m||x,m?'● พบชื่อนี้ใกล้คุณ':'บัตรเพื่อน • '+x.id.slice(-5),star,button(selected===x.id?'ปิด':'จัดการ',()=>{selected=selected===x.id?'':x.id;filter()})))
+    if(selected===x.id){
+     const del=button('ลบเพื่อน',()=>{del.textContent='ยืนยันลบ';del.onclick=()=>{if(change(()=>db.people=db.people.filter(p=>p.id!==x.id)))go(tab)}},'red')
+     grid.append(tools(m?button('ชวนปาร์ตี้',e=>{if(liveFriend(x)?.pid===m.pid){invite(m.pid);e.currentTarget.disabled=true;e.currentTarget.textContent='ส่งแล้ว'}else paint()},'sky'):null,!x.to?button('ส่งลิงก์ตอบกลับ',()=>{tab='add';output=card(x.id,x.nonce);paint()}):null,del))
+    }
+   }
+  }
+  if(db.people.length){const q=$('input',{type:'search',placeholder:'ค้นหาชื่อเพื่อน',value:search,oninput:e=>{search=e.target.value;filter()}});q.setAttribute('aria-label','ค้นหาชื่อเพื่อน');pane.append(q)}
+  pane.append(grid);filter()
+ }
+ function paint(){
+  foot.textContent='รายชื่อเก็บในเบราว์เซอร์นี้ • บัตรเพื่อนยังไม่ยืนยันตัวตน'
+  head.replaceChildren($('strong',{textContent:'สมุดเพื่อน'}),$('small',{textContent:db.people.length+' คน'}),button('×',()=>dlg.close()));head.lastChild.setAttribute('aria-label','ปิดสมุดเพื่อน')
+  nav.replaceChildren(...[['list','เพื่อน'],['fav','★ คนโปรด'],['add',incoming?'คำชวน • 1':'＋ เพิ่มเพื่อน']].map(([k,t])=>button(t,()=>go(k),tab===k?'sky':'')))
+  pane.replaceChildren();pane.scrollTop=0;if(tab==='add')add();else list()
+ }
+ for(const type of ['click','pointerdown','pointerup','touchstart','touchend','keydown','keyup'])dlg.addEventListener(type,e=>e.stopPropagation())
+ launch.onclick=()=>{
+  if(open||G.busy()||G.away()||dlg.open)return
+  try{key='romu.test60.friends.'+(JSON.parse(localStorage.getItem('nine.ids'))?.now||'')}catch{return G.say('อ่านบัญชีไม่ได้')}
+  try{db=JSON.parse(localStorage.getItem(key))||{id:token(),nonce:token(),people:[]};save()}catch{G.say('เปิดพื้นที่จัดเก็บเพื่อใช้สมุดเพื่อน');return}
+  G.stop();S.walk=null;stopFollow(true);go(incoming?'add':'list');dlg.showModal()
+ }
+}
+try{friendBook()}catch(e){console.warn('friend book',e)}
+
 list();return api}
