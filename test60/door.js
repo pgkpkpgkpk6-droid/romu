@@ -69,6 +69,14 @@ body.hud:not(.pc) #heroName{display:none}
 #door:not(.form) #doorDim{height:24%;background:linear-gradient(transparent,#18214d99)}
 #door:not(.form) #doorFoot{left:0;right:0;bottom:max(4vh,env(safe-area-inset-bottom,0px));gap:3px}
 #door:not(.form) #doorTap{font-size:clamp(18px,5.3vh,30px);text-shadow:0 2px 2px #0e2449,0 0 5px #172547,0 0 12px #142344;animation:marketGlow 2.4s ease-in-out infinite}
+
+#door.form #doorLogo .tideMark,#door:not(.form) #doorLogo img:first-child{display:none}
+#door:not(.form) #doorLogo{left:51%;width:min(22vw,44vh,360px);transform:translate(-50%,max(1vh,env(safe-area-inset-top,0px)));filter:drop-shadow(0 2px 1px #fff) drop-shadow(0 3px 4px #0a365581);--m:url('romu-tide.webp?v=fff1c3c0')!important}
+#door:not(.form) #doorLogo:after{inset:0;pointer-events:none}
+#door:not(.form) #doorDim{height:31%;background:linear-gradient(transparent,#13294fba)}
+#door:not(.form) #doorTap{font-weight:750;letter-spacing:.025em}
+#door:not(.form) #doorWho{max-width:58%;white-space:nowrap}
+#door:not(.form) #doorWho b{overflow:hidden;text-overflow:ellipsis}
 @keyframes marketGlow{50%{opacity:.8}}
 @media(prefers-reduced-motion:reduce){#door:not(.form) #doorTap{animation:none}}
 @media(prefers-reduced-motion:reduce){#doorLogo:after,#doorTap,#road img.bg,#road .mote{animation:none!important}}`
@@ -81,7 +89,7 @@ const gem=(a,b,c)=>svg('viewBox="0 0 40 40"><defs><linearGradient id="a" x2="1" 
 const el=$('div',{id:'door',hidden:true}),first=$('img',{className:'first',alt:''}),dim=$('div',{id:'doorDim'}),logo=$('h1',{id:'doorLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),who=$('span',{id:'doorWho'}),tap=$('div',{id:'doorTap',hidden:true,textContent:'แตะเพื่อเล่น'}),foot=$('div',{id:'doorFoot'},who,tap)
 const market=$('img',{className:'market',alt:'',src:'market.webp?v=c68bdbf9',draggable:false})
 const marketReady=market.decode?market.decode().catch(()=>{if(!market.naturalWidth)market.hidden=true}):Promise.resolve()
-el.append(first,market,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
+logo.append($('img',{className:'tideMark',alt:'ROMU',src:'romu-tide.webp?v=fff1c3c0',draggable:false}));el.append(first,market,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
 let live=null,canvas=null,state='',win=null,go=null,sized='',slow=0,ratio=min(devicePixelRatio||1,window.realmLight?1.5:2.5)
 let drawn=null // when the living picture has really been painted
 const soft=()=>{if(!first.src&&ART&&ART.first)first.src=ART.first}

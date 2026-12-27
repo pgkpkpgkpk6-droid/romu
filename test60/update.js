@@ -13,6 +13,17 @@ document.head.append($('style',{textContent:`
 #renew button,#renewPill{position:static;aspect-ratio:auto;width:auto;margin:0;border:0;font-family:inherit;cursor:pointer}#renew .go{display:block;min-height:50px;border-radius:26px;font-weight:600;font-size:18px;color:#fff;text-shadow:0 1px 2px #7c3a08;background:linear-gradient(#ffc163,#f59222 52%,#e2750f);box-shadow:0 0 0 1.5px #7c3a08,0 4px 0 #9a4b0c,inset 0 1px 0 #fff3c9}#renew .go:active{transform:translateY(2px)}#renew .no{display:block;justify-self:center;min-height:40px;padding:0 18px;background:none;box-shadow:none;font-weight:600;font-size:15px;color:#3a2f8c;text-decoration:underline;text-underline-offset:3px}
 #renewPill{position:fixed;z-index:9;left:50%;right:auto;bottom:auto;height:44px;top:max(26%,226px);transform:translateX(-50%);display:block;min-height:44px;padding:0 20px;border-radius:24px;white-space:nowrap;font:600 15px/1 NineUI,system-ui,sans-serif;color:#3a2204;background:linear-gradient(#ffe9a8,#f6bd4a 60%,#e69a25);box-shadow:0 0 0 1.5px #6b4318,0 0 0 3.5px #fff3cf,0 6px 16px #0b093080}@media(max-height:470px){#renewPill{top:78px}}#renewPill.done{z-index:61;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + max(17%,112px))}
 #doorVer{position:absolute;left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 2px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:3;min-height:36px;width:auto;aspect-ratio:auto;padding:0 6px;border:0;background:none;box-shadow:none;border-radius:8px;font:500 12.5px/1 NineUI,system-ui,sans-serif;color:#ffffffd9;text-shadow:0 1px 3px #140d3d}#door.form #doorVer{display:none}
+
+#door #doorVer{top:max(3.5vh,calc(env(safe-area-inset-top,0px) + 8px));bottom:auto;right:max(2.6vw,calc(env(safe-area-inset-right,0px) + 10px));height:auto;min-height:44px;display:flex;align-items:center;justify-content:center;white-space:nowrap;max-width:31vw;line-height:1.15;padding:.42em 1em .42em .65em;font:700 clamp(13px,3.85vh,19px)/1.16 NineUI,system-ui,sans-serif;color:white;cursor:pointer;touch-action:manipulation;background:linear-gradient(#51d2ed,#1a9ad6 49%,#127bbe 51%,#2358ad);border:2px solid #fffbe4;border-radius:2em;box-shadow:0 0 0 1px #866029,0 2px 0 1px #e9b251,0 4px 9px #0e345275,inset 0 1px 1px #ddffff;text-shadow:0 1px 2px #164478}
+#door.form #doorVer{display:none}
+#door #doorVer svg{display:block;position:static;flex:none;width:1.58em;height:1.58em;margin-right:.36em;filter:drop-shadow(0 1px 1px #17477980)}
+#door #doorVer:active{transform:translateY(2px)}
+#door #doorVer.fresh{background:linear-gradient(#ffcc52,#ff9e2b 48%,#eb7c17 52%,#c45414);text-shadow:0 1px 2px #763202}
+#door #doorVer.checking svg{animation:tideSpin .95s linear infinite}
+@keyframes tideSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#door #doorVer.checking svg{animation:none}}
+#renew .go{background:linear-gradient(#60d9f1,#218ed3 50%,#2163bc);text-shadow:0 1px 2px #153d82;box-shadow:inset 0 1px 1px #c7ffff,0 2px #214685}
+#renew h2{background:linear-gradient(#279acf,#2554a0)}
 #setButton.newer:after{content:'';position:absolute;right:1px;top:1px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd9c9,#ff5a36 55%,#c02a10);box-shadow:0 0 0 2px #fff}
 #setWin .setVer{grid-column:1/-1}#setWin .setVer .setGo{position:static;width:100%}#setWin .setVer .setNote:empty{display:none}`}))
 /* ---- asking the site ---- */
@@ -32,10 +43,14 @@ const mb=()=>size<100?'':'โหลดเพิ่ม '+(size/1024).toFixed(size
 const list=$('ul'),what=$('p'),go=$('button',{type:'button',className:'go',textContent:'อัปเดตเลย'}),no=$('button',{type:'button',className:'no',textContent:'ไว้ก่อน'}),title=$('h2',{id:'renewT',textContent:'มีเกมรุ่นใหม่'})
 const card=$('div',{id:'renew',hidden:true},$('div',{className:'box'},title,$('div',{className:'in'},what,list,$('p',{},$('small',{textContent:'เลเวล ของ และเหรียญยังอยู่ครบ'})),go,no)));card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','renewT')
 const pill=$('button',{type:'button',id:'renewPill',hidden:true,textContent:'มีเกมรุ่นใหม่ แตะเพื่ออัปเดต'}),chip=$('button',{type:'button',id:'doorVer'});document.body.append(card,pill);D.el.append(chip)
+chip.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M28 14A12 12 0 1 0 24 25M28 7v7h-7M16 9v13m-5-5 5 5 5-5"/></svg><span></span>'
+const chipLabel=chip.lastElementChild
+chip.setAttribute('aria-live','polite')
+let checking=false
 let row=null,note=null,told='',pillT=0
 function open(){if(!next)return;what.textContent='';what.append($('b',{textContent:'รุ่น '+(next.name||'ใหม่')}));if(mb())what.append(document.createElement('br'),$('small',{textContent:mb()}));list.textContent='';for(const t of (next.note||[]).slice(0,4))list.append($('li',{textContent:t}));list.hidden=!list.children.length;pill.hidden=true;card.hidden=false;go.focus({preventScroll:true})}
 function show(){
- chip.textContent=next?'มีรุ่นใหม่ อัปเดต':'รุ่น '+ME.name;const g=document.getElementById('setButton');g&&g.classList.toggle('newer',!!next)
+ chip.classList.toggle('fresh',!!next);chip.title='รุ่น '+ME.name;if(!checking)chipLabel.textContent=next?'อัปเดตเลย':'เช็กอัปเดต';const g=document.getElementById('setButton');g&&g.classList.toggle('newer',!!next)
  if(row){row.textContent=next?'อัปเดตเป็นรุ่น '+next.name:'เช็กรุ่นใหม่';note.textContent=next?mb():'ตอนนี้รุ่น '+ME.name}
  if(!next||busy||told===next.id)return
  const tried=(get('romu.tried')||'').split('|');if(tried[0]===next.id&&Date.now()-tried[1]<18e4)return // just tried: the site still sends the old page
@@ -44,8 +59,13 @@ function show(){
  else if(!document.body.classList.contains('gated')&&!document.body.classList.contains('loading')){told=next.id;if(D.here==='town')return open();pill.hidden=false;clearTimeout(pillT);pillT=setTimeout(()=>pill.hidden=true,14000)}}
 const stop=e=>e.stopPropagation();for(const e of [card,pill,chip])for(const k of ['pointerdown','touchstart','click'])e.addEventListener(k,stop)
 no.onclick=()=>card.hidden=true;pill.onclick=open;go.onclick=()=>renew()
-async function press(say){if(busy)return;if(next)return open();say('กำลังเช็ก…');const r=await look();if(r==='new')return open();say({same:'เป็นรุ่นล่าสุดแล้ว',off:'ต่อเน็ตไม่ได้ ลองใหม่',none:'เช็กไม่ได้ตอนนี้'}[r]);setTimeout(show,2600)}
-chip.onclick=()=>press(t=>chip.textContent=t)
+async function press(say){if(busy)return;if(next)return open();say('กำลังเช็ก…');const r=await look();if(r==='new')return open();say({same:'เป็นรุ่นล่าสุดแล้ว',off:'ไม่มีการเชื่อมต่อ',none:'เช็กไม่ได้ตอนนี้'}[r]);setTimeout(show,2600)}
+chip.onclick=async()=>{
+ if(checking||busy)return
+ checking=true;chip.classList.add('checking')
+ try{await press(t=>chipLabel.textContent=t)}catch{chipLabel.textContent='ลองใหม่';setTimeout(show,2600)}
+ finally{checking=false;chip.classList.remove('checking');if(next)show()}
+}
 // a line in the settings
 const find=setInterval(()=>{const b=document.querySelector('#setWin .setBody');if(!b)return;clearInterval(find);row=$('button',{type:'button',className:'setGo'});note=$('p',{className:'setNote'});b.append($('section',{className:'setVer'},row,note));row.onclick=()=>press(t=>row.textContent=t);show()},800)
 /* ---- renewing ---- */
