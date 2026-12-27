@@ -2296,18 +2296,59 @@ body>canvas.fishingWorld{position:fixed!important;inset:0!important;visibility:v
 #romuDock .result button{position:static;transform:none;width:auto;height:auto;min-height:2.75em;border-radius:2em}
 #romuDock .result{top:16%}
 @media(orientation:landscape){#romuDock .catchPic{height:42vh}#romuDock .result{width:max(30vw,15em);right:3%;font-size:min(1em,3.6vh)}}
+#romuDock .autoQuay{position:absolute;left:5%;bottom:7%;min-height:3em;padding:.65em 1em;border:2px solid #ffda79;border-radius:2em;color:#ffedbc;background:linear-gradient(#1d528d,#071c47);box-shadow:0 3px 8px #0007,inset 0 0 8px #62aaff88}
+#romuDock .autoQuay[aria-pressed=true]{background:linear-gradient(#b63445,#69091f);color:white}
+#quayNews{position:fixed;z-index:821;pointer-events:none;top:max(1vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(59vw,118vh,850px);aspect-ratio:6.8;background:url(fest72.webp) center/100% 100% no-repeat;container-type:inline-size;filter:drop-shadow(0 2px 4px #13072399);font:800 16px/1.2 system-ui;color:white;text-align:center;text-shadow:0 1px 2px #150622}
+#quayNews[hidden]{display:none!important}
+#quayNews b{position:absolute;top:18%;left:39%;width:26%;font-size:2.46cqw;color:#ffec9f}
+#quayNews div{position:absolute;inset:41% 17% 20% 23%;display:flex;align-items:center;justify-content:center;gap:1.1cqw;font-size:3.47cqw;white-space:nowrap}
+#quayNews span{color:#59f5ff;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#quayNews strong{font-weight:800;color:#ffdc63}
+#quayNews i{position:absolute;right:8%;top:10%;height:81%;aspect-ratio:2/3;background:url(catch71.webp) 100% 100%/200% 200%;transform:rotate(10deg);box-shadow:0 0 1cqw #ffe588;border-radius:6%}
+#quayNews:not([hidden]){animation:quayGlow 5s both}
+#quayNews:after{content:'';position:absolute;width:4%;height:28%;top:68%;background:radial-gradient(#fff,#ffc34a77 40%,transparent 70%);animation:quaySpark 2s infinite}
+@keyframes quaySpark{from{left:20%;opacity:0}40%{opacity:1}to{left:80%;opacity:0}}
+@keyframes quayGlow{0%,100%{opacity:0;transform:translate(-50%,-70%)}7%,91%{opacity:1;transform:translate(-50%,0)}}
+@media(orientation:portrait){#quayNews{width:96vw;top:11%}#romuDock .autoQuay{bottom:5%}#romuDock .result{top:21%}}
+@media(orientation:landscape){#romuDock .stock{right:2%;font-size:min(1em,1.45vw);max-width:18vw;text-align:center}#romuDock .result{top:21%;font-size:min(1em,3.25vh)}#romuDock .catchPic{height:39vh}}
+@media(prefers-reduced-motion:reduce){#quayNews:not([hidden]),#quayNews:after{animation:none}}
+#romuDock button.autoQuay{display:flex;align-items:center;justify-content:center;width:max-content!important;height:auto!important;aspect-ratio:auto!important;white-space:nowrap;min-width:8em;min-height:3.2em;border-radius:3em;padding:.6em .9em}
+@media(orientation:landscape){#romuDock button.autoQuay{left:4%;font-size:min(1em,2vw)}}
 </style>
 <button class="pin" aria-label="ท่าตกปลา"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><circle cx="26" cy="6" r="4"/><path d="M26 10v16a9 9 0 0 1-18 0v-7l5 6"/></svg></button>
 <div class="spot" hidden><img alt="ท่าตกปลา" src="dock69.webp"><button class="dismiss" aria-label="ปิด">×</button><div class="bait"></div><button class="cast">⚓ เริ่มตกปลา</button></div>
 <div class="lake" role="dialog" aria-modal="true" aria-label="ตกปลา" hidden>
 <button class="back" aria-label="กลับท่า">←</button><div class="stock"></div>
 <div class="meter"><div class="prompt"></div><div class="track"><div class="zone"></div><div class="needle"></div></div><div class="gems"></div></div>
-<button class="pull">ดึง</button>
+<button class="autoQuay" aria-pressed="false">↻ ตกออโต้</button><button class="pull">ดึง</button>
 <div class="result" hidden aria-live="polite"><div class="catchPic"></div><strong></strong><p></p><button class="leaveQuay">กลับท่า</button><button class="recastFish">ตกอีกครั้ง</button></div></div>`
 document.body.append(root)
 const el=c=>root.querySelector('.'+c),pin=el('pin'),spot=el('spot'),lake=el('lake'),result=el('result'),needle=el('needle'),zone=el('zone'),marker=new T.Vector3()
 let inside=false,dismissed=false,key='',record,playing=false,start=0,progress=0,miss=0,pos=0,lo=0,width=0,last=0
 const fish=['ปลาคาร์ปจันทรา','ปลาหางเงิน','ปลาทองบัวหลวง','ปลากระดี่ดาว']
+const news=document.createElement('aside')
+news.id='quayNews';news.hidden=true;news.setAttribute('role','status')
+news.innerHTML='<b>ประกาศเซิร์ฟเวอร์</b><div><span></span>ได้รับ<strong>การ์ดปลากระดี่ดาว!</strong></div><i></i>'
+document.body.append(news)
+let untilNews=0,autoFishing=false,nextCast=0,subscribed=null
+function announce(name,index){
+ if(index!==3||!name||document.hidden||vista||gate?.isOpen||performance.now()<untilNews)return
+ untilNews=performance.now()+5100
+ news.querySelector('span').textContent=name
+ news.hidden=false
+ setTimeout(()=>news.hidden=true,5000)
+}
+const autoButton=el('autoQuay')
+function toggleQuay(on){
+ autoFishing=on;nextCast=0
+ if(playing)el('prompt').textContent=on?'กำลังตกอัตโนมัติ':'กดดึงเมื่ออยู่ในช่องทอง'
+ autoButton.setAttribute('aria-pressed',String(on))
+ autoButton.textContent=on?'■ หยุดออโต้':'↻ ตกออโต้'
+ if(on&&!result.hidden)nextCast=performance.now()+900
+}
+autoButton.onclick=()=>{if(playing&&(result.hidden||record.bait))toggleQuay(!autoFishing)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){toggleQuay(false);news.hidden=true}})
+
 function save(){try{localStorage.setItem(key,JSON.stringify(record));return true}catch{return false}}
 function loadDock(){
  let id=''
@@ -2403,16 +2444,17 @@ function fishingFrame(dt){
 }
 
 function closeDock(){
- standUp()
+ toggleQuay(false);standUp()
  playing=false;lake.hidden=true;resetControls();clock.getDelta();panel()
 }
 function round(){
  start=performance.now();pos=0;width=.27-progress*.04;lo=.28+Math.random()*(.67-width)
  zone.style.left=lo*100+'%';zone.style.width=width*100+'%';needle.style.left='0%'
  el('gems').textContent='◆'.repeat(progress)+'◇'.repeat(3-progress)
- el('prompt').textContent=miss?'พลาดได้อีก '+(2-miss)+' ครั้ง · ดึงในช่องทอง':'กดดึงเมื่ออยู่ในช่องทอง'
+ el('prompt').textContent=autoFishing?'กำลังตกอัตโนมัติ':miss?'พลาดได้อีก '+(2-miss)+' ครั้ง · ดึงในช่องทอง':'กดดึงเมื่ออยู่ในช่องทอง'
 }
 function begin(){
+ nextCast=0;autoButton.hidden=false
  if(!inside||S.act||P.air>0)return
  if(!record.bait){record.bait=18;save();panel();result.hidden=true;if(!playing)return}
  resetControls();window.realmChat?.close();auto.set(false);S.walk=null;mochiRide.off()
@@ -2433,10 +2475,13 @@ function finish(win){
   cards[index]++
   el('catchPic').style.backgroundPosition=(index%2*100)+'% '+(index>1?100:0)+'%'
   result.querySelector('strong').textContent='การ์ด'+fish[index]
+  if(index===3&&!S.link?.say('catch72',index))announce(gate?.name||'นักดาบ',index)
   SFX.gem()
   result.querySelector('p').textContent=kg.toFixed(2)+' กก. · สะสม '+cards[index]+' ใบ'+(save()?'':' (บันทึกไม่ได้)')
   el('stock').textContent='🦐 '+record.bait+'　จับได้ '+record.count+' ตัว'
  }else{result.querySelector('strong').textContent='ปลาหลุดเบ็ด';result.querySelector('p').textContent='ลองดึงเมื่อเข็มอยู่ในแถบสีทอง'}
+ if(!record.bait){toggleQuay(false);autoButton.hidden=true}
+ else if(autoFishing)nextCast=performance.now()+3000
  result.hidden=false;el('recastFish').textContent=record.bait?'ตกอีกครั้ง':'เติมเหยื่อแล้วตกต่อ'
 }
 function pull(){
@@ -2458,13 +2503,15 @@ window.addEventListener('keydown',e=>{
  else if(e.code==='Space'){e.preventDefault();if(!e.repeat)pull()}
 },true)
 return function frame(now,dt){
+ if(S.link&&subscribed!==S.link){subscribed=S.link;subscribed.listen('catch72',announce)}
  if(playing){
   if(vista||gate?.isOpen||field.travelling||P.down||away()){closeDock();root.hidden=true;return false}
   fishingFrame(dt)
   if(result.hidden){
    const phase=((now-start)/(1550-progress*160))%2
    pos=Math.max(0,1-Math.abs(phase-1));needle.style.left=pos*100+'%'
-  }
+   if(autoFishing&&pos>=lo+width*.3&&pos<=lo+width)pull()
+  }else if(autoFishing&&nextCast&&now>=nextCast&&record.bait)begin()
   return true
  }
  const d=Math.hypot(P.x-600,P.z-52)
