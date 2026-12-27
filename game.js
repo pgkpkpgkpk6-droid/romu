@@ -2272,8 +2272,30 @@ root.innerHTML=`<style>#romuDock{position:fixed;inset:0;pointer-events:none;z-in
 #romuDock .result{position:absolute;text-align:center;background:#0c214bf5;padding:1.4em;border:2px solid #ffdb87;border-radius:1em;min-width:min(85%,22em);box-shadow:0 0 0 100vmax #04163a77;z-index:1}
 #romuDock .result strong{font-size:1.5em;color:#ffe69d}
 #romuDock .result button{border-radius:2em;background:#21487e;padding:.7em 1em;display:inline-block;margin:.4em}
-#romuDock .result .again{background:linear-gradient(#ffea92,#ffb229);color:#162855}
+#romuDock .result .recastFish{background:linear-gradient(#ffea92,#ffb229);color:#162855}
 @media(orientation:portrait){#romuDock .spot{left:auto;right:3%;top:33%;transform:translateY(-50%);animation:none}#romuDock .lake{background-size:100% 100%,auto 163%;background-position:center,69% 33%}#romuDock .meter{width:90%;left:5%;bottom:24%}#romuDock .pull{right:38%}}
+#romuDock .lake{background:linear-gradient(transparent 72%,#07142ba8)}
+#romuDock .meter{bottom:2%;left:23%;width:48%;font-size:1.06em}
+#romuDock .pull{width:18vmin;height:18vmin;bottom:4%;right:5%;font-size:1.4em}
+#romuDock .result{background:none;box-shadow:none;border:none;min-width:0;width:min(33vw,59vh);right:4%;top:11%;padding:0;filter:drop-shadow(0 .2em .4em #020821)}
+#romuDock .result p{color:#fff;margin:.3em 0;text-shadow:0 1px 3px black}
+#romuDock .result strong{display:block;text-shadow:0 2px 4px #07091b;font-size:1.33em}
+#romuDock .catchPic{position:relative;overflow:hidden;height:45vh;aspect-ratio:2/3;margin:0 auto .55em;border-radius:5%;background:url(catch71.webp) 0 0/200% 200%;box-shadow:0 0 .7em #ffdf7d;animation:cardRise .66s cubic-bezier(.17,.7,.27,1.1)}
+#romuDock .catchPic:after{content:'';position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,#fff9 50%,transparent 58%);animation:cardRay 1s .45s both}
+#romuDock .result button{margin:.2em;padding:.65em .95em;border:1px solid #ffe4a3}
+#romuDock .result.lost{top:38%;background:#132952dd;padding:.7em}
+#romuDock .result.lost .catchPic{display:none}
+#romuDock .result.lost strong{color:#fff}
+@keyframes cardRise{from{transform:perspective(500px) translate(-38%,55%) rotateY(105deg) scale(.12);opacity:0}to{transform:perspective(500px) rotateY(0)}}
+@keyframes cardRay{from{transform:translateX(-95%)}to{transform:translateX(95%)}}
+@media(orientation:portrait){#romuDock .meter{left:7%;width:86%;bottom:17%}#romuDock .result{top:15%;right:2%;width:52vw}#romuDock .catchPic{width:38vw;height:auto}#romuDock .result button{font-size:.92em;padding:.7em}#romuDock .pull{right:7%}}
+@media(prefers-reduced-motion:reduce){#romuDock .catchPic,#romuDock .catchPic:after{animation:none}}
+body>canvas.fishingWorld{position:fixed!important;inset:0!important;visibility:visible!important;opacity:1!important;display:block!important;z-index:808!important}
+#romuDock .pull{left:auto;top:auto;right:6%;bottom:4%;transform:none}
+#romuDock .result{left:auto;bottom:auto}
+#romuDock .result button{position:static;transform:none;width:auto;height:auto;min-height:2.75em;border-radius:2em}
+#romuDock .result{top:16%}
+@media(orientation:landscape){#romuDock .catchPic{height:42vh}#romuDock .result{width:max(30vw,15em);right:3%;font-size:min(1em,3.6vh)}}
 </style>
 <button class="pin" aria-label="ท่าตกปลา"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><circle cx="26" cy="6" r="4"/><path d="M26 10v16a9 9 0 0 1-18 0v-7l5 6"/></svg></button>
 <div class="spot" hidden><img alt="ท่าตกปลา" src="dock69.webp"><button class="dismiss" aria-label="ปิด">×</button><div class="bait"></div><button class="cast">⚓ เริ่มตกปลา</button></div>
@@ -2281,7 +2303,7 @@ root.innerHTML=`<style>#romuDock{position:fixed;inset:0;pointer-events:none;z-in
 <button class="back" aria-label="กลับท่า">←</button><div class="stock"></div>
 <div class="meter"><div class="prompt"></div><div class="track"><div class="zone"></div><div class="needle"></div></div><div class="gems"></div></div>
 <button class="pull">ดึง</button>
-<div class="result" hidden aria-live="polite"><strong></strong><p></p><button class="done">กลับท่า</button><button class="again">ตกอีกครั้ง</button></div></div>`
+<div class="result" hidden aria-live="polite"><div class="catchPic"></div><strong></strong><p></p><button class="leaveQuay">กลับท่า</button><button class="recastFish">ตกอีกครั้ง</button></div></div>`
 document.body.append(root)
 const el=c=>root.querySelector('.'+c),pin=el('pin'),spot=el('spot'),lake=el('lake'),result=el('result'),needle=el('needle'),zone=el('zone'),marker=new T.Vector3()
 let inside=false,dismissed=false,key='',record,playing=false,start=0,progress=0,miss=0,pos=0,lo=0,width=0,last=0
@@ -2312,7 +2334,76 @@ function panel(){
  el('bait').textContent='🦐 เหยื่อ × '+record.bait
  el('cast').textContent=record.bait?'⚓ เริ่มตกปลา':'รับเหยื่อฟรี'
 }
+// The fishing view borrows the live rig and world. Return both to the movement controller on exit.
+let tackle=null,prior=null,tug=0
+function buildTackle(){
+ const group=new T.Group(),rod=new T.Group(),bob=new T.Group()
+ group.add(rod,bob);s.add(group)
+ const part=(root,geo,color,x,y,z)=>{
+  const m=new T.Mesh(geo,new T.MeshBasicMaterial({color}));m.position.set(x,y,z);root.add(m);return m
+ }
+ const gold=0xffcb58
+ for(const [a,b,r1,r2,c] of [[-.26,.17,.028,.024,0x492b29],[.17,1.35,.022,.012,0x974821],[1.35,2.38,.012,.006,0xf3ae42]]){
+  part(rod,new T.CylinderGeometry(r2,r1,b-a,10),c,0,(a+b)/2,0)
+ }
+ for(const y of [-.26,.14,.22,1.35,2.37])part(rod,new T.CylinderGeometry(y<1?.031:.016,y<1?.031:.016,.032,10),gold,0,y,0)
+ const reel=part(rod,new T.CylinderGeometry(.065,.065,.05,16),gold,0,.08,.07);reel.rotation.z=pi/2
+ part(rod,new T.CylinderGeometry(.045,.045,.065,16),0x224a86,0,.08,.07).rotation.z=pi/2
+ part(bob,new T.SphereGeometry(.081,12,10),0xff4529,0,0,0)
+ part(bob,new T.CylinderGeometry(.079,.081,.042,12),0xfff3c0,0,.024,0)
+ part(bob,new T.CylinderGeometry(.012,.014,.18,8),gold,0,.122,0)
+ const rings=[0,1].map(()=>{const m=part(bob,new T.RingGeometry(.92,1,48),0x99faff,0,0,0);m.rotation.x=-pi/2;m.material.transparent=true;m.material.depthWrite=false;return m})
+ const geo=new T.BufferGeometry(),pts=new T.BufferAttribute(new Float32Array(39),3)
+ geo.setAttribute('position',pts)
+ const line=new T.Line(geo,new T.LineBasicMaterial({color:0xfff4c0,transparent:true,opacity:.9}))
+ line.frustumCulled=false;group.add(line)
+ return {group,rod,bob,rings,pts,tip:new V()}
+}
+function sitDown(){
+ if(!tackle)tackle=buildTackle()
+ if(!prior){
+  prior={pos:cam.position.clone(),q:cam.quaternion.clone(),fov:cam.fov,layer:screen.style.zIndex,hero:hero.position.clone(),yaw:soul.yaw,blade:sword.visible}
+  screen.classList.add('fishingWorld');screen.style.zIndex='808';root.style.zIndex='810'
+  soul.stop();soul.gest=null;soul.armedT=0;soul.yaw=0;soul.spinYaw=0;soul.play('sit');soul.et=1.58
+ }
+ tackle.group.visible=true;tug=0
+}
+function standUp(){
+ if(!prior)return
+ tackle.group.visible=false;screen.classList.remove('fishingWorld');screen.style.zIndex=prior.layer;root.style.zIndex=''
+ soul.stop();soul.yaw=prior.yaw;hero.position.copy(prior.hero);hero.rotation.y=prior.yaw;sword.visible=prior.blade
+ cam.position.copy(prior.pos);cam.quaternion.copy(prior.q);cam.fov=prior.fov;cam.updateProjectionMatrix()
+ prior=null
+}
+function fishingFrame(dt){
+ const {rod,bob,rings,pts,tip}=tackle
+ time+=dt;worldClock+=dt;tug=Math.max(0,tug-dt*2.8)
+ const rise=Math.sin(pi*tug),sway=.015*Math.sin(time*2.1)
+ hero.visible=shade.visible=true;hero.position.set(600,.015,52.65);hero.rotation.set(0,0,0)
+ shade.position.set(600,.022,52.51);soul.yaw=0;soul.spinYaw=0
+ if(soul.emote?.id!=='sit'){soul.stop();soul.play('sit');soul.et=1.58}
+ if(soul.et>7.42)soul.et=1.6
+ const narrow=cam.aspect<1
+ cam.fov=narrow?56:39;cam.updateProjectionMatrix()
+ cam.position.set(narrow?597.6:597.95,1.55,narrow?49.35:51.15)
+ cam.lookAt(600,narrow?.14:.27,narrow?53.3:53.72)
+ heroLens.position.set(600,.45,56);soulIn.dart=-1;posing(dt);sword.visible=false
+ const y=.46+sway+rise*.10
+ limb(4,3,2,new V(-.14,y,.235),new V(-1,-1,-.4),1)
+ limb(10,9,8,new V(.01,y+.035,.31),new V(1,-1,-.4),1)
+ hero.updateMatrixWorld(true)
+ bones[2].getWorldPosition(rod.position);rod.position.z+=.045
+ rod.rotation.x=1.34+sway-rise*.40;rod.rotation.z=-.045
+ rod.updateMatrixWorld(true);tip.set(0,2.38,0).applyMatrix4(rod.matrixWorld)
+ bob.position.set(600.15,-.924+.012*Math.sin(time*4)+rise*.1,56.4+.05*Math.sin(time*2))
+ rings.forEach((ring,i)=>{const f=(time*.72+i*.5)%1;ring.scale.setScalar(.13+f*.56);ring.material.opacity=(1-f)*.85;ring.position.y=-.93-bob.position.y})
+ for(let i=0;i<=12;i++){const f=i/12;pts.setXYZ(i,tip.x+(bob.position.x-tip.x)*f,tip.y+(bob.position.y+.18-tip.y)*f-.33*f*(1-f),tip.z+(bob.position.z-tip.z)*f)}
+ pts.needsUpdate=true
+ field.frame(worldClock,hero.position);sky.position.copy(cam.position);drawWorld()
+}
+
 function closeDock(){
+ standUp()
  playing=false;lake.hidden=true;resetControls();clock.getDelta();panel()
 }
 function round(){
@@ -2322,33 +2413,41 @@ function round(){
  el('prompt').textContent=miss?'พลาดได้อีก '+(2-miss)+' ครั้ง · ดึงในช่องทอง':'กดดึงเมื่ออยู่ในช่องทอง'
 }
 function begin(){
- if(!inside)return
+ if(!inside||S.act||P.air>0)return
  if(!record.bait){record.bait=18;save();panel();result.hidden=true;if(!playing)return}
  resetControls();window.realmChat?.close();auto.set(false);S.walk=null;mochiRide.off()
- record.bait--;save();progress=miss=0;last=0;playing=true
+ sitDown();el("meter").hidden=el("pull").hidden=false;record.bait--;save();progress=miss=0;last=0;playing=true
  spot.hidden=pin.hidden=result.hidden=true;lake.hidden=false
  el('stock').textContent='🦐 '+record.bait+'　จับได้ '+record.count+' ตัว'
  round()
 }
 function finish(win){
+ el('meter').hidden=el('pull').hidden=true
+ result.classList.toggle('lost',!win)
+
  if(win){
   const kg=+(Math.random()*4.9+.1).toFixed(2)
   record.count++;record.best=Math.max(kg,record.best)
-  result.querySelector('strong').textContent=fish[Math.floor(Math.random()*fish.length)]
-  result.querySelector('p').textContent=kg.toFixed(2)+' กก. · สถิติ '+record.best.toFixed(2)+' กก.'+(save()?'':' (บันทึกไม่ได้)')
+  const index=Math.floor(Math.random()*fish.length)
+  const cards=record.cards||(record.cards=[0,0,0,0])
+  cards[index]++
+  el('catchPic').style.backgroundPosition=(index%2*100)+'% '+(index>1?100:0)+'%'
+  result.querySelector('strong').textContent='การ์ด'+fish[index]
+  SFX.gem()
+  result.querySelector('p').textContent=kg.toFixed(2)+' กก. · สะสม '+cards[index]+' ใบ'+(save()?'':' (บันทึกไม่ได้)')
   el('stock').textContent='🦐 '+record.bait+'　จับได้ '+record.count+' ตัว'
  }else{result.querySelector('strong').textContent='ปลาหลุดเบ็ด';result.querySelector('p').textContent='ลองดึงเมื่อเข็มอยู่ในแถบสีทอง'}
- result.hidden=false;el('again').textContent=record.bait?'ตกอีกครั้ง':'เติมเหยื่อแล้วตกต่อ'
+ result.hidden=false;el('recastFish').textContent=record.bait?'ตกอีกครั้ง':'เติมเหยื่อแล้วตกต่อ'
 }
 function pull(){
  if(!playing||!result.hidden||performance.now()-last<190)return
- last=performance.now()
+ last=performance.now();tug=1
  if(pos>=lo&&pos<=lo+width){progress++;if(progress===3){finish(true);return}}
  else if(++miss>=2){finish(false);return}
  round()
 }
-el('cast').onclick=el('again').onclick=begin
-el('done').onclick=el('back').onclick=closeDock
+el('cast').onclick=el('recastFish').onclick=begin
+el('leaveQuay').onclick=el('back').onclick=closeDock
 el('pull').onclick=pull
 el('dismiss').onclick=()=>{dismissed=true;spot.hidden=true}
 pin.onclick=()=>{if(inside){dismissed=false;spot.hidden=false}}
@@ -2358,9 +2457,10 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Escape')closeDock()
  else if(e.code==='Space'){e.preventDefault();if(!e.repeat)pull()}
 },true)
-return function frame(now){
+return function frame(now,dt){
  if(playing){
   if(vista||gate?.isOpen||field.travelling||P.down||away()){closeDock();root.hidden=true;return false}
+  fishingFrame(dt)
   if(result.hidden){
    const phase=((now-start)/(1550-progress*160))%2
    pos=Math.max(0,1-Math.abs(phase-1));needle.style.left=pos*100+'%'
@@ -2391,7 +2491,7 @@ if(document.hidden||samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requ
 if(S.rate)S.rate.tick(now)
 if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
 let raw=min(.05,clock.getDelta()),dt=raw
-if(quayFishing(now??performance.now())){runLast=0;requestAnimationFrame(tick);return}
+if(quayFishing(now??performance.now(),raw)){runLast=0;requestAnimationFrame(tick);return}
 if(fashion.open){runLast=0;fashion.frame(raw);requestAnimationFrame(tick);return}
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
 if(bag.isOpen){mochiRide.off();bag.frame(raw);requestAnimationFrame(tick);return}
