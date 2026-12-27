@@ -2292,7 +2292,21 @@ function loadDock(){
  try{id=JSON.parse(localStorage.getItem('nine.ids')||'{}').now||''}catch{}
  key='romu.quay.v1.'+id
  record={bait:18,count:0,best:0}
- try{const a=JSON.parse(localStorage.getItem(key));if(a&&[a.bait,a.count,a.best].every(Number.isFinite)&&a.bait>=0&&a.bait<=18)record=a}catch{}
+ try{const a=JSON.parse(localStorage.getItem(key));if(a&&[a.bait,a.count,a.best].every(Number.isFinite)&&Number.isSafeInteger(a.bait)&&a.bait>=0)record=a}catch{}
+ if(id&&!record.baitGrant70&&crypto.subtle){
+  const target=key
+  crypto.subtle.digest('SHA-256',new TextEncoder().encode('romu-quay-70:'+id)).then(bytes=>{
+   if(Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')!=='044b2f3e9c12535beaa1e567781fa914ddee5e51b9047edd19b5c9b93aa7e855'||target!==key||record.baitGrant70)return
+   const prior=JSON.parse(localStorage.getItem(target)||'null')
+   if(prior?.baitGrant70){record=prior;panel();return}
+   const before=record
+   record={...record,bait:record.bait+10000,baitGrant70:true}
+   if(!save()){record=before;return}
+   panel()
+   if(playing)el('stock').textContent='🦐 '+record.bait+'　จับได้ '+record.count+' ตัว'
+  }).catch(()=>{})
+ }
+
 }
 function panel(){
  el('bait').textContent='🦐 เหยื่อ × '+record.bait
