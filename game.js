@@ -2101,81 +2101,79 @@ function restore(){try{token=account();state=read()}catch{state={owned:false,equ
 const ui=document.createElement('div')
 ui.id='honeyShop';ui.hidden=true
 ui.innerHTML=`<style>
-#honeyShop[hidden]{display:none!important}
-#honeyShop{position:fixed;inset:0;z-index:800;background:linear-gradient(135deg,#8cd8ff,#437bdd 70%,#193984);color:#132d64;font:700 min(2.08vw,3.8vh,34px)/1.35 system-ui;user-select:none;touch-action:none;isolation:isolate}
+#honeyShop[hidden],#honeyShop [hidden]{display:none!important}
+#honeyShop{position:fixed;inset:0;z-index:800;display:grid;place-items:center;background:linear-gradient(140deg,#708ebf,#233556);color:#102258;touch-action:none;user-select:none;font:800 min(2.1vw,3.85vh)/1.15 system-ui}
 #honeyShop *{box-sizing:border-box}
-#honeyShop section{height:100%;position:relative;display:grid;grid-template-columns:45% 55%;grid-template-rows:15% 85%;padding:0 max(1.6%,env(safe-area-inset-right)) 2% 0;background:radial-gradient(ellipse at right,#ffffff94,transparent 70%)}
-#honeyShop button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;position:relative;font:inherit;touch-action:manipulation;transition:filter .15s}
-#honeyShop button:active{filter:brightness(.86)}
-#honeyShop button:focus-visible{outline:3px solid #00adff;outline-offset:3px}
-#honeyShop header{grid-column:1/3;grid-row:1;display:flex;align-items:center;gap:.65em;z-index:2;padding-left:max(1.2em,env(safe-area-inset-left));pointer-events:none}
-#honeyShop header button,#honeyShop .turn{pointer-events:auto;background:linear-gradient(#5adfff,#1862f0 55%,#152daa);color:white;width:2.55em;height:2.55em;border-radius:50%;border:.1em solid #ffda75;box-shadow:0 0 0 .075em #9c591f,inset 0 0 0 .08em white,0 .14em .25em #12236366;font-weight:900;text-shadow:0 2px 2px #153879}
-#honeyShop .exit svg,#honeyShop .turn svg{width:64%;height:64%}
-#honeyShop .brand{color:white;font-size:1.6em;font-weight:900;paint-order:stroke fill;-webkit-text-stroke:.15em #132353;text-shadow:0 .09em .08em #111c47}
-#honeyShop .wallet{display:flex;align-items:center;margin-left:auto;gap:.6em;border-radius:2em;background:linear-gradient(#1d4087,#101d48);color:white;box-shadow:inset 0 0 0 .1em #ffdb73,0 .18em .3em #16346655;padding:.3em 1em;font-size:.86em}
-#honeyShop .wallet span{display:flex;align-items:center;font-size:1.26em}
-#honeyShop .jewel{width:1.5em;height:1.3em;vertical-align:middle;margin-right:.25em}
-#honeyShop aside{position:relative;grid-row:1/3;grid-column:1;background:linear-gradient(#25386866,transparent 23%),url('boutique67.webp') left center/200% 100% no-repeat;overflow:hidden}
-#honeyShop canvas{position:absolute;top:7%;left:0;width:100%;height:90%;cursor:grab;touch-action:none}
-#honeyShop .turn{position:absolute;left:max(8%,env(safe-area-inset-left));bottom:7%}
-#honeyShop .turn:last-child{left:auto;right:9%}
-#honeyShop .turn:last-child svg{transform:scaleX(-1)}
-#honeyShop .tag{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);white-space:nowrap;color:white;background:#182e64db;border:1px solid #fff4b4;border-radius:2em;padding:.35em 1.3em;font-size:.84em;pointer-events:none}
-#honeyShop article{position:relative;grid-row:2;grid-column:2;display:grid;grid-template-rows:15% minmax(0,1fr) 13% 18%;margin-left:-2%;padding:2% 4% 3%;background:linear-gradient(145deg,#fff,#f7fbff 60%,#d9edff);border:.15em solid white;border-radius:1.6em;box-shadow:inset 0 0 0 .08em #d59935,inset 0 0 .7em #6dbdff,0 0 0 .12em #3494ee,0 0 0 .17em #fff,0 .35em .7em #0b2c6a77}
-#honeyShop .collection{display:flex;align-items:center;gap:.55em;border-bottom:1px solid #a7c4ed;color:#1a4e9b}
-#honeyShop .collection svg{height:132%;width:3.5em;transform:translateY(-18%);filter:drop-shadow(0 .1em .12em #7d47165c)}
-#honeyShop .collection span{margin-left:auto;font-size:.82em;border-radius:1em;background:#deedff;padding:.16em .8em}
-#honeyShop .detail{display:grid;align-items:center;grid-template-columns:44% 52%;gap:4%;min-height:0;padding:3% 0 2%}
-#honeyShop .tile{justify-self:center;width:auto;max-width:100%;aspect-ratio:0.91;height:100%;border-radius:1em;background:#ffda8b url('boutique67.webp') right center/200% 100% no-repeat;border:.1em solid #fff;box-shadow:0 0 0 .12em #f8ab0c,0 .22em .5em #cc740c52}
-#honeyShop .tile:after{content:'✓';position:absolute;right:-.35em;top:-.35em;background:linear-gradient(#ffd62c,#db7600);border-radius:50%;width:1.6em;height:1.6em;color:#fff;border:.1em solid white;display:grid;place-items:center}
-#honeyShop .item b{display:block;font-size:1.35em;line-height:1.4}
-#honeyShop .item p{margin:.6em 0;color:#49618a;font-size:.81em;line-height:1.6}
-#honeyShop .item i{display:inline-block;font-size:.76em;font-style:normal;border-radius:1em;background:#dbeaff;color:#225abd;padding:.2em .6em}
-#honeyShop .item i+i{background:#ffedbd;color:#924715}
-#honeyShop .item small{display:block;color:#3462a1;margin-top:.7em}
-#honeyShop output{display:flex;align-items:center;justify-content:center;font-size:.94em;background:linear-gradient(90deg,transparent,#d7eaff,transparent)}
-#honeyShop output svg{margin-left:.5em}
-#honeyShop footer{display:grid;grid-template-columns:40% 1fr;gap:5%;padding-top:.4em}
-#honeyShop footer button{border-radius:2em;border:.12em solid #fff;color:white;background:linear-gradient(#6cd4ff,#1776ef 55%,#1643bd);box-shadow:0 0 0 .08em #3c75cd,0 .16em .1em #173f9c;font-weight:850;white-space:nowrap}
-#honeyShop footer button:last-child{color:#192851;background:linear-gradient(#fff8a5,#ffda22 50%,#ffac12);box-shadow:0 0 0 .08em #e58f05,0 .16em .1em #a9570d;font-size:1.15em}
-@media(max-aspect-ratio:1/1){
-#honeyShop{font-size:min(4.2vw,2.05vh)}
-#honeyShop section{grid-template-columns:100%;grid-template-rows:10% 43% 47%;padding:0 0 max(2%,env(safe-area-inset-bottom))}
-#honeyShop article{grid-row:3;grid-column:1;margin:-2% 4% 1%;padding:2% 5% 4%}
-#honeyShop aside{grid-row:1/3}
-#honeyShop header{grid-column:1;padding:0 4%}
-#honeyShop .brand{font-size:1.25em}
-#honeyShop .wallet{font-size:.72em}
-#honeyShop .detail{padding:2% 0}
-#honeyShop .item p{margin:.24em 0}
-#honeyShop .item small{margin-top:.3em}
-#honeyShop .item b{font-size:1.17em}
-#honeyShop canvas{top:13%;height:84%}
+#honeyShop section{position:relative;width:min(100%,201vh);height:min(100%,61vw);background:#47649f;box-shadow:0 0 0 100vmax #10275399}
+#honeyShop aside,#honeyShop article{position:absolute;top:0;height:100%;background-image:url(fashion68.webp);background-repeat:no-repeat}
+#honeyShop aside{left:0;width:41.8%;background-position:left;background-size:239.235% 100%}
+#honeyShop article{right:0;width:58.2%;background-position:right;background-size:171.821% 100%}
+#honeyShop canvas{position:absolute;left:3%;width:94%;top:8%;height:90%;touch-action:none;cursor:grab}
+#honeyShop button{all:unset;box-sizing:border-box;position:absolute;cursor:pointer;display:flex;justify-content:center;align-items:center;touch-action:manipulation;white-space:nowrap;color:inherit}
+#honeyShop button:active,#honeyShop button:focus-visible{box-shadow:inset 0 0 .55em white;outline:2px solid #15beff;border-radius:1em}
+#honeyShop header,#honeyShop footer{display:contents}
+#honeyShop .exit{top:0;left:1%;height:11%;width:16%;z-index:2}
+#honeyShop .turn{left:16%;top:81%;width:15%;height:11%}
+#honeyShop .turn:last-child{left:80%}
+#honeyShop nav{display:flex;position:absolute;left:27%;right:5%;top:12%;height:9%;gap:1%}
+#honeyShop nav button{position:relative;flex:1;border-radius:.6em}
+#honeyShop nav button[aria-pressed=true]{box-shadow:0 0 0 .09em #ffce51,inset 0 0 .7em #65e2ff}
+#honeyShop nav button[aria-pressed=false]:first-child{backdrop-filter:grayscale(1);background:#fff5}
+#honeyShop .wallet{position:absolute;right:2%;width:56%;top:1%;height:7%;display:flex;gap:5%;align-items:center;color:white}
+#honeyShop .wallet span{flex:1;background:linear-gradient(#304f94,#12234f);border-radius:2em;border:.08em solid #ffda6c;box-shadow:0 .08em .1em #674727;display:flex;align-items:center;justify-content:space-evenly;height:82%;font-size:.95em}
+#honeyShop .coin{font-style:normal;display:grid;place-items:center;border-radius:50%;width:1.6em;height:1.6em;background:linear-gradient(#fff690,#ffa000);color:#fff6cc;border:.08em solid #fff9d1;text-shadow:0 1px 2px #ad5500}
+#honeyShop .jewel{width:1.36em;height:1.15em}
+#honeyShop .tile{left:4.5%;top:23.6%;width:29%;height:27%;border-radius:12%;background:url(boutique67.webp) right center/200% 100%}
+#honeyShop .tile small{position:absolute;bottom:2%;width:76%;height:19%;border-radius:3em;background:linear-gradient(white,#fff0d5);border:1px solid #df9e41;display:flex;justify-content:center;align-items:center;gap:.35em;font-size:.95em}
+#honeyShop .tile:after{content:'✓';position:absolute;top:-2%;right:-2%;background:linear-gradient(#ffdf58,#dd7d00);border:.08em solid white;border-radius:50%;color:white;width:1.42em;height:1.42em;text-align:center;line-height:1.4}
+#honeyShop .fav{left:5%;top:24%;background:#fff9;border-radius:50%;height:6%;aspect-ratio:1;color:#183670;font-size:1.08em}
+#honeyShop .fav[aria-pressed=true]{color:#eb3269}
+#honeyShop .empty{position:absolute;top:45%;left:14%;width:72%;text-align:center;background:#19356bec;color:white;border-radius:2em;padding:.5em}
+#honeyShop footer button:first-child{left:14%;width:31%;height:10%;top:83%;flex-direction:column;font-size:1.05em}
+#honeyShop footer button:first-child small{font-size:.64em;color:#285b99}
+#honeyShop footer button:last-child{right:9%;width:38%;height:10%;top:83%;font-size:1.15em;gap:.25em}
+#honeyShop output{position:absolute;top:74%;width:88%;left:6%;background:#0f2964f2;border-radius:2em;color:white;text-align:center;padding:.4em;font-size:.82em}
+#honeyShop output:empty{display:none}
+@media(max-aspect-ratio:11/10){
+#honeyShop{font-size:min(3.6vw,1.95vh)}
+#honeyShop section{width:min(100vw,69vh);height:min(100%,200vw)}
+#honeyShop aside{width:100%;height:50%}
+#honeyShop article{width:100%;height:50%;top:50%}
 }
 </style>
 <section role="dialog" aria-label="ร้านแฟชั่น">
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs><g id="honGem" stroke-linejoin="round"><path fill="#219aea" stroke="#165294" stroke-width="1.5" d="M2 10L9 2H25L32 10 17 26Z"/><path fill="#90faff" d="M3 10L10 3H24L31 10Z"/><path fill="#ddffff" d="M10 10L17 3 24 10 17 22Z"/><path fill="#4ce1ff" d="M10 10H24L17 24Z"/><path fill="#435ed6" d="M24 10H31L17 25Z"/></g>
 <g id="turnArrow" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3"><path d="M6 15a10 10 0 1 1 3 9M5 7v9l8-3"/></g>
 <g id="plush"><g stroke="#683723" stroke-width="3.5" fill="#cb793d"><circle cx="22" cy="26" r="15"/><circle cx="78" cy="26" r="15"/><g fill="#ffb494" stroke="none"><circle cx="22" cy="26" r="9"/><circle cx="78" cy="26" r="9"/></g><path d="M12 56Q12 18 50 18T88 56Q88 82 50 82T12 56Z" fill="#e59652"/><path d="M23 39Q36 15 66 26" stroke="#ffc780" stroke-linecap="round" fill="none" stroke-width="5"/><g fill="#3e2524" stroke="none"><ellipse cx="32" cy="47" rx="4" ry="6"/><ellipse cx="68" cy="47" rx="4" ry="6"/><ellipse cx="50" cy="60" rx="18" ry="13" fill="#fff0c4"/><ellipse cx="50" cy="56" rx="6" ry="4"/><ellipse cx="24" cy="57" rx="6" ry="3" fill="#ff927d"/><ellipse cx="76" cy="57" rx="6" ry="3" fill="#ff927d"/></g><path d="M43 62Q46 67 50 61Q54 67 57 62M50 58V61" fill="none" stroke-width="2.3"/><path fill="#e74c47" d="M50 82 Q24 62 30 93L50 86 70 93Q76 62 50 82Z"/><circle cx="50" cy="84" r="7" fill="#ffcf46"/></g></g></defs></svg>
-<header><button class="exit" aria-label="ปิดตู้แฟชั่น"><svg viewBox="0 0 32 32"><path d="M15 5 4 16l11 11M5 16h23" stroke="white" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="brand">ร้านแฟชั่น</div>
-<div class="wallet">เพชรทดลองในเครื่อง<span><svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg><label></label></span></div></header>
-<aside><canvas></canvas><div class="tag">ห้องลองชุด</div><button class="turn" aria-label="หมุนซ้าย"><svg viewBox="0 0 32 32"><use href="#turnArrow"/></svg></button><button class="turn" aria-label="หมุนขวา"><svg viewBox="0 0 32 32"><use href="#turnArrow"/></svg></button></aside>
+<aside><header><button class="exit" aria-label="กลับ"></button></header><canvas></canvas><button class="turn" aria-label="หมุนซ้าย"></button><button class="turn" aria-label="หมุนขวา"></button></aside>
 <article>
-<div class="collection"><svg viewBox="0 0 100 100"><use href="#plush"/></svg>ตู้แฟชั่น<span>1 ชุด</span></div>
-<div class="detail"><button class="tile" aria-label="ลองชุดหมีน้ำผึ้ง"></button>
-<div class="item"><b>ชุดหมีน้ำผึ้ง</b><p>ฮู้ดหูกลม โบแดง<br>และอุ้งเท้านุ่ม ๆ</p><i>ชุดเต็มตัว</i> <i>ถาวร</i><small>ทุกอาชีพ · ไม่เพิ่มค่าสถานะ</small></div></div>
-<output aria-live="polite"></output><footer><button></button><button></button></footer></article></section>
+<div class="wallet"><span><i class="coin">★</i><b></b></span><span><svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg><label></label></span></div>
+<nav><button aria-label="ชุด"></button><button aria-label="หมวก"></button><button aria-label="ปีก"></button><button aria-label="รองเท้า"></button><button aria-label="รายการโปรด"></button></nav>
+<button class="tile" aria-label="ลองชุดหมีน้ำผึ้ง"><small></small></button>
+<button class="fav" aria-label="เก็บชุดโปรด">♥</button>
+<div class="empty" hidden></div><output aria-live="polite"></output><footer><button></button><button></button></footer></article></section>
+
 `
 document.body.append(ui)
 const get=k=>ui.querySelector(k),cv=get('canvas'),tryOn=get('footer button'),buy=get('footer button:last-child'),msg=get('output')
+let category=0,favorite=false
+const tabs=[...ui.querySelectorAll('nav button')],gem='<svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg>'
+tabs.forEach((tab,i)=>tab.onclick=()=>{category=i;confirming=false;paint()})
+get('.fav').onclick=()=>{favorite=!favorite;try{localStorage.setItem(token+'.favorite',String(favorite))}catch{}paint()}
 function paint(){
+ const empty=category!==0&&!(category===4&&favorite)
+ tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(category===i)))
+ get('.tile').hidden=get('.fav').hidden=empty
+ get('.fav').setAttribute('aria-pressed',String(favorite))
+ get('.empty').hidden=!empty
+ get('.empty').textContent=category===4?'ยังไม่มีชุดโปรด':'ยังไม่มีสินค้าในหมวดนี้'
+ get('.wallet b').textContent=CB.coinsNow().toLocaleString('en-US')
  get('label').textContent=state.diamonds
- get('.tag').textContent=preview?'ลองชุดหมี':'ชุดเดิม'
-
- tryOn.textContent=confirming?'ยกเลิก':preview?'ดูชุดเดิม':'ลองชุด'
- buy.textContent=state.owned?state.equipped?'ถอดชุด':'สวมใส่':confirming?'ยืนยันซื้อ':'ซื้อชุด'
- msg.innerHTML=state.owned?state.equipped?'เป็นเจ้าของแล้ว • สวมอยู่':'เป็นเจ้าของแล้ว':confirming?'ใช้ 299 เพชรซื้อแล้วสวมเลยไหม?':'ราคา <svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg><span>299</span> เพชร'
+ get('.tile small').innerHTML=state.owned?'มีแล้ว':gem+'299'
+ tryOn.innerHTML=empty?tabs[category].getAttribute('aria-label'):'ชุดหมีน้ำผึ้ง<small>'+(confirming?'ยกเลิก':preview?'ดูชุดเดิม':'ลองชุด')+'</small>'
+ tryOn.disabled=empty
+ buy.innerHTML=empty?'กลับไปที่ชุด':state.owned?(state.equipped?'ถอดชุด':'สวมใส่'):confirming?'ยืนยันซื้อ':'ซื้อ '+gem+' 299'
+ msg.textContent=empty?'':confirming?'ใช้ 299 เพชรทดลองในเครื่องเพื่อซื้อและสวมชุด?':state.owned?(state.equipped?'สวมอยู่':'เป็นเจ้าของแล้ว'):''
  wear(preview)
 }
 function close(){if(!active)return;active=false;drag=null;ui.hidden=true;restore();show.close();resetControls();clock.getDelta()}
@@ -2185,6 +2183,7 @@ get('.turn').onclick=()=>{spin-=Math.PI/4}
 get('.turn:last-child').onclick=()=>{spin+=Math.PI/4}
 tryOn.onclick=()=>{if(!confirming)preview=!preview;confirming=false;paint()}
 buy.onclick=()=>{
+ if(!get(".empty").hidden){category=0;paint();return}
  try{
   if(token!==account()){close();return}
   const saved=read()
@@ -2203,7 +2202,7 @@ const button=document.getElementById('shopButton')
 button.classList.remove('shutDoor');button.querySelector('em')?.remove();button.setAttribute('aria-label','ร้านแฟชั่น')
 button.onclick=()=>{
  if(active||P.down||vista||S.act||field.travelling||away()||bag.isOpen||hud.isOpen||menu.isOpen||CB.power.measuring)return
- window.realmChat.close();resetControls();mochiRide.off();auto.set(false);S.walk=null;restore();spin=0;confirming=false;preview=true;paint();show.open(viewer);ui.hidden=false;active=true
+ window.realmChat.close();resetControls();mochiRide.off();auto.set(false);S.walk=null;restore();category=0;favorite=false;try{favorite=localStorage.getItem(token+".favorite")==="true"}catch{}spin=0;confirming=false;preview=true;paint();show.open(viewer);ui.hidden=false;active=true
 }
 function placeBoutique(){
  const x=601,z=15.6
