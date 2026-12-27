@@ -2102,32 +2102,58 @@ const ui=document.createElement('div')
 ui.id='honeyShop';ui.hidden=true
 ui.innerHTML=`<style>
 #honeyShop[hidden]{display:none!important}
-#honeyShop{position:fixed;inset:0;z-index:800;display:grid;place-items:center;background:radial-gradient(ellipse at 25% 20%,#5597bb,#15355b 85%);font:600 clamp(13px,3.7vh,21px)/1.35 system-ui;color:#593934;touch-action:none;user-select:none}
+#honeyShop{position:fixed;top:0;left:0;right:0;bottom:0;z-index:800;display:grid;place-items:center;background:#0b183880 center/cover;font:700 min(3.9vmin,2.13vmax,23px)/1.35 system-ui;color:#53392e;touch-action:none;user-select:none;isolation:isolate}
+#honeyShop:before{content:"";position:absolute;inset:0;background:linear-gradient(#13234c70,#11152bb0);z-index:-1}
 #honeyShop *{box-sizing:border-box}
-#honeyShop section{width:min(92%,162vh,1000px);height:min(94%,620px);display:grid;grid-template-columns:48% 52%;grid-template-rows:16% 84%;border:3px solid #ffe5ac;outline:2px solid #653f38;border-radius:5vh;overflow:hidden;background:#fff6e2;box-shadow:0 3vh 8vh #0b204d99;font-size:clamp(12px,3.7vh,22px)}
-#honeyShop header{grid-column:1/3;display:flex;align-items:center;gap:1em;padding:0 2.5%;background:linear-gradient(#429ed0,#25649d);color:white;border-bottom:3px solid #f8c36e}
-#honeyShop strong{margin-right:auto;font-size:1.31em;text-shadow:0 2px #183865}
-#honeyShop button{font:inherit;font-weight:bold;color:#704533;background:linear-gradient(#fffefa,#ffdf9e);border:2px solid #cb8d4c;border-radius:2em;box-shadow:0 2px #885531;min-height:10vh;padding:0 .9em;touch-action:manipulation}
-#honeyShop button:active{transform:translateY(2px)}
-#honeyShop header button{background:#d75554;border-color:#ffcb9c;color:white;width:10vh;padding:0;font-size:1.4em}
-#honeyShop aside{position:relative;background:radial-gradient(ellipse 37% 5% at 50% 83%,#b2d7e4 65%,white 72%,#76b8d7 82%,transparent 90%),radial-gradient(circle at 50% 57%,#fff,#e0f6ff 50%,#79c6ef);border-right:2px solid #dfbd89;overflow:hidden}
-#honeyShop canvas{position:absolute;width:100%;height:98%;left:0;top:-2%;touch-action:none}
-#honeyShop aside div{position:absolute;bottom:3%;left:0;right:0;text-align:center;color:#25577f;font-size:.89em}
-#honeyShop article{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;padding:1% 3%;background:radial-gradient(#eed4aa66 1px,transparent 1px) 0 0/13px 13px,linear-gradient(#fffdf6,#fff1ce)}
-#honeyShop b{font-size:1.52em;color:#774123}
-#honeyShop small{font-size:.88em;color:#956547}
-#honeyShop i{font-style:normal;color:#fff;background:#c86b47;border-radius:2em;padding:.2em 1.2em;font-size:.84em}
-#honeyShop footer{display:flex;gap:.7em}
-#honeyShop footer button:last-child{color:white;background:linear-gradient(#49bddd,#1673b8);border-color:#b0ecff;box-shadow:0 2px #225682;text-shadow:0 1px #19486e}
-#honeyShop output{color:#206788;font-weight:bold}
-</style><section role="dialog" aria-label="ร้านแฟชั่น"><header><strong>✦ ร้านแฟชั่น</strong><span></span><button aria-label="ปิด">×</button></header><aside><canvas></canvas><div>↔ ลากเพื่อหมุนตัวละคร</div></aside><article><i>✦ คอลเลกชันน้ำผึ้ง ✦</i><b>ชุดหมีน้ำผึ้ง</b><small>ฮู้ดหูกลม โบแดง และอุ้งเท้านุ่ม ๆ<br>ชุดเต็มตัว • สวมใส่ถาวร</small><output aria-live="polite"></output><footer><button></button><button></button></footer><small>เพชรทดลอง • บันทึกในเครื่องนี้</small></article></section>`
+#honeyShop section{position:relative;display:grid;grid-template-columns:46% 54%;width:42em;height:21em;margin-top:1.4em;padding:.56em;overflow:visible;background:linear-gradient(#fffbe9,#f6dda9);border:.15em solid #fff6cf;border-radius:1.6em;box-shadow:0 0 0 .15em #cc9045,0 0 0 .26em #5e3729,0 .4em 0 .19em #733d28,0 1em 2em #0f0b29bb}
+#honeyShop button{all:unset;display:grid;place-items:center;position:relative;box-sizing:border-box;cursor:pointer;touch-action:manipulation;font:inherit;line-height:1;white-space:nowrap}
+#honeyShop button:active{transform:translateY(.16em)}
+#honeyShop button:focus-visible{outline:3px solid #3ba7fc}
+#honeyShop header{position:absolute;z-index:3;top:-1.52em;left:0;width:100%;display:grid;justify-items:center}
+#honeyShop strong{position:relative;display:grid;place-items:center;width:10em;height:2.08em;font-size:1.29em;color:#fffdf4;text-shadow:0 .1em #18396f;background:linear-gradient(#6fc8ff,#3788d9 47%,#2367b7 48%,#3559a7);box-shadow:inset 0 0 0 .09em #fff7c4,0 0 0 .1em #874f32,0 .18em .2em #57351955;border:.12em solid #eba64a;border-radius:.45em .45em 1.2em 1.2em}
+#honeyShop strong:before,#honeyShop strong:after{content:"✦";color:#fff0a9;position:absolute;left:.75em;font-size:.78em}
+#honeyShop strong:after{right:.75em;left:auto}
+#honeyShop header svg{position:absolute;width:21.4em;height:3.8em;top:-.59em;filter:drop-shadow(0 .1em .07em #4a301980)}
+#honeyShop header button{position:absolute;right:-.72em;top:.58em;width:2.65em;height:2.65em;border-radius:50%;background:linear-gradient(#ffab82,#ef6152 49%,#d34239 51%,#b92f34);color:white;border:.18em solid #fff2bf;box-shadow:0 0 0 .12em #80432c,0 .18em .18em #6d38268c}
+#honeyShop header button:before,#honeyShop header button:after{content:"";position:absolute;width:1.24em;height:.26em;border-radius:1em;background:#fffde8;transform:rotate(45deg)}
+#honeyShop header button:after{transform:rotate(-45deg)}
+#honeyShop aside{position:relative;background:linear-gradient(#e5f8ff30,#ffffefa1),url('realms.webp') center/300% 100%;border:.11em solid #b88751;box-shadow:inset 0 0 0 .13em #fff7d2;overflow:hidden;border-radius:1.1em}
+#honeyShop aside:before{content:"";position:absolute;top:72%;left:11%;right:11%;bottom:8%;border-radius:50%;background:radial-gradient(ellipse,#ffe9ba 42%,#ffe098 53%,#cc924a 54%,#fff1bd 56%,#ffe09a 63%,#bc804b 64%,#f9bc63 68%,#fff7cb 69%);box-shadow:0 .35em #b57a4b,0 .48em #7d5735,0 .7em 1em #6b522c55}
+#honeyShop canvas{position:absolute;display:block;width:100%;height:99%;top:-5%;left:0;touch-action:none;cursor:grab}
+#honeyShop aside div{position:absolute;bottom:1.6%;left:0;right:0;text-align:center;color:#fff;font-size:.84em;text-shadow:0 1px 2px #1c2951;background:linear-gradient(90deg,transparent,#274263b8 25% 75%,transparent);pointer-events:none}
+#honeyShop article{margin:.7em .2em 0 .8em;display:grid;grid-template-rows:2em 1fr 2.7em 3em;gap:.5em;min-width:0}
+#honeyShop .wallet{display:flex;align-items:center;justify-content:flex-end;color:#745136;font-size:.86em}
+#honeyShop .wallet span{display:flex;align-items:center;margin-left:.6em;background:#69442f;color:white;border-radius:1em;padding:.14em .9em;box-shadow:0 1px white,inset 0 .13em .2em #392216}
+#honeyShop .jewel{margin:0 .3em;width:1.55em;height:1.4em;vertical-align:middle;filter:drop-shadow(0 1px 1px #29245966)}
+#honeyShop .card{border:.1em solid #dab67c;border-radius:.95em;box-shadow:inset 0 0 0 .12em white,0 .1em #fff7dd;background:linear-gradient(130deg,#fffdf3,#fff4dd);padding:.65em .8em;display:flex;flex-direction:column;justify-content:space-evenly}
+#honeyShop .item{display:flex;align-items:center}
+#honeyShop .item svg{margin-right:.75em;width:4.7em;height:4.7em;background:radial-gradient(#fff6a9,#ffa643);border:.13em solid #d28b38;border-radius:.84em;box-shadow:inset 0 0 0 .13em #fff8bf,0 .12em .2em #91592e38}
+#honeyShop b{font-size:1.38em;display:block;color:#81432a}
+#honeyShop i{font-style:normal;font-size:.78em;border-radius:.55em;padding:.1em .55em;background:#d7eee8;color:#2b7066}
+#honeyShop small{border-top:.09em dashed #d5ad75;padding-top:.6em;font-size:.91em;color:#805b42}
+#honeyShop output{display:flex;align-items:center;justify-content:center;gap:0;border-radius:.64em;background:#f1d49e;box-shadow:inset 0 .11em .15em #b977484d,0 1px #fff6dd;color:#66431e}
+#honeyShop output span{font-size:1.2em;color:#1963a8;margin-right:.25em}
+#honeyShop footer{display:grid;grid-template-columns:1fr 1.2fr;gap:.6em;padding:.08em .14em .28em}
+#honeyShop footer button{border-radius:2em;background:linear-gradient(#fffefa,#fff2ca 48%,#ffe4a8 49%,#ffd27e);color:#744225;box-shadow:inset 0 0 0 .1em #fff9cf,0 0 0 .11em #b88140,0 .24em #9d5a2b}
+#honeyShop footer button:last-child{background:linear-gradient(#83e2ff,#49b9fa 47%,#2294e5 49%,#2170cb);color:white;text-shadow:0 .1em #245190;box-shadow:inset 0 0 0 .1em #a1eeff,0 0 0 .11em #24508a,0 .24em #214e89}
+</style>
+<section role="dialog" aria-label="ร้านแฟชั่น"><header>
+<svg viewBox="0 0 320 56" aria-hidden="true"><defs><g id="honWing" stroke="#a97039" stroke-width="2" stroke-linejoin="round"><path fill="#fffdf2" d="M76 21Q33 22 4 3Q4 18 24 25L14 24Q18 36 36 38L29 40Q44 52 74 43Z"/><path fill="#d5edff" stroke="#84b5dd" stroke-width="1" d="M70 30Q34 29 19 18Q33 31 54 34L38 34Q48 40 69 40"/><path fill="#ffc452" d="M63 17L75 31 63 45 51 31Z"/><path fill="#3bd2ff" d="M63 23L69 31 63 39 57 31Z"/></g><g id="honGem" stroke-linejoin="round"><path fill="#219aea" stroke="#165294" stroke-width="1.5" d="M2 10L9 2H25L32 10 17 26Z"/><path fill="#90faff" d="M3 10L10 3H24L31 10Z"/><path fill="#ddffff" d="M10 10L17 3 24 10 17 22Z"/><path fill="#4ce1ff" d="M10 10H24L17 24Z"/><path fill="#435ed6" d="M24 10H31L17 25Z"/></g></defs><use href="#honWing"/><use href="#honWing" transform="translate(320 0) scale(-1 1)"/></svg>
+<strong>ร้านแฟชั่น</strong><button aria-label="ปิด"></button></header>
+<aside><canvas></canvas><div>↶　ลากเพื่อหมุนตัวละคร　↷</div></aside>
+<article><div class="wallet">เพชรทดลอง <span><svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg><label></label></span></div>
+<div class="card"><div class="item"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#683723" stroke-width="3.5" fill="#cb793d"><circle cx="22" cy="26" r="15"/><circle cx="78" cy="26" r="15"/><g fill="#ffb494" stroke="none"><circle cx="22" cy="26" r="9"/><circle cx="78" cy="26" r="9"/></g><path d="M12 56Q12 18 50 18T88 56Q88 82 50 82T12 56Z" fill="#e59652"/><path d="M23 39Q36 15 66 26" stroke="#ffc780" stroke-linecap="round" fill="none" stroke-width="5"/><g fill="#3e2524" stroke="none"><ellipse cx="32" cy="47" rx="4" ry="6"/><ellipse cx="68" cy="47" rx="4" ry="6"/><ellipse cx="50" cy="60" rx="18" ry="13" fill="#fff0c4"/><ellipse cx="50" cy="56" rx="6" ry="4"/><ellipse cx="24" cy="57" rx="6" ry="3" fill="#ff927d"/><ellipse cx="76" cy="57" rx="6" ry="3" fill="#ff927d"/></g><path d="M43 62Q46 67 50 61Q54 67 57 62M50 58V61" fill="none" stroke-width="2.3"/><path fill="#e74c47" d="M50 82 Q24 62 30 93L50 86 70 93Q76 62 50 82Z"/><circle cx="50" cy="84" r="7" fill="#ffcf46"/></g></svg>
+<div><b>ชุดหมีน้ำผึ้ง</b><i>ชุดเต็มตัว</i> <i>ถาวร</i></div></div>
+<small>ฮู้ดหูกลม โบแดง และอุ้งเท้านุ่ม ๆ</small></div>
+<output aria-live="polite"></output><footer><button></button><button></button></footer></article></section>
+`
 document.body.append(ui)
 const get=k=>ui.querySelector(k),cv=get('canvas'),tryOn=get('footer button'),buy=get('footer button:last-child'),msg=get('output')
 function paint(){
- get('span').textContent='💎 '+state.diamonds+' เพชร'
+ get('label').textContent=state.diamonds
  tryOn.textContent=confirming?'ยกเลิก':preview?'ดูชุดเดิม':'ลองชุด'
  buy.textContent=state.owned?state.equipped?'ถอดชุด':'สวมใส่':confirming?'ยืนยันซื้อ':'ซื้อชุด'
- msg.textContent=state.owned?state.equipped?'เป็นเจ้าของแล้ว • สวมอยู่':'เป็นเจ้าของแล้ว':confirming?'ใช้ 299 เพชรซื้อแล้วสวมเลยไหม?':'💎 299 เพชร'
+ msg.innerHTML=state.owned?state.equipped?'เป็นเจ้าของแล้ว • สวมอยู่':'เป็นเจ้าของแล้ว':confirming?'ใช้ 299 เพชรซื้อแล้วสวมเลยไหม?':'ราคา <svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg><span>299</span> เพชร'
  wear(preview)
 }
 function close(){if(!active)return;active=false;drag=null;ui.hidden=true;restore();show.close();resetControls();clock.getDelta()}
@@ -2152,7 +2178,7 @@ const button=document.getElementById('shopButton')
 button.classList.remove('shutDoor');button.querySelector('em')?.remove();button.setAttribute('aria-label','ร้านแฟชั่น')
 button.onclick=()=>{
  if(active||P.down||vista||S.act||field.travelling||away()||bag.isOpen||hud.isOpen||menu.isOpen||CB.power.measuring)return
- window.realmChat.close();resetControls();mochiRide.off();auto.set(false);S.walk=null;restore();spin=0;confirming=false;preview=true;paint();show.open(viewer);ui.hidden=false;active=true
+ window.realmChat.close();resetControls();mochiRide.off();auto.set(false);S.walk=null;try{drawWorld();ui.style.backgroundImage="url("+r.domElement.toDataURL("image/jpeg",.78)+")"}catch{}restore();spin=0;confirming=false;preview=true;paint();show.open(viewer);ui.hidden=false;active=true
 }
 function placeBoutique(){
  const x=601,z=15.6
