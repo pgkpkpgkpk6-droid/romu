@@ -6,28 +6,68 @@ permissions:
   contents: read
 concurrency:
   group: romu-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Trigger Cloudflare Pages if using a deploy hook
-        env:
-          HOOK: ${{ secrets.ROMU_PAGES_DEPLOY_HOOK }}
+      - name: Stage only public game files
         run: |
-          if [[ -z "$HOOK" ]]; then
-            echo "Checking automatic Cloudflare Git deployments."
-          elif [[ "$HOOK" == https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/* ]]; then
-            curl -fsS --max-time 30 -X POST "$HOOK" -o /dev/null
-          else
-            echo "::error::Invalid Cloudflare Pages hook URL"
+          python3 - <<'PY'
+          import json, shutil, pathlib
+          root = pathlib.Path.cwd()
+          manifest = json.loads(pathlib.Path('version.json').read_text())
+          files = {'index.html','sw.js','version.json','_headers','vfx/credits.txt'}
+          for url, _ in manifest['files']:
+              name = url.split('?')[0]
+              if name != './':
+                  files.add(name)
+          for name in sorted(files):
+              src = pathlib.Path(name)
+              assert src.is_file() and not src.is_absolute() and src.resolve() == root / src
+              assert not any(s.startswith('.') for s in src.parts)
+              assert src.suffix in {'.js','.html','.css','.webmanifest','.webp','.png','.bin'} or name in {'version.json','_headers','vfx/credits.txt'}
+              dest = 'dist' / src
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(src, dest)
+          print(manifest['name'], manifest['id'], len(files))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ROMU-Pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/
+          retention-days: 7
+      - name: Check Cloudflare credentials
+        env:
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$ACCOUNT" || -z "$TOKEN" ]]; then
+            echo "::error::Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Actions secrets, then rerun."
             exit 1
           fi
-      - name: Verify public release
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install Cloudflare CLI
+        run: npm install --prefix "$RUNNER_TEMP/cli" --no-audit --no-fund wrangler@4
+      - name: Upload to the existing production branch
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -eo pipefail
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[[:xdigit:]]{32}$ ]]
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/romu-game"
+          prod=$(curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" |
+            jq -er 'select(.success and .result.subdomain=="romu-game.pages.dev") | .result.production_branch | strings | select(length>0)')
+          "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" pages deploy dist --project-name=romu-game --branch="$prod" --commit-hash="$GITHUB_SHA"
+      - name: Verify production
         run: |
           expected=$(jq -er '.id | select(length>0)' version.json)
           for attempt in {1..24}; do
@@ -38,5 +78,5 @@ jobs:
             fi
             sleep 10
           done
-          echo "::error::Production version mismatch. Check romu-game Pages Git integration, live branch and build logs."
+          echo "::error::Production release ID mismatch"
           exit 1
