@@ -106,6 +106,56 @@ ${W}.mBackB{position:absolute;z-index:6;left:12px;top:max(12px,env(safe-area-ins
 #mailWin.lying .mPile{grid-area:2/1/3/3;padding:10px 15px 14px}#mailWin.lying .mRow{height:122px;margin-bottom:-38px;padding-bottom:36px}
 #mailWin.lying .mPaper{width:min(660px,calc(100vw - 230px));margin-left:calc(min(660px,100vw - 230px)/-2);top:max(26px,calc(env(safe-area-inset-top) + 20px));max-height:calc(100dvh - 44px - env(safe-area-inset-bottom));min-height:min(250px,calc(100dvh - 60px));grid-template:auto auto auto minmax(60px,1fr)/minmax(0,1.55fr) minmax(0,1fr);gap:0 22px;padding:30px 26px 20px}#mailWin.lying .mPaper>*{grid-column:1}#mailWin.lying .mGifts{grid-area:1/2/4/3;align-self:end}#mailWin.lying .mAct{grid-area:4/2/5/3;align-self:start}#mailWin.lying .mBig{width:58px;height:58px;margin-left:-29px;top:-25px}#mailWin.lying .mPaper h3{font-size:18px}#mailWin.lying .mRule{margin:4px 0 0}#mailWin.lying .mBody{font-size:14.500px;line-height:1.62}#mailWin.lying .mTray{gap:7px}#mailWin.lying .mThing{width:62px;font-size:11px}#mailWin.lying .mThing i{width:54px;height:54px}#mailWin.lying .mThing img{width:42px;height:42px}#mailWin.lying .mTake{min-height:46px;font-size:15.500px;margin-top:14px}
 #mailWin.lying .mBackB{left:max(12px,env(safe-area-inset-left))}#mailWin.lying .mTop h2{padding-left:max(16px,env(safe-area-inset-left))}#mailWin.lying .mTop{padding-right:max(12px,env(safe-area-inset-right))}#mailWin.lying .mGot{gap:14px}#mailWin.lying .mGot .mThing{width:92px;font-size:14px}#mailWin.lying .mGot .mThing i{width:82px;height:82px}#mailWin.lying .mGot .mThing img{width:66px;height:66px}#mailWin.lying .mGot .mTray{max-width:min(calc(100vw - 48px),800px);gap:14px 13px}#mailWin.lying .mPaper .mTray{flex-wrap:wrap}#mailWin.lying .mPaper .mTray:has(.mThing:nth-child(4)){gap:8px 5px;margin:0 -17px}#mailWin.lying .mPaper .mTray:has(.mThing:nth-child(4)) .mThing{width:56px;white-space:nowrap}#mailWin.lying .mPaper .mTray:has(.mThing:nth-child(4)) .mThing i{width:47px;height:47px}#mailWin.lying .mPaper .mTray:has(.mThing:nth-child(4)) .mThing img{width:37px;height:37px}@media(max-height:350px){#mailWin.lying .mGot .mThing{width:78px;font-size:12.500px}#mailWin.lying .mGot .mThing i{width:66px;height:66px}#mailWin.lying .mGot .mThing img{width:52px;height:52px}}
+#mailWin:is(#mailWin){--sky:linear-gradient(#7ad2ff,#439ff3 48%,#2678db 51%,#266ecc);--ink:#234572}
+#mailWin:is(#mailWin) .mDesk,#mailWin:is(#mailWin) .mPaper{border:2px solid white;border-radius:19px;background:linear-gradient(#fff,#eef7ff);box-shadow:0 0 0 2px #649ad1,0 9px 23px #0a22496b,inset 0 0 0 1px #c7e3ff;color:var(--ink)}
+#mailWin:is(#mailWin) .mDesk{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden}
+#mailWin:is(#mailWin) .mTabs{grid-area:1/1;padding:6px;gap:4px;background:#e2f2ff}
+#mailWin:is(#mailWin) .mTabs button{flex:1;padding:0 3px;min-height:38px;line-height:38px;border-radius:11px;color:#42668e;text-shadow:none;font-size:14px}
+#mailWin:is(#mailWin) .mTabs button:after,#mailWin:is(#mailWin) .mRow:before,#mailWin:is(#mailWin) .mPaper:before,#mailWin:is(#mailWin) .mPaper .c,#mailWin:is(#mailWin) .mPaper .e,#mailWin:is(#mailWin) .mBig{display:none}
+#mailWin:is(#mailWin) .mTabs button[aria-checked=true],#mailWin:is(#mailWin) .mTake,#mailWin:is(#mailWin) .mAll,#mailWin:is(#mailWin) .mBackB,#mailWin:is(#mailWin) .mNone button{background:var(--sky);color:white;border:1px solid #286dc6;box-shadow:inset 0 2px 0 #ffffff66,0 2px 0 #205da1!important;text-shadow:0 1px 2px #1c5d9f}
+#mailWin:is(#mailWin) .mPile{grid-area:2/1;padding:7px 8px 0;mask-image:none;-webkit-mask-image:none;background:#f2f8ff}
+#mailWin:is(#mailWin) .mRow{grid-template-columns:42px minmax(0,1fr) auto;gap:8px;height:auto;min-height:67px;margin:0 0 7px;padding:7px 8px;border:1px solid #aaccf3;border-radius:12px;background:white;color:var(--ink);box-shadow:0 2px 2px #aac6de44;transform:none;animation:none;text-align:left}
+#mailWin:is(#mailWin) .mRow.old{background:#e7f0fa;color:#557190;border-color:#d4e3f2}
+#mailWin:is(#mailWin) .mSeal{width:40px;height:40px}
+#mailWin:is(#mailWin) .mNew{top:auto;right:auto;left:10px;bottom:3px;border:1px solid white;height:18px;padding:0 7px;border-radius:10px}
+#mailWin:is(#mailWin) .mTxt small{color:#597497;flex-wrap:wrap;gap:0 6px;white-space:normal}
+#mailWin:is(#mailWin) .mTxt b{font-size:15px}
+#mailWin:is(#mailWin) .mStamps{gap:4px}
+#mailWin:is(#mailWin) .mStamp{transform:none;width:40px;height:46px;margin:0;background:linear-gradient(white,#d9edff);border:1px solid #bddbf7;border-radius:9px}
+#mailWin:is(#mailWin) .mStamp img{width:30px;height:30px}
+#mailWin:is(#mailWin) .mStamp b{bottom:0}
+#mailWin:is(#mailWin) .mRow.old .mStamp{display:none}
+#mailWin:is(#mailWin) .mCancel{position:static;width:72px;height:auto;transform:none}
+#mailWin:is(#mailWin) .mFoot{grid-area:3/1;grid-template:auto/minmax(0,1fr) minmax(0,1.2fr);padding:7px 9px 10px;gap:9px;background:#e2f2ff;border-top:1px solid #c7e1fb}
+#mailWin:is(#mailWin) .mFoot button,#mailWin:is(#mailWin) .mFoot .mClean,#mailWin:is(#mailWin) .mTake{min-height:40px;padding:0 5px;font-size:14px;gap:4px;border-radius:12px}
+#mailWin:is(#mailWin) .mFoot .mClean,#mailWin:is(#mailWin) .mBin{background:white;color:#47648a;box-shadow:inset 0 0 0 1px #adcbe9;border:0;text-shadow:none}
+#mailWin:is(#mailWin) .mFoot button:disabled,#mailWin:is(#mailWin) .mFoot .mClean:disabled{display:flex;opacity:.62;filter:saturate(.5)}
+#mailWin:is(#mailWin) .mNone{padding:10px 4px;gap:3px;color:#507193;font-size:13px}
+#mailWin:is(#mailWin) .mNone svg{width:38px;height:38px;color:#569de4}
+#mailWin:is(#mailWin) .mNone b,#mailWin:is(#mailWin) .mPaper h3,#mailWin:is(#mailWin) .mGifts h4,#mailWin:is(#mailWin) .mPaper .mThing{color:var(--ink)}
+#mailWin:is(#mailWin) .mPaper{padding:16px;overflow:hidden}
+#mailWin:is(#mailWin) .mPaper h3,#mailWin:is(#mailWin) .mMeta{text-align:left;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#mailWin:is(#mailWin) .mMeta{color:#57759a}
+#mailWin:is(#mailWin) .mRule{background:#cce2f9;height:1px;margin:8px 0}
+#mailWin:is(#mailWin) .mBody{mask-image:none;-webkit-mask-image:none}
+#mailWin:is(#mailWin) .mGifts{background:#e4f2ff;border-radius:12px;padding:9px;min-height:0;overflow:auto}
+#mailWin:is(#mailWin) .mGifts:empty{display:none}
+#mailWin:is(#mailWin) .mGifts,#mailWin:is(#mailWin) .mGifts *{touch-action:pan-y}
+#mailWin:is(#mailWin) .mTray{flex-wrap:wrap}
+#mailWin:is(#mailWin) .mAct{margin:8px 0 0;padding:0}
+#mailWin:is(#mailWin) .mDone img{width:86px;height:auto;transform:none}
+#mailWin:is(#mailWin).lying .mPaper{width:min(720px,calc(100vw - 100px));margin-left:calc(min(720px,100vw - 100px)/-2);top:64px;bottom:max(12px,env(safe-area-inset-bottom));min-height:0;max-height:none;grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,1.4fr) minmax(0,1fr);gap:0 14px}
+#mailWin:is(#mailWin).lying .mBody{grid-area:4/1/6/2}
+#mailWin:is(#mailWin).lying .mGifts{grid-area:1/2/5/3;align-self:stretch}
+#mailWin:is(#mailWin).lying .mAct{grid-area:5/2}
+#mailWin:is(#mailWin).lying .mPaper:has(.mGifts:empty)>:is(h3,.mMeta,.mRule,.mBody){grid-column:1/3}
+#mailWin:is(#mailWin).lying .mPaper:has(.mGifts:empty) .mBody{grid-row:4/5}
+#mailWin:is(#mailWin):not(.lying) .mFoot{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#mailWin:is(#mailWin):not(.lying) .mGifts{max-height:22dvh}
+@media(max-width:690px){#mailWin:is(#mailWin).lying .mDesk{width:62vw}#mailWin:is(#mailWin) .mFoot button,#mailWin:is(#mailWin) .mFoot .mClean{font-size:13px}#mailWin:is(#mailWin) .mFoot svg{display:none}}
+#mailWin:is(#mailWin) .mDone{display:flex;justify-content:space-between;align-items:center;height:46px}
+#mailWin:is(#mailWin) .mBin{position:static;margin-left:auto;flex:none}
+#mailWin:is(#mailWin) .mTake{margin:0;white-space:normal}
 @media(prefers-reduced-motion:reduce){${W}*,#mailNews{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}.mDust,.mRays{display:none}}`
 document.head.append($('style',{id:'mailCss',textContent:css+`
 #mailWin{--weave:${stuff.twill?url(stuff.twill)+' 0 0/6px 6px':'linear-gradient(#0000,#0000)'};--grain:${stuff.hide?url(stuff.hide)+' 0 0/38px 38px':'linear-gradient(#0000,#0000)'}}`}))
@@ -148,7 +198,7 @@ function row(m,i){const l=look(m),rd=isRead(m),gt=isGot(m),old=rd&&!due(m),b=$('
 function paint(move){const V=live(),L=shown();q('.mTop small').textContent=V.length+' ฉบับ';purse.querySelector('img').src=api.icon('coin');purse.querySelector('span').textContent=num(api.coins())
  for(const b of tabs.children){const k=b.dataset.k,on=k===tab;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1;b.lastChild.textContent=k==='all'?V.length||'':V.filter(m=>(k==='gift')===gifts(m).length>0).length||''}
  pile.textContent='';L.forEach((m,i)=>{const b=row(m,i);if(!move)b.style.animation='none';pile.append(b)})
- if(!L.length){const e=$('div',{className:'mNone',innerHTML:svg(P.mail)});if(reach==='off'&&!V.length){e.append($('b',{textContent:'ต่อเซิร์ฟเวอร์ไม่ได้'}),$('span',{textContent:'เช็กเน็ตแล้วลองอีกครั้ง'}));const r=$('button',{type:'button',textContent:'ลองใหม่'});r.onclick=()=>{r.textContent='กำลังต่อ…';ask()};e.append(r)}else if(reach==='ask'&&!V.length)e.append($('b',{textContent:'กำลังไปหยิบจดหมาย…'}));else e.append($('b',{textContent:tab==='all'?'ยังไม่มีจดหมาย':tab==='gift'?'ไม่มีของขวัญ':'ไม่มีข่าว'}),$('span',{textContent:'มีมาเมื่อไร จะมีจุดแดงขึ้นที่ปุ่มจดหมาย'}));pile.append(e)}
+ if(!L.length){const e=$('div',{className:'mNone',innerHTML:svg(P.mail)});if(reach==='off'&&!V.length&&!window.REALM_API){e.append($('b',{textContent:'ยังไม่มีจดหมาย'}),$('span',{textContent:'เว็บทดสอบยังไม่ได้เชื่อมกับเซิร์ฟเวอร์จดหมาย'}))}else if(reach==='off'&&!V.length){e.append($('b',{textContent:'ต่อเซิร์ฟเวอร์ไม่ได้'}),$('span',{textContent:'เช็กเน็ตแล้วลองอีกครั้ง'}));const r=$('button',{type:'button',textContent:'ลองใหม่'});r.onclick=()=>{r.textContent='กำลังต่อ…';ask()};e.append(r)}else if(reach==='ask'&&!V.length)e.append($('b',{textContent:'กำลังไปหยิบจดหมาย…'}));else e.append($('b',{textContent:tab==='all'?'ยังไม่มีจดหมาย':tab==='gift'?'ไม่มีของขวัญ':'ไม่มีข่าว'}),$('span',{textContent:'มีมาเมื่อไร จะมีจุดแดงขึ้นที่ปุ่มจดหมาย'}));pile.append(e)}
  const n=V.filter(m=>due(m)&&!strange(m)).length;every.disabled=!n;every.lastChild.textContent=n?'รับทั้งหมด ('+n+')':'รับครบแล้ว';clean.disabled=!V.some(m=>isRead(m)&&!due(m));speak()}
 /* ---- taking what lies in it ---- */
 function take(L){const sum={};for(const m of L){if(isGot(m)||strange(m))continue;const G=gifts(m);if(!G.length)continue;S.g.push(m.id);if(!isRead(m))S.r.push(m.id);for(const [k,n] of G)sum[k]=(sum[k]||0)+n}if(Object.keys(sum).length){save();api.give(sum);badge();api.cheer?.()}return sum}

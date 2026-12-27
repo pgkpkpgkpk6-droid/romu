@@ -18,7 +18,16 @@ const css=`
 .tall #rate,.pc #rate,.vista #rate,.gated #rate,.loading #rate,.tall #rateCard,.pc #rateCard,.vista #rateCard,.gated #rateCard,.loading #rateCard{display:none!important}
 @media(max-width:640px){#rateCard{right:calc(var(--sr) + var(--map) + 34px)}}
 /* the table of the long test: all of it has to stand on a phone that is lying down */
-.wide #benchCard>div{max-width:min(520px,100%);padding:9px 16px 10px}.wide #benchCard h3{margin:0 0 2px;font-size:16px}.wide #benchCard td,.wide #benchCard th{padding:2px 4px;line-height:1.450}.wide #benchCard small{margin-top:4px;font-size:11.500px;line-height:1.300}.wide #benchCard button{min-height:36px;margin-top:6px;padding:5px 26px}.wide #benchCard.run>div{padding:8px 16px}
+.wide #benchCard>div{max-width:min(520px,100%);padding:9px 16px 10px}.wide #benchCard h3{margin:0 0 2px;font-size:16px}.wide #benchCard td,.wide #benchCard th{padding:2px 4px;line-height:1.450}.wide #benchCard small{margin-top:4px;font-size:11.500px;line-height:1.300}.wide #benchCard button{min-height:36px;margin-top:6px;padding:5px 26px}body #benchCard:not(.run)>div{box-sizing:border-box;display:flex;flex-direction:column;max-height:calc(100% - 2px);overflow:hidden;min-height:0}
+body #benchCard:not(.run){grid-template-rows:minmax(0,1fr);padding: max(6px,env(safe-area-inset-top)) 12px max(6px,env(safe-area-inset-bottom))}
+body #benchCard:not(.run) section{min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+body #benchCard:not(.run) button,body #benchCard:not(.run) h3{flex:none}
+.wide #benchCard:not(.run) td,.wide #benchCard:not(.run) th{padding:1px 4px;line-height:1.3}
+#benchCard footer{display:flex;justify-content:center;gap:10px;flex:none}
+body #benchCard footer button{margin:5px 0 0;min-height:38px;padding:4px 14px}
+body #benchCard .quickStatus{color:#ffdc88;text-align:center;flex:none;font-size:12px}
+#benchCard .quickStatus:empty{display:none}
+.wide #benchCard.run>div{padding:8px 16px}
 @media(prefers-reduced-motion:reduce){#rateCard{animation:none}}`
 document.head.append(el('style',{textContent:css}))
 const big=[],num=()=>{const b=el('b',{textContent:'–'});big.push(b);return b}
@@ -36,7 +45,7 @@ const rate=q=>{let a=0,b=0;for(const x of q){a+=x.n;b+=x.ms}return b?a*1000/b:0}
 // what the phone gives out evenly, and it is thirty although sixty were asked for: iPhones do that when they save power
 const held=()=>api.goal()>30&&L.length>=8&&L.every(x=>x.f>28.6&&x.f<31.2&&x.longest<46)
 function paint(){const f=now(),k=f/api.goal(),c=k>=.9?'rtA':k>=.7?'rtB':'rtC',t=f+c;if(t!==shown){shown=t;for(const b of big)b.textContent=f;chip.firstChild.className='rtP '+c;card.className=c;how.textContent=c==='rtA'?'ลื่นดี':c==='rtB'?'พอเล่นได้':'กระตุก';chip.setAttribute('aria-label','เฟรมต่อวินาที '+f+' '+how.textContent+' แตะเพื่อดูละเอียด')}if(!card.hidden)more()}
-function more(){if(!L.length)return;const low=L.reduce((a,x,i)=>x.f<L[a].f?i:a,0);mean.textContent=fit(rate(L));least.textContent=fit(L[low].f);hitch.textContent=L.reduce((a,x)=>a+x.bad,0);const apart=L[low].f<rate(L)*.92;mark.hidden=!apart;const s=held()?'นิ่งที่ 30 พอดี เครื่องอาจเปิดโหมดประหยัดพลังงานอยู่':api.about();if(note.textContent!==s)note.textContent=s;draw(apart?low:-1)}
+function more(){if(!L.length)return;const low=L.reduce((a,x,i)=>x.f<L[a].f?i:a,0);mean.textContent=fit(rate(L));least.textContent=fit(L[low].f);hitch.textContent=L.reduce((a,x)=>a+x.bad,0);const apart=L[low].f<rate(L)*.92;mark.hidden=!apart;const peak=round(L.reduce((a,x)=>max(a,x.longest),0));const s=held()?'นิ่งที่ 30 พอดี เครื่องอาจเปิดโหมดประหยัดพลังงานอยู่':api.about()+' · เฟรมนานสุด '+peak+' ms';if(note.textContent!==s)note.textContent=s;draw(apart?low:-1)}
 /* ---- ten seconds as twenty columns; the lowest one is marked, and a dashed line shows what was asked for ---- */
 function draw(low){const D=min(3,devicePixelRatio||1),w=146,h=46,g=graph.getContext('2d'),goal=api.goal(),left=20,base=h-1,top=8,W=(w-left+2)/KEPT-2,y=f=>base-(base-top)*min(1.02,f/goal);if(graph.width!==round(w*D)){graph.width=round(w*D);graph.height=round(h*D)}g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h)
  for(let i=0;i<L.length;i++){const x=left+(KEPT-L.length+i)*(W+2),t=min(y(L[i].f),base-2),r=min(2,W/2);g.beginPath();g.moveTo(x,base);g.lineTo(x,t+r);g.quadraticCurveTo(x,t,x+r,t);g.lineTo(x+W-r,t);g.quadraticCurveTo(x+W,t,x+W,t+r);g.lineTo(x+W,base);g.closePath();g.fillStyle=i===low?'#ffc93c':'#59b4f5';g.fill()}

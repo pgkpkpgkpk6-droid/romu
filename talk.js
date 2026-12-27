@@ -27,9 +27,37 @@ ${W}.tkShut{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));
 #talkWin.lying{font-size:16.500px;line-height:1.55;background:linear-gradient(#0a08243d,#0a082400 26%,#0a082400 50%,#0a082466)}#talkWin.lying .tkPage{left:auto;right:max(16px,env(safe-area-inset-right));bottom:max(14px,calc(env(safe-area-inset-bottom) + 2px));width:min(520px,58vw);min-height:124px;padding:28px 22px 20px}#talkWin.lying .tkPage:before{left:-10px;top:44px;margin:0;border-width:0 0 2.300px 2.300px}#talkWin.lying .tkSay{min-height:3.100em}#talkWin.lying .tkAsk{right:max(16px,env(safe-area-inset-right));width:min(280px,34vw);gap:8px}#talkWin.lying .tkAsk button{min-height:48px;font-size:15.500px}#talkWin.lying .tkAsk em{width:33px;height:33px}
 /* four answers stand two by two when the phone lies */
 #talkWin.lying .tkAsk.many{grid-template-columns:repeat(2,minmax(0,1fr));width:min(520px,58vw);gap:9px}
+#talkWin{color:#282941;--edge:max(14px,env(safe-area-inset-right))}
+#talkWin .tkPage,#talkWin.lying .tkPage{display:flex;flex-direction:column;gap:6px;min-height:0;padding:4px 5px 7px;background:linear-gradient(115deg,#fffefa,#faf8ff);border:1.5px solid #334a90;border-radius:14px;box-shadow:inset 0 0 0 2px white,inset 0 0 0 3px #a8b9ef,0 5px 15px #11133955}
+#talkWin.lying .tkPage{width:min(550px,56vw);right:var(--edge)}
+#talkWin .tkPage:before{display:none}
+#talkWin .tkName{position:relative;inset:auto;height:33px;gap:10px;padding:0 42px 0 46px;background:repeating-linear-gradient(#ffffff29 0 1px,transparent 1px 3px),linear-gradient(#e6f2ff,#adcaff 60%,#d6e4ff);border:1px solid #7698db;border-radius:9px 9px 3px 3px;box-shadow:inset 0 1px white;color:#253c79}
+#talkWin .tkName b{text-shadow:0 1px white;font-size:18px}
+#talkWin .tkName em{position:absolute;left:-10px;bottom:-2px;width:55px;height:46px;background:none;box-shadow:none;pointer-events:none}
+#talkWin .tkName em svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px #262e6750)}
+#talkWin .tkName small{padding-left:10px;line-height:1.2;border-left:1px solid #536eaa;font-size:14px;color:#344f86;overflow:hidden;text-overflow:ellipsis}
+#talkWin .tkName small:empty{display:none}
+#talkWin .tkSay,#talkWin.lying .tkSay{margin:1px 14px 0;min-height:2.95em;line-height:1.5;font-size:clamp(15px,2.08vw,19px);max-height:34vh;overflow:auto;touch-action:pan-y}
+#talkWin .tkSay b{color:#105bd5}#talkWin .tkSay .no b{color:transparent}
+#talkWin .tkFoot{display:flex;align-items:center;justify-content:space-between;padding:0 6px 1px 13px}
+#talkWin .tkCount{color:#6278a6;font-size:13px;font-variant-numeric:tabular-nums}
+#talkWin .tkNext{position:static;display:flex;gap:6px;align-items:center;justify-content:center;min-width:104px;width:auto;height:33px;padding:0 15px;color:white;background:linear-gradient(#71caff,#358ef4 55%,#1375d4);border:1px solid #2864c9;border-radius:20px;box-shadow:inset 0 0 0 1.5px #c9eeff,0 2px 3px #94b0dc99;text-shadow:0 1px 2px #14418d;animation:none;font-size:16px;font-weight:600}
+#talkWin .tkNext svg{width:15px;height:15px;transform:rotate(-90deg)}
+#talkWin.asking .tkNext{display:none}
+#talkWin .tkShut{right:1px;top:0;width:42px;height:42px;border:0;box-shadow:none;background:none;color:white;z-index:2}
+#talkWin .tkShut svg{width:25px;height:25px;border:1px solid #4768a6;background:linear-gradient(#a9c9ff,#587ec8);border-radius:6px;box-shadow:inset 0 1px white;filter:none;padding:2px}
+#talkWin .tkAsk,#talkWin.lying .tkAsk,#talkWin.lying .tkAsk.many{right:var(--edge);gap:7px;overflow-y:auto;touch-action:pan-y;padding:3px;overscroll-behavior:contain}
+#talkWin.lying .tkAsk.many{width:min(550px,56vw)}
+#talkWin .tkAsk button,#talkWin.lying .tkAsk button{border:1.5px solid #6584c4;border-radius:14px;background:linear-gradient(#fff,#e5efff);box-shadow:inset 0 0 0 2px white;color:#274277;text-shadow:none;gap:8px;padding:5px 9px;min-height:44px;line-height:1.34;font-size:15px;touch-action:pan-y}
+#talkWin .tkAsk button.main{border-color:#195db5;background:linear-gradient(#4da8ff,#166acc);color:white;text-shadow:0 1px 2px #154178}
+#talkWin .tkAsk em,#talkWin.lying .tkAsk em{background:none;box-shadow:none;color:inherit;width:22px;height:22px}
+#talkWin .tkAsk em svg{width:18px;height:18px}
+#talkWin.lying.asking .tkFoot{display:none}
+#talkWin.lying.asking .tkSay{min-height:1.5em;margin-bottom:6px}
+@media(max-height:360px){#talkWin.lying .tkPage{gap:4px}#talkWin.lying .tkSay{font-size:15px}}
 @media(prefers-reduced-motion:reduce){#talkWin,${W}*{animation-duration:.01s!important;animation-delay:0s!important}}`}))
 const win=$('div',{id:'talkWin',hidden:true});win.tabIndex=-1;win.setAttribute('role','dialog');win.setAttribute('aria-modal','true');win.setAttribute('aria-labelledby','tkWho')
-win.innerHTML=`<div class="tkAsk" role="group" aria-label="คำตอบ"></div><section class="tkPage"><i class="c1"></i><i class="c2"></i><i class="e1"></i><i class="e2"></i><i class="e3"></i><div class="tkName"><em></em><b id="tkWho"></b><small></small></div><p class="tkSay" aria-hidden="true"></p><span class="tkNext">${svg(P.down)}</span></section><p class="tkLive" aria-live="polite"></p><button type="button" class="tkShut" aria-label="จบการคุย">${svg(P.shut)}</button>`
+win.innerHTML=`<div class="tkAsk" role="group" aria-label="คำตอบ"></div><section class="tkPage"><div class="tkName"><em></em><b id="tkWho"></b><small></small></div><p class="tkSay" aria-hidden="true"></p><div class="tkFoot"><span class="tkCount"></span><span class="tkNext"><span class="tkLabel"></span>${svg(P.down)}</span></div><button type="button" class="tkShut" aria-label="จบการคุย">${svg(P.shut)}</button></section><p class="tkLive" aria-live="polite"></p>`
 document.body.append(win);const q=s=>win.querySelector(s),page=q('.tkPage'),say=q('.tkSay'),ask=q('.tkAsk'),live=q('.tkLive')
 let who=null,now=null,line=0,timer=0,left=[],open=false,answers=false,token=0
 const cut=(()=>{try{const s=new Intl.Segmenter('th',{granularity:'grapheme'});return t=>[...s.segment(t)].map(x=>x.segment)}catch{return t=>t.match(/[\s\S][\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\u0300-\u036f]*/g)||[]}})()
@@ -39,19 +67,28 @@ function snd(k){const s=api.sound&&api.sound();if(!s)return;const t=s.now(),v=wh
  else if(k==='open'){s.noise(t,.20,{type:'bandpass',f0:1800,f1:4600,q:.7,gain:.13,attack:.07});for(const [f,d] of [[1175,0],[1568,.08]])s.tone(t+d,.5,{type:'triangle',f0:f,f1:f*.998,gain:.06,attack:.004})}
  else if(k==='pick'){s.tone(t,.12,{type:'sine',f0:620,f1:1180,gain:.12,attack:.004});s.noise(t,.07,{type:'highpass',f0:5200,f1:3600,q:.8,gain:.06,attack:.01})}}
 /* ---- one line: the whole text is laid out at once and becomes visible from the front, so no word jumps to the next row ---- */
-function write([mood,text]){clearTimeout(timer);token++;win.classList.remove('done','asking');say.textContent='';live.textContent=text.replace(/\*/g,'');left=[]
+function write([mood,text]){
+ q('.tkCount').textContent=(line+1)+' / '+now.say.length
+ q('.tkLabel').textContent=line+1<now.say.length?'ถัดไป':'จบการคุย'
+ say.scrollTop=0
+ clearTimeout(timer);token++;win.classList.remove('done','asking');say.textContent='';live.textContent=text.replace(/\*/g,'');left=[]
  text.split('*').forEach((t,i)=>{if(!t)return;const a=$(i%2?'b':'span'),b=$(i%2?'b':'span'),h=$('span',{className:'no'},b);b.textContent=t;say.append(a,h);left.push({a,b,h,c:cut(t),n:0})});who.mood(mood||'smile');if(calm.matches){all();return}timer=setTimeout(next,line||!open?60:420)}
 let beat=0
 function next(){const s=left[0];if(!s){who.hush();finish();return}const ch=s.c[s.n++];s.a.textContent=s.c.slice(0,s.n).join('');s.b.textContent=s.c.slice(s.n).join('');if(s.n>=s.c.length){s.h.remove();left.shift()}
  for(const x of ch)who.speak(x);if(!/\s/.test(ch)&&++beat%3===0)snd('pip');timer=setTimeout(next,/[.,!?…]/.test(ch)?190:/\s/.test(ch)?105:36)}
 function all(){clearTimeout(timer);for(const s of left){s.a.textContent=s.c.join('');s.h.remove()}left=[];who.hush();finish()}
 function finish(){win.classList.add('done');if(line>=now.say.length-1&&now.ask)choose()}
-function choose(){if(answers)return;answers=true;win.classList.add('asking');ask.textContent='';ask.classList.toggle('many',now.ask.length>3);now.ask.forEach((o,i)=>{const b=$('button',{type:'button',className:o.main?'main':''},$('em',{innerHTML:svg(P[o.icon]||P.chat)}),$('span',{textContent:o.text}));if(o.n)b.append($('span',{className:'n',textContent:o.n}));b.style.setProperty('--i',i);b.onclick=e=>{e.stopPropagation();if(!answers)return;snd('pick');const to=o.go();if(to)turn(to);else if(to===null)close()};ask.append(b)});seat()}
-const seat=()=>{const r=page.offsetHeight+(innerHeight-page.offsetTop-page.offsetHeight);ask.style.bottom=r+34+'px'}
+function choose(){if(answers)return;answers=true;win.classList.add('asking');ask.textContent='';ask.scrollTop=0;ask.classList.toggle('many',now.ask.length>2);now.ask.forEach((o,i)=>{const b=$('button',{type:'button',className:o.main?'main':''},$('em',{innerHTML:svg(P[o.icon]||P.chat)}),$('span',{textContent:o.text}));if(o.n)b.append($('span',{className:'n',textContent:o.n}));b.style.setProperty('--i',i);b.onclick=e=>{e.stopPropagation();if(!answers)return;snd('pick');const to=o.go();if(to)turn(to);else if(to===null)close()};ask.append(b)});seat()}
+const seat=()=>{
+ const top=12
+ ask.style.bottom=(win.clientHeight-page.offsetTop+6)+'px'
+ ask.style.maxHeight=max(0,page.offsetTop-top-6)+'px'
+}
+if(window.ResizeObserver)new ResizeObserver(()=>{if(open&&answers)seat()}).observe(page)
 function turn(p){now=p;line=0;answers=false;ask.textContent='';write(p.say[0])}
 function on(){if(!open||performance.now()-since<260)return;if(left.length){all();return}if(answers)return;if(line<now.say.length-1){line++;snd('leaf');write(now.say[line]);return}if(!now.ask)close()}
 let since=0
-function start(p){if(open)return;who=p;open=true;since=performance.now();win.classList.toggle('lying',innerWidth>innerHeight);win.classList.remove('out','done','asking');page.style.setProperty('--hue',p.hue||'#b3242f');q('#tkWho').textContent=p.name;q('.tkName small').textContent=p.title||'';q('.tkName em').innerHTML=svg(P[p.icon]||P.chat);say.textContent='';ask.textContent='';answers=false;win.hidden=false;api.opened&&api.opened(p);snd('open');win.focus({preventScroll:true});now=p.begin();line=0;write(now.say[0])}
+function start(p){if(open)return;who=p;open=true;since=performance.now();win.classList.toggle('lying',innerWidth>innerHeight);win.classList.remove('out','done','asking');page.style.setProperty('--hue',p.hue||'#b3242f');q('#tkWho').textContent=p.name;q('.tkName small').textContent=p.title||'';q('.tkName em').innerHTML=p.icon==='star'?'<svg viewBox="0 0 56 46" aria-hidden="true"><g stroke-linejoin="round" stroke-width="1.3"><path fill="#fffef9" stroke="#80729f" d="M14 31Q16 12 51 2Q53 9 39 16Q54 12 43 22L36 25Q45 25 36 31Q27 36 14 31Z"/><path fill="none" stroke="#c4bcdf" d="M21 26L40 12M23 28L38 21M24 30L33 28"/><path fill="#ffdc84" stroke="#855a40" d="M15 10L29 27L15 44L1 27Z"/><path fill="#2383df" stroke="#304b9f" d="M15 15L24 27L15 39L6 27Z"/><path fill="#bffaff" d="M15 16L23 27L15 24L7 27Z"/><path fill="#56dfff" d="M7 27L15 24V38Z"/></g></svg>':svg(P[p.icon]||P.chat);say.textContent='';ask.textContent='';answers=false;win.hidden=false;api.opened&&api.opened(p);snd('open');win.focus({preventScroll:true});now=p.begin();line=0;write(now.say[0])}
 // then: what comes right after (the mailbox) keeps the camera where it is
 function close(then){if(!open)return;open=false;clearTimeout(timer);left=[];who.hush();win.classList.add('out');const w=who;if(win.contains(document.activeElement))document.activeElement.blur();setTimeout(()=>{if(!open){win.hidden=true;win.classList.remove('out')}},calm.matches?0:230);api.closed&&api.closed(w,then)}
 win.addEventListener('click',on);q('.tkShut').addEventListener('click',e=>{e.stopPropagation();snd('leaf');close()})

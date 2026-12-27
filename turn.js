@@ -1,8 +1,8 @@
 /* On a phone the game is always drawn lying down. A page cannot turn an iPhone's screen, so while the phone stands the game turns itself:
    the body is laid out as wide as the phone is tall and rotated a quarter, and everything that asks for a size,
    a finger's place or an element's box gets the answer in the game's own directions. While nothing is turned,
-   nothing on the page is touched. Only while somebody writes does the page stand upright with the phone's own keyboard.
-   window.realmTurn -> {want, now, can, stand(v): keep it upright for a while} */
+   nothing on the page is touched. The game stays landscape during text entry. The operating system controls its own keyboard.
+   window.realmTurn -> {want, now, can, stand(): recheck layout} */
 (()=>{
 const root=document.documentElement
 const own=k=>{const d=Object.getOwnPropertyDescriptor(window,k);return d&&d.get?()=>d.get.call(window):()=>root['client'+k.slice(5)]}
@@ -52,16 +52,22 @@ function dress(){
  const S=turn>0?['right','bottom','left','top']:['left','top','right','bottom']
  const d=lost(),foot=E(S[1])
  frame.textContent=`:root{${u(H,W)};--t-t:${E(S[0])};--t-r:${d>30&&turn>0?`max(${foot},34px)`:foot};--t-b:${E(S[2])};--t-l:${E(S[3])}}
-html{height:${d?H+'px':'100%'};overflow:hidden;background:#081634}body.turned{position:${d?'absolute':'fixed'};left:0;top:0;right:auto;bottom:auto;margin:0;width:${H}px;height:${W}px;overflow:hidden;transform-origin:0 0;transform:${turn>0?`translate(${W}px,0) rotate(90deg)`:`translate(0,${H}px) rotate(-90deg)`}}`
+html{height:${d?H+'px':'100%'};overflow:hidden;background:#081634}body.turned{position:${d?'absolute':'fixed'};left:0;top:0;right:auto;bottom:auto;margin:0;width:${H}px;height:${W}px;overflow:hidden;transform-origin:0 0;transform:${turn>0?`translate(${W}px,0) rotate(90deg)`:`translate(0,${H}px) rotate(-90deg)`}}
+/* Top-layer dialogs use the viewport, outside the transformed game body. */
+body.turned dialog#friendsSky[open]{position:fixed;inset:auto;left:${W/2}px;top:${H/2}px;margin:0;transform-origin:center;transform:translate(-50%,-50%) rotate(${turn*90}deg);box-sizing:border-box}
+body.turned #friendsSky main{grid-template:minmax(0,1fr)/clamp(120px,calc(22 * var(--tw)),182px) minmax(0,1fr)}
+body.turned #friendsSky nav{flex-direction:column;overflow-y:auto}
+body.turned #friendsSky nav button{flex:none}
+body.turned #friendsSky input{user-select:text;-webkit-user-select:text}`
  if(!frame.isConnected)document.head.append(frame);frame.media='all'}
 function undress(){for(const [e,c] of made){if(c.media===null)e.removeAttribute('media');else e.media=c.media;c.style.media='not all'}frame.media='not all'}
 /* ---- when to turn ---- */
 const desk=()=>matchMedia('(hover:hover) and (pointer:fine)').matches
-// Whoever writes needs the keyboard, and the phone draws that its own way up: the page stands with it, until he is done.
-let held=false // the page that shows which button of the browser to press stands with the phone, too: its arrow has to point at the real one
-const typing=()=>{const e=document.activeElement;return held||!document.body||!!e&&(e.tagName==='TEXTAREA'||e.tagName==='INPUT'&&!/^(checkbox|radio|range|button)$/.test(e.type))}
+// Text focus never changes the game orientation.
+
+const typing=()=>{const e=document.activeElement;return !document.body||!!e&&(e.tagName==='TEXTAREA'||e.tagName==='INPUT'&&!/^(checkbox|radio|range|button)$/.test(e.type))}
 function settle(tell){
- const w=realW(),h=realH(),to=w>h||desk()||typing()?0:1
+ const w=realW(),h=realH(),to=w>=h||desk()?0:1
  root.classList.remove('sideways') // the first picture was laid down by the page itself, before this file came
  if(to===turn&&(to===0||w===W&&h===H))return
  W=w;H=h;turn=to
@@ -73,7 +79,7 @@ const eye=new MutationObserver(()=>settle(true));eye.observe(document.body,{attr
 let eyes=0,keys=false
 // A field can go away together with its window, and a keyboard can be put away while its field is still open: so it is looked at again and again while somebody writes
 function look(){if(!typing()){clearInterval(eyes);eyes=0;keys=false;settle(true);return}
- const v=window.visualViewport;if(!v||desk())return;if(v.height*v.scale<realH()*.8)keys=true;else if(keys){keys=false;const e=document.activeElement;e&&e.blur()}}
+ const v=window.visualViewport;if(!v||desk())return;if((turn?v.width:v.height)*v.scale<realH()*.8)keys=true;else if(keys){keys=false;const e=document.activeElement;e&&e.blur()}}
 // A field gets and loses its place in the middle of a tap: the page may only turn when the tap is over, or the finger would end on something else. From one field to the next nothing turns
 let due=0;const soon=()=>{clearTimeout(due);due=setTimeout(()=>{settle(true);if(typing()&&!eyes)eyes=setInterval(look,200)},90)}
 addEventListener('focusin',soon);addEventListener('focusout',soon)
@@ -90,6 +96,6 @@ window.realmFull={changed:null,get can(){return !!(doc.fullscreenEnabled||doc.we
  // opened from an icon on the home screen: there is no browser round it to hide
  get app(){return !!navigator.standalone||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches&&!whole()},get framed(){return window.top!==window},
  async set(v){try{if(v){if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'});else root.webkitRequestFullscreen()}else if(whole()){if(doc.exitFullscreen)await doc.exitFullscreen();else doc.webkitExitFullscreen()}return true}catch{return false}}}
-window.realmTurn={get want(){return want},get now(){return turn},can:false,set(){},stand(v){held=!!v;settle(true)}}
+window.realmTurn={get want(){return want},get now(){return turn},can:false,set(){},stand(){settle(true)}}
 settle(false)
 })()
