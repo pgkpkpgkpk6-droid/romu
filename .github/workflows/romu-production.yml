@@ -1,0 +1,42 @@
+name: ROMU production
+on:
+  push:
+    branches: [live]
+permissions:
+  contents: read
+concurrency:
+  group: romu-production
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Trigger Cloudflare Pages if using a deploy hook
+        env:
+          HOOK: ${{ secrets.ROMU_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [[ -z "$HOOK" ]]; then
+            echo "Checking automatic Cloudflare Git deployments."
+          elif [[ "$HOOK" == https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/* ]]; then
+            curl -fsS --max-time 30 -X POST "$HOOK" -o /dev/null
+          else
+            echo "::error::Invalid Cloudflare Pages hook URL"
+            exit 1
+          fi
+      - name: Verify public release
+        run: |
+          expected=$(jq -er '.id | select(length>0)' version.json)
+          for attempt in {1..24}; do
+            if curl -fsS --max-time 6 "https://romu-game.pages.dev/version.json?check=$GITHUB_RUN_ID-$attempt" -o "$RUNNER_TEMP/actual.json" &&
+               jq -e --arg id "$expected" '.id==$id' "$RUNNER_TEMP/actual.json" >/dev/null; then
+              echo "Published $expected"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Production version mismatch. Check romu-game Pages Git integration, live branch and build logs."
+          exit 1
