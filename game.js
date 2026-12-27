@@ -2241,12 +2241,143 @@ restore()
 return {get open(){return active},restore,frame(dt){if(cv.clientWidth&&cv.clientHeight)heroView(cv,cv.clientWidth,cv.clientHeight,spin,dt)}}
 })()
 
+const quayFishing=(()=>{
+const root=document.createElement('div')
+root.id='romuDock';root.hidden=true
+root.innerHTML=`<style>#romuDock{position:fixed;inset:0;pointer-events:none;z-index:490;font:700 clamp(13px,2.3vmin,24px)/1.3 system-ui;color:#fff;touch-action:none;user-select:none}
+#romuDock [hidden],#romuDock[hidden]{display:none!important}
+#romuDock *{box-sizing:border-box}
+#romuDock button{pointer-events:auto;touch-action:manipulation;cursor:pointer;font:inherit;border:0;color:inherit;background:none;padding:0;display:grid;place-items:center}
+#romuDock button:active{filter:brightness(.8)}
+#romuDock .pin{position:absolute;transform:translate(-50%,-50%);height:3em;width:3em;color:#ffcf45;filter:drop-shadow(0 0 4px #e59d13)}
+#romuDock .pin svg{width:76%;height:76%}
+#romuDock .pin:after{content:'';position:absolute;bottom:1%;width:95%;height:18%;border:2px solid #62f7ff;border-radius:100%;box-shadow:0 0 9px #00cbff}
+#romuDock .spot{position:absolute;pointer-events:auto;left:68%;top:46%;width:clamp(155px,17vw,310px);transform:translate(-50%,-50%);animation:dockIn .25s ease-out;filter:drop-shadow(0 .25em .4em #0008)}
+@keyframes dockIn{from{opacity:0;transform:translate(-50%,-40%) scale(.85)}}
+#romuDock .spot img{display:block;width:100%}
+#romuDock .spot button,#romuDock .bait{position:absolute}
+#romuDock .dismiss,#romuDock .back{border-radius:50%;background:linear-gradient(#244f98,#101e45);box-shadow:0 0 0 2px #ffc860;width:2em;height:2em;font-size:1.08em;right:5%;top:4%}
+#romuDock .dismiss:after,#romuDock .cast:after{content:'';position:absolute;inset:-6px}
+#romuDock .bait{width:100%;text-align:center;top:51%;color:#fff2c6}
+#romuDock .cast{left:13%;width:78%;top:66%;height:19%;color:#102857;white-space:nowrap}
+#romuDock .lake{pointer-events:auto;position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(0deg,#050f31 0%,#061341ab 22%,transparent 48%,#0b184146 80%,#0a1437 100%),url(lake69.webp) center 33%/100% 163% no-repeat #142652}
+#romuDock .back{position:absolute;left:max(4vw,env(safe-area-inset-left));top:5%;font-size:1.3em}
+#romuDock .stock{position:absolute;right:6%;top:5%;background:#071938da;border:1px solid #d9ab52;border-radius:2em;padding:.5em 1em}
+#romuDock .meter{position:absolute;bottom:6%;left:12%;width:60%;text-align:center;font-size:1.25em;text-shadow:0 2px 4px #000}
+#romuDock .track{height:1.35em;margin:.55em 0 .3em;border:2px solid #ffe5a7;border-radius:2em;background:#12194e;position:relative}
+#romuDock .zone{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffd875,#ed9700,#ffe69a);box-shadow:0 0 12px #ffd756}
+#romuDock .needle{position:absolute;width:4px;height:160%;top:-30%;background:white;box-shadow:0 0 7px 3px cyan}
+#romuDock .gems{letter-spacing:.4em;color:#89eeff}
+#romuDock .pull{position:absolute;right:6%;bottom:6%;width:22vmin;height:22vmin;font-size:1.7em;border:3px solid #ffe19e;border-radius:50%;background:radial-gradient(at 50% 85%,#138dec,#0a215f 64%,#5486ea);box-shadow:0 0 0 3px #b67722,0 0 25px #56c8ff}
+#romuDock .result{position:absolute;text-align:center;background:#0c214bf5;padding:1.4em;border:2px solid #ffdb87;border-radius:1em;min-width:min(85%,22em);box-shadow:0 0 0 100vmax #04163a77;z-index:1}
+#romuDock .result strong{font-size:1.5em;color:#ffe69d}
+#romuDock .result button{border-radius:2em;background:#21487e;padding:.7em 1em;display:inline-block;margin:.4em}
+#romuDock .result .again{background:linear-gradient(#ffea92,#ffb229);color:#162855}
+@media(orientation:portrait){#romuDock .spot{left:auto;right:3%;top:33%;transform:translateY(-50%);animation:none}#romuDock .lake{background-size:100% 100%,auto 163%;background-position:center,69% 33%}#romuDock .meter{width:90%;left:5%;bottom:24%}#romuDock .pull{right:38%}}
+</style>
+<button class="pin" aria-label="ท่าตกปลา"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><circle cx="26" cy="6" r="4"/><path d="M26 10v16a9 9 0 0 1-18 0v-7l5 6"/></svg></button>
+<div class="spot" hidden><img alt="ท่าตกปลา" src="dock69.webp"><button class="dismiss" aria-label="ปิด">×</button><div class="bait"></div><button class="cast">⚓ เริ่มตกปลา</button></div>
+<div class="lake" role="dialog" aria-modal="true" aria-label="ตกปลา" hidden>
+<button class="back" aria-label="กลับท่า">←</button><div class="stock"></div>
+<div class="meter"><div class="prompt"></div><div class="track"><div class="zone"></div><div class="needle"></div></div><div class="gems"></div></div>
+<button class="pull">ดึง</button>
+<div class="result" hidden aria-live="polite"><strong></strong><p></p><button class="done">กลับท่า</button><button class="again">ตกอีกครั้ง</button></div></div>`
+document.body.append(root)
+const el=c=>root.querySelector('.'+c),pin=el('pin'),spot=el('spot'),lake=el('lake'),result=el('result'),needle=el('needle'),zone=el('zone'),marker=new T.Vector3()
+let inside=false,dismissed=false,key='',record,playing=false,start=0,progress=0,miss=0,pos=0,lo=0,width=0,last=0
+const fish=['ปลาคาร์ปจันทรา','ปลาหางเงิน','ปลาทองบัวหลวง','ปลากระดี่ดาว']
+function save(){try{localStorage.setItem(key,JSON.stringify(record));return true}catch{return false}}
+function loadDock(){
+ let id=''
+ try{id=JSON.parse(localStorage.getItem('nine.ids')||'{}').now||''}catch{}
+ key='romu.quay.v1.'+id
+ record={bait:18,count:0,best:0}
+ try{const a=JSON.parse(localStorage.getItem(key));if(a&&[a.bait,a.count,a.best].every(Number.isFinite)&&a.bait>=0&&a.bait<=18)record=a}catch{}
+}
+function panel(){
+ el('bait').textContent='🦐 เหยื่อ × '+record.bait
+ el('cast').textContent=record.bait?'⚓ เริ่มตกปลา':'รับเหยื่อฟรี'
+}
+function closeDock(){
+ playing=false;lake.hidden=true;resetControls();clock.getDelta();panel()
+}
+function round(){
+ start=performance.now();pos=0;width=.27-progress*.04;lo=.28+Math.random()*(.67-width)
+ zone.style.left=lo*100+'%';zone.style.width=width*100+'%';needle.style.left='0%'
+ el('gems').textContent='◆'.repeat(progress)+'◇'.repeat(3-progress)
+ el('prompt').textContent=miss?'พลาดได้อีก '+(2-miss)+' ครั้ง · ดึงในช่องทอง':'กดดึงเมื่ออยู่ในช่องทอง'
+}
+function begin(){
+ if(!inside)return
+ if(!record.bait){record.bait=18;save();panel();result.hidden=true;if(!playing)return}
+ resetControls();window.realmChat?.close();auto.set(false);S.walk=null;mochiRide.off()
+ record.bait--;save();progress=miss=0;last=0;playing=true
+ spot.hidden=pin.hidden=result.hidden=true;lake.hidden=false
+ el('stock').textContent='🦐 '+record.bait+'　จับได้ '+record.count+' ตัว'
+ round()
+}
+function finish(win){
+ if(win){
+  const kg=+(Math.random()*4.9+.1).toFixed(2)
+  record.count++;record.best=Math.max(kg,record.best)
+  result.querySelector('strong').textContent=fish[Math.floor(Math.random()*fish.length)]
+  result.querySelector('p').textContent=kg.toFixed(2)+' กก. · สถิติ '+record.best.toFixed(2)+' กก.'+(save()?'':' (บันทึกไม่ได้)')
+  el('stock').textContent='🦐 '+record.bait+'　จับได้ '+record.count+' ตัว'
+ }else{result.querySelector('strong').textContent='ปลาหลุดเบ็ด';result.querySelector('p').textContent='ลองดึงเมื่อเข็มอยู่ในแถบสีทอง'}
+ result.hidden=false;el('again').textContent=record.bait?'ตกอีกครั้ง':'เติมเหยื่อแล้วตกต่อ'
+}
+function pull(){
+ if(!playing||!result.hidden||performance.now()-last<190)return
+ last=performance.now()
+ if(pos>=lo&&pos<=lo+width){progress++;if(progress===3){finish(true);return}}
+ else if(++miss>=2){finish(false);return}
+ round()
+}
+el('cast').onclick=el('again').onclick=begin
+el('done').onclick=el('back').onclick=closeDock
+el('pull').onclick=pull
+el('dismiss').onclick=()=>{dismissed=true;spot.hidden=true}
+pin.onclick=()=>{if(inside){dismissed=false;spot.hidden=false}}
+window.addEventListener('keydown',e=>{
+ if(!playing)return
+ e.stopImmediatePropagation()
+ if(e.code==='Escape')closeDock()
+ else if(e.code==='Space'){e.preventDefault();if(!e.repeat)pull()}
+},true)
+return function frame(now){
+ if(playing){
+  if(vista||gate?.isOpen||field.travelling||P.down||away()){closeDock();root.hidden=true;return false}
+  if(result.hidden){
+   const phase=((now-start)/(1550-progress*160))%2
+   pos=Math.max(0,1-Math.abs(phase-1));needle.style.left=pos*100+'%'
+  }
+  return true
+ }
+ const d=Math.hypot(P.x-600,P.z-52)
+ if(d>14||vista||gate?.isOpen||field.travelling||P.down||fashion.open||menu.isOpen||bag.isOpen||hud.isOpen||CB.power.measuring||away()||document.body.matches('.loading,.gated')){
+  if(!root.hidden)root.hidden=true
+  if(d>5||vista||gate?.isOpen){inside=false;dismissed=false}
+  return false
+ }
+ if(!inside&&d<4.4){inside=true;loadDock();panel()}
+ if(d>5){dismissed=false;inside=false}
+ root.hidden=false
+ const hide=!inside||dismissed
+ if(spot.hidden!==hide)spot.hidden=hide
+ marker.set(600,.48,53.7).project(cam)
+ pin.hidden=marker.z>1||marker.z< -1||Math.abs(marker.x)>.93||Math.abs(marker.y)>.87
+ if(!pin.hidden){pin.style.left=(50+marker.x*50)+'%';pin.style.top=(50-marker.y*50)+'%'}
+ return false
+}
+})()
+
 function tick(now){
 if(!document.hidden&&!samplingDisplay)observeFrame(now)
 if(document.hidden||samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
 if(S.rate)S.rate.tick(now)
 if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
 let raw=min(.05,clock.getDelta()),dt=raw
+if(quayFishing(now??performance.now())){runLast=0;requestAnimationFrame(tick);return}
 if(fashion.open){runLast=0;fashion.frame(raw);requestAnimationFrame(tick);return}
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
 if(bag.isOpen){mochiRide.off();bag.frame(raw);requestAnimationFrame(tick);return}
