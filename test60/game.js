@@ -491,7 +491,7 @@ const soulIn={x:P.x,y:P.y,z:P.z,yaw:P.yaw,speed:0,air:0,vy:0,act:false,down:fals
 const bladeFX=swordEffects(T,s,!!r.softwareContext)
 const skillState=(()=>{
  const scene=s,canvas=r.domElement,SPAWN={x:spawnX,z:spawnZ,yaw:pi},TY=H,TAU=pi*2,clamp=(x,a,b)=>min(b,max(a,x)),lerp=(a,b,t)=>a+(b-a)*t
- const circles=[{x:maidX,z:maidZ,r:.40}],addCol=o=>circles.push(o),deepSea=()=>false,hitCol=(x,z,r)=>!allowed(x,z)||circles.some(c=>hypot(x-c.x,z-c.z)<r+c.r)
+ const circles=[{x:601,z:15.6,r:.84},{x:maidX,z:maidZ,r:.40}],addCol=o=>circles.push(o),deepSea=()=>false,hitCol=(x,z,r)=>!allowed(x,z)||circles.some(c=>hypot(x-c.x,z-c.z)<r+c.r)
  const std=o=>new T.MeshLambertMaterial({color:o.color}),LIN=x=>x
  const glow=document.createElement('canvas');glow.width=glow.height=64
  let g=glow.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32)
@@ -2019,12 +2019,185 @@ window.addEventListener('touchstart',e=>{
 for(const k of ['touchend','touchcancel','blur','pagehide'])window.addEventListener(k,cancelRescue,true)
 document.addEventListener('visibilitychange',cancelRescue)
 
+const fashion=(()=>{
+const cap=sheds[1],original=model.geometry,line=outfit.ink.geometry
+let suit,head,edge,active=false,preview=false,confirming=false,spin=0,token,state,drag=null
+// One skinned costume in bind coordinates. Keep the live eyes, hair and facial animation.
+function tailor(){
+ const pos=[],col=[],sk=[],wt=[],ix=[],honey=0xc68148,cream=0xffe4b3,inner=0xf29c83,cocoa=0x482636,red=0xc23c45,gold=0xffbc39
+ function patch(n,m,color,bone,f){
+  let off=pos.length/3,c=new T.Color(color)
+  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+   let t=j/m,a=i/n*Math.PI*2,[x,y,z,v=1]=f(a,t),[b,d=b,k=0]=typeof bone==='function'?bone(t):[bone]
+   pos.push(x,y,z);col.push(c.r*v,c.g*v,c.b*v);sk.push(ids.indexOf(b),ids.indexOf(d),0,0);wt.push(1-k,k,0,0)
+   let l=off+j*(n+1)+i;if(i<n&&j<m)ix.push(l,l+1,l+n+1,l+1,l+n+2,l+n+1)
+  }
+ }
+ function puff(b,c,x,y,z,w,h,r,lean=0){
+  patch(16,10,c,b,(a,t)=>{let v=Math.PI*t,u=Math.sin(v),p=w*u*Math.sin(a),q=-h*Math.cos(v);return [x+p*Math.cos(lean)-q*Math.sin(lean),y+q*Math.cos(lean)+p*Math.sin(lean),z+r*u*Math.cos(a),.79+.21*t]})
+ }
+ const blend=(b,d,k)=>[b,d,Math.min(1,Math.max(0,k))]
+ const torso=t=>blend(32,12,(t-.25)*2)
+ puff(torso,honey,0,1.037,.026,.234,.365,.194)
+ puff(torso,cream,0,1.028,.105,.168,.285,.13)
+ puff(32,cream,0,.825,-.178,.092,.09,.088)
+ for(let s of [-1,1]){
+  let arm=s>0?4:10,leg=s>0?27:31
+  patch(20,20,honey,t=>t<.7?blend(arm,arm-1,(.60-t)*5):blend(arm,12,(t-.7)*3.33),(a,t)=>{
+   let r=.087+.018*Math.sin(t*3.14);return [s*(.366-.245*t)+r*Math.sin(a),.90+.411*t+s*.56*r*Math.sin(a),-.003+r*Math.cos(a),.83+.15*t]})
+  puff(arm,honey,s*.15,1.252,0,.115,.108,.11)
+  puff(arm-2,honey,s*.389,.866,.003,.094,.119,.103,s*.54)
+  puff(arm-1,cream,s*.34,.945,0,.105,.044,.108,s*.54)
+  puff(arm-2,cream,s*.378,.87,.09,.041,.038,.019)
+  patch(20,22,honey,t=>t>.75?blend(leg,32,(t-.75)*4):blend(leg-1,leg,(t-.37)*5),(a,t)=>{
+   let r=.104+.021*t;return [s*(.18-.105*t)+r*Math.sin(a),.12+.785*t,-.03+.07*t+r*1.05*Math.cos(a),.83+.16*t]})
+  puff(leg-2,honey,s*.18,.107,.043,.126,.11,.178)
+  puff(leg-2,cream,s*.18,.182,-.024,.12,.045,.132)
+  for(let i=-1;i<=1;i++)puff(leg-2,cream,.18*s+i*.053,.079,.21-.017*Math.abs(i),.021,.024,.019)
+ }
+ // Sculpted open hood with piping around the face
+ patch(48,22,honey,0,(a,t)=>{const u=(.72-.30*Math.cos(a))*(1-t)+Math.PI*t;return [.221*Math.sin(u)*Math.sin(a),1.539+.278*Math.sin(u)*Math.cos(a),.24*Math.cos(u)-.014,.85+.13*Math.cos(a)]})
+ patch(48,8,cream,0,(a,t)=>{let u=.72-.30*Math.cos(a),v=t*Math.PI*2,w=.016*Math.cos(v);return [(.221*Math.sin(u)+w)*Math.sin(a),1.539+(.278*Math.sin(u)+w)*Math.cos(a),.24*Math.cos(u)-.014+.016*Math.sin(v)]})
+ for(let s of [-1,1]){
+  puff(0,honey,s*.161,1.739,-.016,.085,.085,.055)
+  puff(0,inner,s*.161,1.739,.026,.055,.055,.022)
+  puff(0,cocoa,s*.078,1.72,.145,.015,.019,.014)
+  puff(0,0xffffff,s*.075,1.726,.158,.005,.006,.004)
+  puff(0,inner,s*.106,1.69,.149,.021,.009,.009)
+  puff(12,red,s*.059,1.279,.195,.066,.047,.035,s*.35)
+ }
+ puff(0,cream,0,1.696,.18,.056,.036,.027)
+ puff(0,cocoa,0,1.707,.206,.019,.012,.008)
+ puff(12,red,0,1.309,0,.207,.06,.18)
+ puff(12,gold,0,1.268,.227,.039,.041,.035)
+ puff(12,cocoa,0,1.255,.261,.008,.009,.005)
+ let g=new T.BufferGeometry()
+ for(const [name,data,n] of [['position',pos,3],['color',col,3],['skinIndex',sk,4],['skinWeight',wt,4]])g.setAttribute(name,new T.BufferAttribute(name==='skinIndex'?new Uint16Array(data):new Float32Array(data),n))
+ g.setIndex(ix);g.computeVertexNormals()
+ let mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,emissive:0x35241b})
+ if('skinning' in mat)mat.skinning=true
+ suit=new T.SkinnedMesh(g,mat);suit.bind(model.skeleton,model.bindMatrix);suit.frustumCulled=false;suit.layers.enable(1);hero.add(suit)
+ function crop(src){
+  const h=new T.BufferGeometry(),a=[],p=src.attributes.position
+  for(let k in src.attributes)h.setAttribute(k,src.attributes[k])
+  for(let group of src.groups){const first=a.length
+   for(let i=group.start;i<group.start+group.count;i+=3){const [x,y,z]=src.index.array.subarray(i,i+3);if(group.materialIndex||Math.min(p.getY(x),p.getY(y),p.getY(z))>1.37)a.push(x,y,z)}
+   h.addGroup(first,a.length-first,group.materialIndex)
+  }
+  h.setIndex(a);return h
+ }
+ head=crop(original);edge=crop(line)
+}
+function wear(on){
+ if(on&&!suit)tailor()
+ if(suit)suit.visible=on
+ model.geometry=on?head:original;outfit.ink.geometry=on?edge:line
+ if(cap)cap.visible=!on&&faceButton.getAttribute('aria-pressed')==='true'
+}
+faceButton.addEventListener('click',()=>{if(suit?.visible&&cap)cap.visible=false})
+const price=299,account=()=>'romu.test60.honey.v1.'+(JSON.parse(localStorage.getItem('nine.ids')||'{}').now||'')
+function read(){const data=JSON.parse(localStorage.getItem(token)||'{}');return {owned:data.owned===true,equipped:data.owned===true&&data.equipped===true,diamonds:data.owned===true?201:500}}
+function restore(){try{token=account();state=read()}catch{state={owned:false,equipped:false,diamonds:0}}wear(state.equipped)}
+const ui=document.createElement('div')
+ui.id='honeyShop';ui.hidden=true
+ui.innerHTML=`<style>
+#honeyShop[hidden]{display:none!important}
+#honeyShop{position:fixed;inset:0;z-index:800;display:grid;place-items:center;background:radial-gradient(ellipse at 25% 20%,#5597bb,#15355b 85%);font:600 clamp(13px,3.7vh,21px)/1.35 system-ui;color:#593934;touch-action:none;user-select:none}
+#honeyShop *{box-sizing:border-box}
+#honeyShop section{width:min(92%,162vh,1000px);height:min(94%,620px);display:grid;grid-template-columns:48% 52%;grid-template-rows:16% 84%;border:3px solid #ffe5ac;outline:2px solid #653f38;border-radius:5vh;overflow:hidden;background:#fff6e2;box-shadow:0 3vh 8vh #0b204d99;font-size:clamp(12px,3.7vh,22px)}
+#honeyShop header{grid-column:1/3;display:flex;align-items:center;gap:1em;padding:0 2.5%;background:linear-gradient(#429ed0,#25649d);color:white;border-bottom:3px solid #f8c36e}
+#honeyShop strong{margin-right:auto;font-size:1.31em;text-shadow:0 2px #183865}
+#honeyShop button{font:inherit;font-weight:bold;color:#704533;background:linear-gradient(#fffefa,#ffdf9e);border:2px solid #cb8d4c;border-radius:2em;box-shadow:0 2px #885531;min-height:10vh;padding:0 .9em;touch-action:manipulation}
+#honeyShop button:active{transform:translateY(2px)}
+#honeyShop header button{background:#d75554;border-color:#ffcb9c;color:white;width:10vh;padding:0;font-size:1.4em}
+#honeyShop aside{position:relative;background:radial-gradient(ellipse 37% 5% at 50% 83%,#b2d7e4 65%,white 72%,#76b8d7 82%,transparent 90%),radial-gradient(circle at 50% 57%,#fff,#e0f6ff 50%,#79c6ef);border-right:2px solid #dfbd89;overflow:hidden}
+#honeyShop canvas{position:absolute;width:100%;height:98%;left:0;top:-2%;touch-action:none}
+#honeyShop aside div{position:absolute;bottom:3%;left:0;right:0;text-align:center;color:#25577f;font-size:.89em}
+#honeyShop article{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;padding:1% 3%;background:radial-gradient(#eed4aa66 1px,transparent 1px) 0 0/13px 13px,linear-gradient(#fffdf6,#fff1ce)}
+#honeyShop b{font-size:1.52em;color:#774123}
+#honeyShop small{font-size:.88em;color:#956547}
+#honeyShop i{font-style:normal;color:#fff;background:#c86b47;border-radius:2em;padding:.2em 1.2em;font-size:.84em}
+#honeyShop footer{display:flex;gap:.7em}
+#honeyShop footer button:last-child{color:white;background:linear-gradient(#49bddd,#1673b8);border-color:#b0ecff;box-shadow:0 2px #225682;text-shadow:0 1px #19486e}
+#honeyShop output{color:#206788;font-weight:bold}
+</style><section role="dialog" aria-label="ร้านแฟชั่น"><header><strong>✦ ร้านแฟชั่น</strong><span></span><button aria-label="ปิด">×</button></header><aside><canvas></canvas><div>↔ ลากเพื่อหมุนตัวละคร</div></aside><article><i>✦ คอลเลกชันน้ำผึ้ง ✦</i><b>ชุดหมีน้ำผึ้ง</b><small>ฮู้ดหูกลม โบแดง และอุ้งเท้านุ่ม ๆ<br>ชุดเต็มตัว • สวมใส่ถาวร</small><output aria-live="polite"></output><footer><button></button><button></button></footer><small>เพชรทดลอง • บันทึกในเครื่องนี้</small></article></section>`
+document.body.append(ui)
+const get=k=>ui.querySelector(k),cv=get('canvas'),tryOn=get('footer button'),buy=get('footer button:last-child'),msg=get('output')
+function paint(){
+ get('span').textContent='💎 '+state.diamonds+' เพชร'
+ tryOn.textContent=confirming?'ยกเลิก':preview?'ดูชุดเดิม':'ลองชุด'
+ buy.textContent=state.owned?state.equipped?'ถอดชุด':'สวมใส่':confirming?'ยืนยันซื้อ':'ซื้อชุด'
+ msg.textContent=state.owned?state.equipped?'เป็นเจ้าของแล้ว • สวมอยู่':'เป็นเจ้าของแล้ว':confirming?'ใช้ 299 เพชรซื้อแล้วสวมเลยไหม?':'💎 299 เพชร'
+ wear(preview)
+}
+function close(){if(!active)return;active=false;drag=null;ui.hidden=true;restore();show.close();resetControls();clock.getDelta()}
+get('header button').onclick=close
+tryOn.onclick=()=>{if(!confirming)preview=!preview;confirming=false;paint()}
+buy.onclick=()=>{
+ try{
+  if(token!==account()){close();return}
+  const saved=read()
+  if(saved.owned!==state.owned||saved.equipped!==state.equipped){state=saved;preview=state.equipped;confirming=false;paint();return}
+  if(!saved.owned&&!confirming){preview=confirming=true;paint();return}
+  if(!saved.owned&&saved.diamonds<price)return
+  const next={owned:true,equipped:!saved.equipped,diamonds:saved.diamonds-(saved.owned?0:price)}
+  localStorage.setItem(token,JSON.stringify(next));state=next;preview=state.equipped;confirming=false;paint();SFX.gem()
+ }catch{msg.textContent='บันทึกไม่ได้ กรุณาลองอีกครั้ง'}
+}
+cv.onpointerdown=e=>{drag=[e.pointerId,e.clientX];cv.setPointerCapture(e.pointerId)}
+cv.onpointermove=e=>{if(drag&&drag[0]===e.pointerId){spin+=(e.clientX-drag[1])*6/cv.clientWidth;drag[1]=e.clientX}}
+cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>drag=null
+window.addEventListener('keydown',e=>{if(active){e.stopImmediatePropagation();if(e.key==='Escape')close()}},true)
+const button=document.getElementById('shopButton')
+button.classList.remove('shutDoor');button.querySelector('em')?.remove();button.setAttribute('aria-label','ร้านแฟชั่น')
+button.onclick=()=>{
+ if(active||P.down||vista||S.act||field.travelling||away()||bag.isOpen||hud.isOpen||menu.isOpen||CB.power.measuring)return
+ window.realmChat.close();resetControls();mochiRide.off();auto.set(false);S.walk=null;restore();spin=0;confirming=false;preview=true;paint();show.open(viewer);ui.hidden=false;active=true
+}
+function placeBoutique(){
+ const x=601,z=15.6
+ const loader=new T.TextureLoader()
+ Promise.all([fetch('honey.bin').then(res=>{if(!res.ok)throw Error(res.status);return res.arrayBuffer()}),loader.loadAsync('honey.webp')]).then(([buf,map])=>{
+ const [n,count]=new Uint32Array(buf,0,2),g=new T.BufferGeometry()
+ const p=new Int16Array(buf,8,n*3),v=new Uint16Array(buf,8+n*6,n*2)
+ g.setAttribute('position',new T.BufferAttribute(Float32Array.from(p,k=>k/32000),3))
+ g.setAttribute('uv',new T.BufferAttribute(Float32Array.from(v,k=>k/65535),2))
+ g.setIndex(new T.BufferAttribute(new Uint16Array(buf,8+10*n,count),1))
+ map.flipY=false;map.encoding=T.sRGBEncoding
+ const stand=new T.Mesh(g,new T.MeshBasicMaterial({map,side:T.DoubleSide}))
+ stand.position.set(x,H(x,z)+1.17,z);stand.scale.setScalar(1.23);stand.rotation.y=-.44
+ const badge=document.createElement('canvas');badge.width=384;badge.height=96
+ const ctx=badge.getContext('2d');ctx.fillStyle='#442331';ctx.strokeStyle='#ffdf90';ctx.lineWidth=6
+ ctx.beginPath();ctx.moveTo(45,6);ctx.lineTo(339,6);ctx.arc(339,48,42,-Math.PI/2,Math.PI/2);ctx.lineTo(45,90);ctx.arc(45,48,42,Math.PI/2,Math.PI*1.5);ctx.fill();ctx.stroke()
+ ctx.fillStyle='#ffedbb';ctx.font='bold 49px system-ui';ctx.textAlign='center';ctx.fillText('✦ ร้านแฟชั่น ✦',192,65)
+ const title=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(badge),depthWrite:false}))
+ title.position.set(0,1.19,0);title.scale.set(1.52,.38,1);stand.add(title)
+ const base=new T.Mesh(new T.CircleGeometry(.78,32),new T.MeshBasicMaterial({color:0x170930,transparent:true,opacity:.38,depthWrite:false}))
+ base.rotation.x=-Math.PI/2;base.position.y=-.938;stand.add(base);s.add(stand);stand.updateMatrixWorld(true)
+ const ray=new T.Raycaster(),box=new T.Box3().setFromObject(stand),pt=new V()
+ let down=null
+ screen.addEventListener('pointerdown',e=>{down=e.isPrimary?[e.pointerId,e.clientX,e.clientY]:null},true)
+ screen.addEventListener('pointerup',e=>{
+  if(!down||down[0]!==e.pointerId||Math.hypot(e.clientX-down[1],e.clientY-down[2])>10||!inTown()||Math.hypot(P.x-x,P.z-z)>12)return
+  const b=screen.getBoundingClientRect()
+  ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},cam)
+  if(ray.ray.intersectBox(box,pt)&&ray.intersectObjects([stand,title],false).length)button.click()
+ },true)
+ }).catch(err=>console.warn('Fashion stand',err))
+}
+placeBoutique()
+
+restore()
+return {get open(){return active},restore,frame(dt){if(cv.clientWidth&&cv.clientHeight)heroView(cv,cv.clientWidth,cv.clientHeight,spin,dt)}}
+})()
+
 function tick(now){
 if(!document.hidden&&!samplingDisplay)observeFrame(now)
 if(document.hidden||samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
 if(S.rate)S.rate.tick(now)
 if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
 let raw=min(.05,clock.getDelta()),dt=raw
+if(fashion.open){runLast=0;fashion.frame(raw);requestAnimationFrame(tick);return}
 if(menu.isOpen||hud.isOpen){stillFor-=raw;if(stillFor<=0){stillFor=.35;if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}requestAnimationFrame(tick);return}
 if(bag.isOpen){mochiRide.off();bag.frame(raw);requestAnimationFrame(tick);return}
 if(S.post&&S.post.view.on){ // with Letty: the village lives on, he stands and waits, nothing of the fight moves
@@ -2158,7 +2331,7 @@ if(window.makeDart){const MOVES=['rush','sweep','lift','burst'],near=()=>{if(P.x
  S.mateWind=(m,yaw)=>{const q=(m.x-P.x)**2+(m.z-P.z)**2;S.dart.show(()=>m,yaw);if(q<400)SFX.far(.55*(1-q/400),()=>SFX.slip())};S.mateDrink=(m,k)=>{const q=(m.x-P.x)**2+(m.z-P.z)**2;k=k==='blue'?'blue':'red';S.potions.fizz(k,()=>m);if(q<225)SFX.far(.5*(1-q/225),()=>SFX.drink(k))}
  if(pad)pad.join({foe:near,act:()=>!!S.act,always:()=>padMode()==='open'})}
 const padFrame=dt=>{if(!S.dart)return;S.dart.frame(dt);S.potions.frame(dt);if(pad){pad.dial('dash',S.dart.left,S.dart.all);pad.frame(dt)}}
-gate=makeGate({KEYS:['nine.realm.forest.training.1','nine.coins','nine.loot','nine.bag','nine.quest','nine.mail'],load:()=>{CB.restore();S.link&&S.link.fresh();maidFresh=true;maidMet=0;maidWait=.8},enter:map=>{const far=P.x>300;if(map==='field'&&far||map==='town'&&!far){const w=map==='field'?{x:0,z:48.2,yaw:Math.PI}:{x:608.7,z:-35.4,yaw:0};P.x=w.x;P.z=w.z;P.y=H(P.x,P.z);P.yaw=w.yaw;P.vx=P.vz=0;P.real=0;yaw=w.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false)}switchView(false)},chime:()=>{try{SFX.win()}catch{}},stop:()=>switchView(true),
+gate=makeGate({KEYS:['nine.realm.forest.training.1','nine.coins','nine.loot','nine.bag','nine.quest','nine.mail'],load:()=>{CB.restore();fashion.restore();S.link&&S.link.fresh();maidFresh=true;maidMet=0;maidWait=.8},enter:map=>{const far=P.x>300;if(map==='field'&&far||map==='town'&&!far){const w=map==='field'?{x:0,z:48.2,yaw:Math.PI}:{x:608.7,z:-35.4,yaw:0};P.x=w.x;P.z=w.z;P.y=H(P.x,P.z);P.yaw=w.yaw;P.vx=P.vz=0;P.real=0;yaw=w.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false)}switchView(false)},chime:()=>{try{SFX.win()}catch{}},stop:()=>switchView(true),
  badge(save){let level=1;try{level=JSON.parse(save['nine.realm.forest.training.1']).level||1}catch{}return {level,coins:(+save['nine.coins']||0).toLocaleString('en-US'),pic:document.getElementById('pic').src}}})
 window.realmThrift?.watch(r);gate.open();tick()}
 start().catch(e=>{if(!/3 มิติ/.test(hint.textContent))hint.textContent=e.message;window.realmDoor?.fail?.(hint.textContent)})
