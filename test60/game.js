@@ -2102,55 +2102,73 @@ const ui=document.createElement('div')
 ui.id='honeyShop';ui.hidden=true
 ui.innerHTML=`<style>
 #honeyShop[hidden]{display:none!important}
-#honeyShop{position:fixed;top:0;left:0;right:0;bottom:0;z-index:800;display:grid;place-items:center;background:#0b183880 center/cover;font:700 min(3.9vmin,2.13vmax,23px)/1.35 system-ui;color:#53392e;touch-action:none;user-select:none;isolation:isolate}
-#honeyShop:before{content:"";position:absolute;inset:0;background:linear-gradient(#13234c70,#11152bb0);z-index:-1}
+#honeyShop{position:fixed;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;isolation:isolate;z-index:800;background:#224c76 center/cover;font:600 min(4.05vmin,2.09vmax,23px)/1.32 system-ui;color:#415678;touch-action:none;user-select:none}
+#honeyShop:before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;z-index:-1;background:linear-gradient(#16345999,#121e42bb)}
 #honeyShop *{box-sizing:border-box}
-#honeyShop section{position:relative;display:grid;grid-template-columns:46% 54%;width:42em;height:21em;margin-top:1.4em;padding:.56em;overflow:visible;background:linear-gradient(#fffbe9,#f6dda9);border:.15em solid #fff6cf;border-radius:1.6em;box-shadow:0 0 0 .15em #cc9045,0 0 0 .26em #5e3729,0 .4em 0 .19em #733d28,0 1em 2em #0f0b29bb}
-#honeyShop button{all:unset;display:grid;place-items:center;position:relative;box-sizing:border-box;cursor:pointer;touch-action:manipulation;font:inherit;line-height:1;white-space:nowrap}
-#honeyShop button:active{transform:translateY(.16em)}
-#honeyShop button:focus-visible{outline:3px solid #3ba7fc}
-#honeyShop header{position:absolute;z-index:3;top:-1.52em;left:0;width:100%;display:grid;justify-items:center}
-#honeyShop strong{position:relative;display:grid;place-items:center;width:10em;height:2.08em;font-size:1.29em;color:#fffdf4;text-shadow:0 .1em #18396f;background:linear-gradient(#6fc8ff,#3788d9 47%,#2367b7 48%,#3559a7);box-shadow:inset 0 0 0 .09em #fff7c4,0 0 0 .1em #874f32,0 .18em .2em #57351955;border:.12em solid #eba64a;border-radius:.45em .45em 1.2em 1.2em}
-#honeyShop strong:before,#honeyShop strong:after{content:"✦";color:#fff0a9;position:absolute;left:.75em;font-size:.78em}
-#honeyShop strong:after{right:.75em;left:auto}
-#honeyShop header svg{position:absolute;width:21.4em;height:3.8em;top:-.59em;filter:drop-shadow(0 .1em .07em #4a301980)}
-#honeyShop header button{position:absolute;right:-.72em;top:.58em;width:2.65em;height:2.65em;border-radius:50%;background:linear-gradient(#ffab82,#ef6152 49%,#d34239 51%,#b92f34);color:white;border:.18em solid #fff2bf;box-shadow:0 0 0 .12em #80432c,0 .18em .18em #6d38268c}
-#honeyShop header button:before,#honeyShop header button:after{content:"";position:absolute;width:1.24em;height:.26em;border-radius:1em;background:#fffde8;transform:rotate(45deg)}
-#honeyShop header button:after{transform:rotate(-45deg)}
-#honeyShop aside{position:relative;background:linear-gradient(#e5f8ff30,#ffffefa1),url('realms.webp') center/300% 100%;border:.11em solid #b88751;box-shadow:inset 0 0 0 .13em #fff7d2;overflow:hidden;border-radius:1.1em}
-#honeyShop aside:before{content:"";position:absolute;top:72%;left:11%;right:11%;bottom:8%;border-radius:50%;background:radial-gradient(ellipse,#ffe9ba 42%,#ffe098 53%,#cc924a 54%,#fff1bd 56%,#ffe09a 63%,#bc804b 64%,#f9bc63 68%,#fff7cb 69%);box-shadow:0 .35em #b57a4b,0 .48em #7d5735,0 .7em 1em #6b522c55}
-#honeyShop canvas{position:absolute;display:block;width:100%;height:99%;top:-5%;left:0;touch-action:none;cursor:grab}
-#honeyShop aside div{position:absolute;bottom:1.6%;left:0;right:0;text-align:center;color:#fff;font-size:.84em;text-shadow:0 1px 2px #1c2951;background:linear-gradient(90deg,transparent,#274263b8 25% 75%,transparent);pointer-events:none}
-#honeyShop article{margin:.7em .2em 0 .8em;display:grid;grid-template-rows:2em 1fr 2.7em 3em;gap:.5em;min-width:0}
-#honeyShop .wallet{display:flex;align-items:center;justify-content:flex-end;color:#745136;font-size:.86em}
-#honeyShop .wallet span{display:flex;align-items:center;margin-left:.6em;background:#69442f;color:white;border-radius:1em;padding:.14em .9em;box-shadow:0 1px white,inset 0 .13em .2em #392216}
-#honeyShop .jewel{margin:0 .3em;width:1.55em;height:1.4em;vertical-align:middle;filter:drop-shadow(0 1px 1px #29245966)}
-#honeyShop .card{border:.1em solid #dab67c;border-radius:.95em;box-shadow:inset 0 0 0 .12em white,0 .1em #fff7dd;background:linear-gradient(130deg,#fffdf3,#fff4dd);padding:.65em .8em;display:flex;flex-direction:column;justify-content:space-evenly}
-#honeyShop .item{display:flex;align-items:center}
-#honeyShop .item svg{margin-right:.75em;width:4.7em;height:4.7em;background:radial-gradient(#fff6a9,#ffa643);border:.13em solid #d28b38;border-radius:.84em;box-shadow:inset 0 0 0 .13em #fff8bf,0 .12em .2em #91592e38}
-#honeyShop b{font-size:1.38em;display:block;color:#81432a}
-#honeyShop i{font-style:normal;font-size:.78em;border-radius:.55em;padding:.1em .55em;background:#d7eee8;color:#2b7066}
-#honeyShop small{border-top:.09em dashed #d5ad75;padding-top:.6em;font-size:.91em;color:#805b42}
-#honeyShop output{display:flex;align-items:center;justify-content:center;gap:0;border-radius:.64em;background:#f1d49e;box-shadow:inset 0 .11em .15em #b977484d,0 1px #fff6dd;color:#66431e}
-#honeyShop output span{font-size:1.2em;color:#1963a8;margin-right:.25em}
-#honeyShop footer{display:grid;grid-template-columns:1fr 1.2fr;gap:.6em;padding:.08em .14em .28em}
-#honeyShop footer button{border-radius:2em;background:linear-gradient(#fffefa,#fff2ca 48%,#ffe4a8 49%,#ffd27e);color:#744225;box-shadow:inset 0 0 0 .1em #fff9cf,0 0 0 .11em #b88140,0 .24em #9d5a2b}
-#honeyShop footer button:last-child{background:linear-gradient(#83e2ff,#49b9fa 47%,#2294e5 49%,#2170cb);color:white;text-shadow:0 .1em #245190;box-shadow:inset 0 0 0 .1em #a1eeff,0 0 0 .11em #24508a,0 .24em #214e89}
+#honeyShop section{width:42.8em;height:22em;display:grid;grid-template-columns:54% 1fr;grid-template-rows:5.4em 1fr;gap:.58em;position:relative}
+#honeyShop button{all:unset;box-sizing:border-box;display:grid;place-items:center;position:relative;cursor:pointer;font:inherit;line-height:1.15;touch-action:manipulation;white-space:nowrap}
+#honeyShop button:focus-visible{outline:.15em solid #4488ff}
+#honeyShop button:active{transform:translateY(.1em)}
+#honeyShop header,#honeyShop aside,#honeyShop article{position:relative;border-radius:1.08em;border:.14em solid #fffdf4;box-shadow:0 0 0 .1em #c89951,0 .18em 0 .07em #9b643d,0 .4em .85em #0c1e414f}
+#honeyShop header{display:flex;align-items:center;background:linear-gradient(125deg,#fff3cd,#ffe5cb);padding:.48em .64em}
+#honeyShop .brand{display:grid;justify-items:center;width:6.7em;color:#995238;font-weight:800}
+#honeyShop .brand svg{width:2.8em;height:2.3em;margin-bottom:.13em}
+#honeyShop .tile{background:linear-gradient(#fffdf4,#fff7ea);box-shadow:inset 0 0 0 .11em #ec9961,0 0 0 .09em white,0 .12em .26em #d1986552;border-radius:.77em;display:flex;flex:1;height:100%;padding:.28em .6em;color:#845037;text-align:left}
+#honeyShop .tile>svg:first-child{width:3.3em;height:3.3em;margin-right:.5em}
+#honeyShop .tile small{display:flex;align-items:center;color:#4267a4;margin-top:.19em}
+#honeyShop .tile:after{content:'✓';margin-left:auto;background:#fa9961;border-radius:50%;width:1.4em;height:1.4em;display:grid;place-items:center;color:white}
+#honeyShop header .exit{position:absolute;left:40.39em;top:-.57em;width:2.58em;height:2.58em;border:.15em solid #fffdf6;background:linear-gradient(#ffa88d,#f26357 55%,#d64a43);border-radius:50%;box-shadow:0 0 0 .1em #a6543b,0 .15em .3em #83332266;z-index:7}
+#honeyShop .exit:before,#honeyShop .exit:after{content:'';position:absolute;width:1.24em;height:.23em;border-radius:1em;transform:rotate(45deg);background:white}
+#honeyShop .exit:after{transform:rotate(-45deg)}
+#honeyShop aside{overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#fffdf5e6,#dbecffc4 52%,#91b6edb5),url('realms.webp') center/300% 100%;box-shadow:inset 0 0 1.2em #7499d188,0 0 0 .1em #c89951,0 .18em 0 .07em #9b643d}
+#honeyShop aside:before{content:'';position:absolute;top:73%;height:19%;left:19%;right:19%;border-radius:100%;background:radial-gradient(ellipse,#c7e2ff,#effaff 53%,#c0daff 54%,white 58%,#bddcff 60%,#f7fcff 69%);box-shadow:0 .24em #92afd9,0 .38em #f6faff,0 .62em 1em #52629e80}
+#honeyShop canvas{position:absolute;left:0;top:-8%;width:100%;height:109%;display:block;cursor:grab;touch-action:none}
+#honeyShop .tag{position:absolute;top:.6em;left:0;padding:.2em 1.5em .2em .8em;background:linear-gradient(90deg,#4364a4,#6c97dbe6);clip-path:polygon(0 0,100% 0,88% 50%,100% 100%,0 100%);color:white;font-size:.85em;pointer-events:none}
+#honeyShop .turn{position:absolute;top:47%;width:2.75em;height:2.75em;background:#ffffffdf;color:#4872b3;box-shadow:inset 0 0 0 .1em white,0 .13em #85a5d0;border-radius:50%;left:.85em}
+#honeyShop .turn:last-child{left:auto;right:.85em}
+#honeyShop .turn svg{width:1.65em;height:1.65em}
+#honeyShop .turn:last-child svg{transform:scaleX(-1)}
+#honeyShop article{grid-column:2;grid-row:1/3;display:grid;grid-template-rows:2.25em 5.65em 1fr 2.6em 2.85em;gap:.45em;padding:.45em .85em .8em;background:linear-gradient(145deg,#fffdf3,#fffcf5 60%,#fff1d9);overflow:hidden}
+#honeyShop .wallet{display:flex;align-items:center;font-size:.85em;margin-right:1.8em;color:#876040}
+#honeyShop .wallet span{display:flex;align-items:center;margin-left:.55em;background:#edf4ff;color:#335b96;border:1px solid #c7d8ef;border-radius:2em;padding:.11em .9em .11em .28em}
+#honeyShop .jewel{width:1.5em!important;height:1.35em!important;margin:0 .25em 0 0!important;vertical-align:middle;filter:drop-shadow(0 1px 1px #35598638)}
+#honeyShop .item{display:flex;align-items:center;background:linear-gradient(100deg,#fff1db,transparent);border-radius:.8em}
+#honeyShop .item svg{width:5.35em;height:5.35em;margin-right:.7em;border-radius:.8em;border:.12em solid #eca860;box-shadow:inset 0 0 0 .13em #fff9d4,0 .14em .32em #bd82413b;background:radial-gradient(#fffde7,#ffd68d)}
+#honeyShop b{font-size:1.32em;color:#315ea4;display:block;margin-bottom:.16em}
+#honeyShop i{font-size:.78em;font-style:normal;border-radius:.45em;padding:.1em .5em;background:#ffead1;color:#a45128}
+#honeyShop i+i{background:#daf4eb;color:#276e67}
+#honeyShop .info{display:flex;flex-direction:column;justify-content:space-around;border-top:1px dashed #e3c9a2;border-bottom:1px dashed #e3c9a2;font-size:.91em;color:#586b88}
+#honeyShop .info div{display:flex;justify-content:space-between}
+#honeyShop .info em{font-style:normal;color:#344b73}
+#honeyShop .info small{font-size:.94em;color:#99613e}
+#honeyShop output{display:flex;justify-content:center;align-items:center;background:#ffefd1;border-radius:.61em;color:#795139}
+#honeyShop output svg.jewel{margin-left:.55em!important}
+#honeyShop output span{font-size:1.24em;margin-right:.2em;color:#2766b9}
+#honeyShop footer{display:grid;grid-template-columns:1fr 1.16fr;gap:.65em;padding:.04em .06em .18em}
+#honeyShop footer button{background:linear-gradient(#ffc964,#ff9f28);color:white;text-shadow:0 .08em .15em #a14e13;font-weight:750;border-radius:2em;border:.09em solid #fff9ec;box-shadow:0 0 0 .07em #e69536,0 .16em #ce7833,0 .24em .44em #b069333d}
+#honeyShop footer button:last-child{background:linear-gradient(#699bff,#385fe3);box-shadow:0 0 0 .07em #4e72e7,0 .16em #304ca2,0 .24em .44em #3657a24a;text-shadow:0 .08em .15em #183567}
 </style>
-<section role="dialog" aria-label="ร้านแฟชั่น"><header>
-<svg viewBox="0 0 320 56" aria-hidden="true"><defs><g id="honWing" stroke="#a97039" stroke-width="2" stroke-linejoin="round"><path fill="#fffdf2" d="M76 21Q33 22 4 3Q4 18 24 25L14 24Q18 36 36 38L29 40Q44 52 74 43Z"/><path fill="#d5edff" stroke="#84b5dd" stroke-width="1" d="M70 30Q34 29 19 18Q33 31 54 34L38 34Q48 40 69 40"/><path fill="#ffc452" d="M63 17L75 31 63 45 51 31Z"/><path fill="#3bd2ff" d="M63 23L69 31 63 39 57 31Z"/></g><g id="honGem" stroke-linejoin="round"><path fill="#219aea" stroke="#165294" stroke-width="1.5" d="M2 10L9 2H25L32 10 17 26Z"/><path fill="#90faff" d="M3 10L10 3H24L31 10Z"/><path fill="#ddffff" d="M10 10L17 3 24 10 17 22Z"/><path fill="#4ce1ff" d="M10 10H24L17 24Z"/><path fill="#435ed6" d="M24 10H31L17 25Z"/></g></defs><use href="#honWing"/><use href="#honWing" transform="translate(320 0) scale(-1 1)"/></svg>
-<strong>ร้านแฟชั่น</strong><button aria-label="ปิด"></button></header>
-<aside><canvas></canvas><div>↶　ลากเพื่อหมุนตัวละคร　↷</div></aside>
-<article><div class="wallet">เพชรทดลอง <span><svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg><label></label></span></div>
-<div class="card"><div class="item"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#683723" stroke-width="3.5" fill="#cb793d"><circle cx="22" cy="26" r="15"/><circle cx="78" cy="26" r="15"/><g fill="#ffb494" stroke="none"><circle cx="22" cy="26" r="9"/><circle cx="78" cy="26" r="9"/></g><path d="M12 56Q12 18 50 18T88 56Q88 82 50 82T12 56Z" fill="#e59652"/><path d="M23 39Q36 15 66 26" stroke="#ffc780" stroke-linecap="round" fill="none" stroke-width="5"/><g fill="#3e2524" stroke="none"><ellipse cx="32" cy="47" rx="4" ry="6"/><ellipse cx="68" cy="47" rx="4" ry="6"/><ellipse cx="50" cy="60" rx="18" ry="13" fill="#fff0c4"/><ellipse cx="50" cy="56" rx="6" ry="4"/><ellipse cx="24" cy="57" rx="6" ry="3" fill="#ff927d"/><ellipse cx="76" cy="57" rx="6" ry="3" fill="#ff927d"/></g><path d="M43 62Q46 67 50 61Q54 67 57 62M50 58V61" fill="none" stroke-width="2.3"/><path fill="#e74c47" d="M50 82 Q24 62 30 93L50 86 70 93Q76 62 50 82Z"/><circle cx="50" cy="84" r="7" fill="#ffcf46"/></g></svg>
-<div><b>ชุดหมีน้ำผึ้ง</b><i>ชุดเต็มตัว</i> <i>ถาวร</i></div></div>
-<small>ฮู้ดหูกลม โบแดง และอุ้งเท้านุ่ม ๆ</small></div>
+<section role="dialog" aria-label="ร้านแฟชั่น">
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs><g id="honGem" stroke-linejoin="round"><path fill="#219aea" stroke="#165294" stroke-width="1.5" d="M2 10L9 2H25L32 10 17 26Z"/><path fill="#90faff" d="M3 10L10 3H24L31 10Z"/><path fill="#ddffff" d="M10 10L17 3 24 10 17 22Z"/><path fill="#4ce1ff" d="M10 10H24L17 24Z"/><path fill="#435ed6" d="M24 10H31L17 25Z"/></g>
+<g id="turnArrow" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3"><path d="M6 15a10 10 0 1 1 3 9M5 7v9l8-3"/></g>
+<g id="plush"><g stroke="#683723" stroke-width="3.5" fill="#cb793d"><circle cx="22" cy="26" r="15"/><circle cx="78" cy="26" r="15"/><g fill="#ffb494" stroke="none"><circle cx="22" cy="26" r="9"/><circle cx="78" cy="26" r="9"/></g><path d="M12 56Q12 18 50 18T88 56Q88 82 50 82T12 56Z" fill="#e59652"/><path d="M23 39Q36 15 66 26" stroke="#ffc780" stroke-linecap="round" fill="none" stroke-width="5"/><g fill="#3e2524" stroke="none"><ellipse cx="32" cy="47" rx="4" ry="6"/><ellipse cx="68" cy="47" rx="4" ry="6"/><ellipse cx="50" cy="60" rx="18" ry="13" fill="#fff0c4"/><ellipse cx="50" cy="56" rx="6" ry="4"/><ellipse cx="24" cy="57" rx="6" ry="3" fill="#ff927d"/><ellipse cx="76" cy="57" rx="6" ry="3" fill="#ff927d"/></g><path d="M43 62Q46 67 50 61Q54 67 57 62M50 58V61" fill="none" stroke-width="2.3"/><path fill="#e74c47" d="M50 82 Q24 62 30 93L50 86 70 93Q76 62 50 82Z"/><circle cx="50" cy="84" r="7" fill="#ffcf46"/></g></g></defs></svg>
+<header><button class="exit" aria-label="ปิดร้านแฟชั่น"></button>
+<div class="brand"><svg viewBox="0 0 72 60"><path fill="#fffcda" stroke="#92543a" stroke-width="3" d="M9 22h54v32H9Z"/><path fill="#91c5e6" stroke="#92543a" stroke-width="3" d="M17 31h15v23H17zm23 0h16v14H40z"/><path fill="#fe8873" stroke="#92543a" stroke-width="3" d="M12 5h48l8 14q-5 13-16 3-7 9-16 0-8 10-16 0-10 10-16-3z"/><path fill="#fff9dc" d="M22 7h9l-2 16q-6 1-10-4zm19 0h9l3 12q-5 6-10 4z"/></svg>ร้านแฟชั่น</div>
+<button class="tile" aria-label="ลองชุดหมีน้ำผึ้ง"><svg viewBox="0 0 100 100"><use href="#plush"/></svg><div>ชุดหมีน้ำผึ้ง<small><svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg> 299</small></div></button></header>
+<aside><canvas></canvas><div class="tag">ห้องลองชุด</div><button class="turn" aria-label="หมุนซ้าย"><svg viewBox="0 0 32 32"><use href="#turnArrow"/></svg></button><button class="turn" aria-label="หมุนขวา"><svg viewBox="0 0 32 32"><use href="#turnArrow"/></svg></button></aside>
+<article><div class="wallet">เพชรทดลอง<span><svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg><label></label></span></div>
+<div class="item"><svg viewBox="0 0 100 100">
+<g stroke="#804329" stroke-width="2.3" fill="#ce7e3e" stroke-linejoin="round"><path d="M33 40L7 61Q5 73 16 74L31 64 27 90Q32 99 45 94L50 78 55 94Q68 99 73 90L69 64 84 74Q95 73 93 61L67 40Z"/><ellipse cx="50" cy="66" rx="13" ry="14" stroke="none" fill="#ffeab6"/><path d="M27 86l19 3-2 6-17-1zm46 0-19 3 2 6 17-1zM7 61l6-5 9 12-6 6Q4 72 7 61zm86 0-6-5-9 12 6 6q12-2 9-13" fill="#fff2c6"/></g>
+<use href="#plush" transform="translate(18 -5) scale(.64)"/></svg><div><b>ชุดหมีน้ำผึ้ง</b><i>ชุดเต็มตัว</i> <i>ถาวร</i></div></div>
+<div class="info"><small>ฮู้ดหูกลม โบแดง และอุ้งเท้านุ่ม ๆ</small><div>อาชีพ<em>ทุกอาชีพ</em></div><div>เลเวลที่ต้องการ<em>ไม่จำกัด</em></div><div>ค่าสถานะ<em>คงเดิม</em></div></div>
 <output aria-live="polite"></output><footer><button></button><button></button></footer></article></section>
 `
 document.body.append(ui)
 const get=k=>ui.querySelector(k),cv=get('canvas'),tryOn=get('footer button'),buy=get('footer button:last-child'),msg=get('output')
 function paint(){
  get('label').textContent=state.diamonds
+ get('.tag').textContent=preview?'ลองชุดหมี':'ชุดเดิม'
+ get('.tile small').innerHTML=state.owned?'เป็นเจ้าของแล้ว':'<svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg>299'
  tryOn.textContent=confirming?'ยกเลิก':preview?'ดูชุดเดิม':'ลองชุด'
  buy.textContent=state.owned?state.equipped?'ถอดชุด':'สวมใส่':confirming?'ยืนยันซื้อ':'ซื้อชุด'
  msg.innerHTML=state.owned?state.equipped?'เป็นเจ้าของแล้ว • สวมอยู่':'เป็นเจ้าของแล้ว':confirming?'ใช้ 299 เพชรซื้อแล้วสวมเลยไหม?':'ราคา <svg class="jewel" viewBox="0 0 34 28"><use href="#honGem"/></svg><span>299</span> เพชร'
@@ -2158,6 +2176,9 @@ function paint(){
 }
 function close(){if(!active)return;active=false;drag=null;ui.hidden=true;restore();show.close();resetControls();clock.getDelta()}
 get('header button').onclick=close
+get('.tile').onclick=()=>{confirming=false;preview=true;spin=0;paint()}
+get('.turn').onclick=()=>{spin-=Math.PI/4}
+get('.turn:last-child').onclick=()=>{spin+=Math.PI/4}
 tryOn.onclick=()=>{if(!confirming)preview=!preview;confirming=false;paint()}
 buy.onclick=()=>{
  try{
