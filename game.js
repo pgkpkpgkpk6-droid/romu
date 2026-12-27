@@ -672,7 +672,97 @@ const skillState=(()=>{
   }
   let toastTimer
   let sayLater=0
-  function say(text,ms=2600){if(angel.busy){clearTimeout(sayLater);sayLater=setTimeout(()=>say(text,ms),400);return}if(window.PAD)PAD.phrase(toast,text);else toast.textContent=text;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),ms)}
+  const style73=document.createElement('style')
+  style73.textContent=`body #toast.r73,body #guildWin .gToast.r73,body #partyWin .ptTell.r73,body #refineWin .rfTell.r73,body #placeSign.r73{
+ --h73:clamp(38px,6.4vmin,51px);box-sizing:border-box;min-height:var(--h73);display:flex;align-items:center;justify-content:center;gap:0;width:max-content;max-width:min(80vw,420px);padding:5px 1.25em 5px calc(var(--h73)*1.5);border-radius:calc(var(--h73)*.54);border:1.5px solid #ffde96;
+ color:#fff3bf;background:radial-gradient(ellipse at 36% 160%,var(--gl73),transparent 54%),linear-gradient(#1b2048fa,#080f25f7);
+ box-shadow:inset 0 0 0 1px var(--gl73),inset 0 0 9px var(--gl73),0 2px 6px #05082088,0 0 4px var(--gl73);text-shadow:0 1px 2px #040720;font:700 clamp(13px,2.18vmin,17px)/1.25 NineUI,system-ui,sans-serif;pointer-events:none;white-space:pre-line;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+.r73:before{content:'';position:absolute;left:1px;top:50%;transform:translateY(-50%);height:calc(var(--h73) - 4px);aspect-ratio:1.44;border-radius:50% 0 0 50%;background:url(chime73.webp) 0 var(--y73)/100% 1600% no-repeat;mask-image:linear-gradient(90deg,black 81%,transparent);-webkit-mask-image:linear-gradient(90deg,black 81%,transparent)}
+.r73:after{content:'✦';position:absolute;right:.38em;top:50%;transform:translateY(-50%);font-size:.8em;color:#ffe18e;text-shadow:0 0 5px var(--gl73)}
+html body #toast.r73.r73.r73,html body #placeSign.r73.r73{top:calc(var(--st,0px) + clamp(80px,14vh,126px))!important;bottom:auto!important;left:50%!important;max-width:min(42vw,420px)!important;z-index:45;transition:opacity .18s,transform .18s}
+html body #toast.r73.r73.r73{opacity:0;transform:translate(-50%,-5px)}
+html body #toast.r73.r73.r73.show{opacity:1;transform:translate(-50%,0)}
+body #toast.r73 small,body #placeSign.r73 span{display:block;font:500 .88em/1.22 NineUI,system-ui,sans-serif;color:#f1f5ff}
+body #placeSign.r73{flex-direction:column}
+body #placeSign.r73 i{display:none}
+body #placeSign.r73 b{font:inherit}
+body:has(#toast.r73.show) #placeSign.r73,body.blessed #toast.r73.show,body.gated #toast.r73.show,body.vista #toast.r73.show{opacity:0!important}
+body #toast.r73.show[data-danger="1"]{border-color:#ffbd91}
+body #gotList .gotCard{background:linear-gradient(105deg,#111739f2,#151736da);border-radius:24px;box-shadow:inset 0 0 0 1px var(--hue),0 2px 6px #02082366;padding-right:10px}
+body #gotList .gotCard:nth-last-child(n+3){display:none}
+@media(orientation:landscape) and (max-height:560px){
+ html body #toast.r73.r73.r73,html body #placeSign.r73.r73{left:49%!important;top:calc(var(--st,0px) + 62px)!important;max-width:38vw!important}
+ html body:has(#bossBar:not([hidden])) #toast.r73{top:calc(var(--st,0px) + 99px)!important}
+ html body:has(#bossBar:not([hidden])) #gotList{top:calc(var(--st,0px) + 56px);right:var(--sr,4px)}
+}
+@media(orientation:portrait){
+ html body #toast.r73.r73.r73,html body #placeSign.r73.r73{top:calc(var(--st,0px) + 158px)!important;max-width:80vw!important;left:47%!important}
+}
+@media(prefers-reduced-motion:reduce){html body #toast.r73.r73.r73,html body #placeSign.r73.r73{transition:none}}
+`
+  document.head.append(style73)
+  const tones73=['#9061ed','#347fff','#cc54c9','#d38a21','#ff823e','#f34458','#28b676','#19bfe2','#ef344f','#ff5922','#ad4cea','#40b982','#ff3049','#ed7922','#1abca7','#408af5']
+  function kind73(t){
+   if(/เลือดเหลือน้อย|ใกล้ตาย/.test(t))return 12
+   if(/ปราบราชา|ปราบบอส/.test(t))return 11
+   if(/เรียกลูกสมุน/.test(t))return 10
+   if(/หายคลั่ง/.test(t))return 1
+   if(/ราชาสไลม์คลั่ง/.test(t))return 9
+   if(/ตื่นแล้ว|วงแดง/.test(t))return 8
+   if(/เหยื่อ/.test(t))return 4
+   if(/ยาแดง|ยาน้ำเงิน|ยาหมด/.test(t)&&/หมด|ไม่พอ/.test(t))return 13
+   if(/แร่|ตีบวก|เตา|ลุงบรูโน่/.test(t))return 15
+   if(/พยุง|ปาร์ตี้|เพื่อน/.test(t))return 14
+   if(/ไม่ได้|ไม่มี|ยังไม่|ไม่พอ|รอให้|ผิด|ไม่สำเร็จ|ขาด|ไม่พบ|ไม่พร้อม/.test(t))return 5
+   if(/โมจิ|น้องผี/.test(t))return 0
+   if(/เควส|ภารกิจ|กิลด์/.test(t))return 6
+   if(/วา[ปร]|ประตู|สะพาน|เดินทาง/.test(t))return 7
+   if(/เหรียญ|เงิน/.test(t))return 3
+   if(/ของ|ดรอป|รางวัล|ไอเทม/.test(t))return 2
+   return 1
+  }
+  function paint73(e,n){
+   e.style.setProperty('--gl73',tones73[n])
+   e.style.setProperty('--y73',n*100/15+'%')
+   e.classList.add('r73')
+  }
+  function watch73(){
+   for(const id of ['guildWin','partyWin','refineWin','placeSign']){
+    const w=document.getElementById(id);if(!w)continue
+    if(id==='placeSign'){paint73(w,7);continue}
+    new MutationObserver(events=>{for(const ev of events)for(const node of ev.addedNodes)
+     if(node.matches?.('.gToast,.ptTell,.rfTell'))paint73(node,kind73(node.textContent))
+    }).observe(w,{childList:true})
+   }
+  }
+  setTimeout(watch73,0)
+  let active73=null,queued73=null
+  function say(text,ms=2400){
+   if(!text)return
+   const t=String(text),n=kind73(t),urgent=[8,9,10,11,12].includes(n)||t.includes('หายคลั่ง')
+   if(active73?.t===t)return
+   if(active73?.urgent&&!urgent){
+    if(!t.startsWith('สู้อัตโนมัติ'))queued73={t,ms,at:performance.now()}
+    return
+   }
+   if(urgent)queued73=null
+   if(angel.busy&&!urgent){clearTimeout(sayLater);sayLater=setTimeout(()=>say(t,ms),400);return}
+   clearTimeout(toastTimer)
+   active73={t,urgent}
+   paint73(toast,n)
+   toast.dataset.danger=urgent?'1':'0'
+   const label=document.createElement('span')
+   const lines=t.replace(' • ','\n').replace('! ระวัง','!\nระวัง').replace('! เร็ว','!\nเร็ว').replace('เลือดเหลือน้อย หยุดสู้อัตโนมัติให้แล้ว','เลือดเหลือน้อย\nหยุดสู้อัตโนมัติแล้ว').split('\n')
+   label.textContent=lines.shift()
+   if(lines.length){const sub=document.createElement('small');sub.textContent=lines.join(' ');label.append(sub)}
+   toast.replaceChildren(label);toast.classList.add('show')
+   toastTimer=setTimeout(()=>{
+    active73=null;toast.classList.remove('show')
+    const q=queued73;queued73=null
+    if(q&&performance.now()-q.at<2800)say(q.t,q.ms)
+   },urgent?Math.min(3100,Math.max(2100,ms)):t.length>38?Math.max(ms,3200):Math.min(ms,2200))
+  }
+
   // what the red flask gives back, and a word over his head
   function mend(n){const a=Math.max(0,Math.min(Math.round(n),Math.ceil(vital.max-vital.hp)));if(P.down)return 0;vital.hp=Math.min(vital.max,vital.hp+a);paintHp();if(a>0)over('+'+a,'heal');return a}
   function over(text,cls){const n=num(heroMark,cls==='heal'?text:'0',false);n.d.className='dn '+cls;if(cls!=='heal')n.d.textContent=text}
@@ -1867,7 +1957,7 @@ hero.traverse(o=>o.layers.enable(1));s.traverse(o=>{if(o.isLight)o.layers.enable
 // the sword and the cap: the same sun and the same drawn line as his body
 swords.iron.material.uniforms.lit=outfit.lit;swords.iron.material.uniforms.tn=outfit.tB;const inks=[outfit.edge(swords.iron,0x2b2430)];sheds[1].traverse(m=>{if(m.isMesh&&m.name!=='ink'&&m.geometry.index)inks.push(m)});for(let i=1;i<inks.length;i++)inks[i]=outfit.edge(inks[i],inks[i].name==='Velvet'?0x4a0a12:0x6d6478)
 const drawWorld=()=>{if(glint)glint.time.value=performance.now()/1e3%900;dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}
-const bag=S.bag=makeBag({icon:k=>pictures[k],hero:heroView,touch:(p,b)=>show.touch(p,b),wore:(k,on)=>show.wore(k,on),used:()=>show.used(),shown:()=>show.open(viewer),world(){drawWorld();return r.domElement},wield,...(window.makePotions?{flask:()=>S.potions}:{}),use:k=>CB.spend(k),gain:k=>S.refine?S.refine.text(k):'',smith(){if(!S.forge)return;if(inTown())setTimeout(()=>S.post.walk(S.forge),60);else CB.say('ลุงบรูโน่อยู่ที่โรงตีเหล็กในหมู่บ้าน เหยียบวงวาปกลับไปหาลุงได้เลย',3400)},
+const bag=S.bag=makeBag({icon:k=>pictures[k],hero:heroView,touch:(p,b)=>show.touch(p,b),wore:(k,on)=>{show.wore(k,on);CB.say(on?'สวมใส่อุปกรณ์แล้ว':'ถอดอุปกรณ์แล้ว',1600)},used:()=>show.used(),shown:()=>show.open(viewer),world(){drawWorld();return r.domElement},wield,...(window.makePotions?{flask:()=>S.potions}:{}),use:k=>CB.spend(k),gain:k=>S.refine?S.refine.text(k):'',smith(){if(!S.forge)return;if(inTown())setTimeout(()=>S.post.walk(S.forge),60);else CB.say('ลุงบรูโน่อยู่ที่โรงตีเหล็กในหมู่บ้าน เหยียบวงวาปกลับไปหาลุงได้เลย',3400)},
  coins:()=>CB.coinsNow(),level:()=>CB.levelNow(),power:()=>S.power||0,hp:()=>({now:CB.vital.hp,max:CB.vital.max}),name:()=>gate&&gate.name||'นักดาบ',
  hat:{on:()=>faceButton.getAttribute('aria-pressed')==='true',flip:()=>faceButton.click()},chime:k=>k==='wear'?SFX.draw():SFX.clink(.7,.8),
  busy:()=>vista||menu.isOpen||(S.hud&&S.hud.isOpen)||away()||P.down||CB.power.measuring,
