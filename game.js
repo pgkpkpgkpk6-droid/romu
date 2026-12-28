@@ -1318,14 +1318,18 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   function curve(c,t){if(!c)return 0;if(t<=c[0][0])return c[0][1];for(let i=0;i<c.length-1;i++){const a=c[i],b=c[i+1];if(t<=b[0]){const k=(t-a[0])/(b[0]-a[0]);return lerp(a[1],b[1],1-Math.pow(1-k,2.2));}}return c[c.length-1][1];}
   function lerpCurve(c,t){if(t<=c[0][0])return c[0][1];for(let i=0;i<c.length-1;i++){const a=c[i],b=c[i+1];if(t<=b[0]){const k=(t-a[0])/(b[0]-a[0]);
     return a[1]<b[1]?lerp(a[1],b[1],1-Math.pow(1-k,2)):lerp(a[1],b[1],k*k);}}return c[c.length-1][1];}
-  function doHit(h,idx){let any=false,critAny=false;const bx=h.at?S.zx:bodyX(),bz=h.at?S.zz:bodyZ();
+  function doHit(h,idx){let any=false,critAny=false,drained=0;const phase75=ascension.stage;const bx=h.at?S.zx:bodyX(),bz=h.at?S.zz:bodyZ();
     for(const t of S.targets){if(t.respawn>0||Math.abs(P.y-t.y)>2.35)continue;const key=idx+':'+S.targets.indexOf(t);if(S.hitDone.has(key))continue;const dx=t.x-bx,dz=t.z-bz,d=Math.max(.01,Math.hypot(dx,dz)-(t.big||0));
       let ok=false;if(h.pass)ok=h.pass(t);else if(h.type==='circle'||h.type==='dash')ok=d<h.r;else{if(d<h.r*.62){const a=Math.acos(clamp((dx*Math.sin(S.yaw0)+dz*Math.cos(S.yaw0))/Math.max(d,1e-3),-1,1))*180/Math.PI;ok=a<h.ang||d<0.9;}}
-      if(!ok)continue;S.hitDone.add(key);any=true;
-      const crit=Math.random()<0.18+(S.refine?S.refine.crit():0);if(crit)critAny=true;const dmg=Math.round((S.refine?S.refine.atk():1)*(S.power>0?1.5:1)*(h.dmg+Math.min(80,level-1)*(h.lv===undefined?1:h.lv))*(h.mul?h.mul(t):1)*(0.9+Math.random()*0.25)*(crit?1.8:1));
-      trainHit(t,dmg,!!h.heavy,!h.heavy&&(h.pull||h.at),ME,S.act&&S.act.edge?h:null);if(S.act&&S.act.edge)S.edge.lift(t,h,unwarn);const hp=new THREE.Vector3(t.x,t.y+.52*(t.size||1)+(t.air||0),t.z),dir=new THREE.Vector3(dx,0,dz).normalize();
+      if(!ok&&phase75>=4&&!h.demon&&S.act?.next&&d<2.75)ok=true
+      if(!ok||t.hp<=0)continue;S.hitDone.add(key);any=true;
+      const crit=Math.random()<0.18+(S.refine?S.refine.crit():0);if(crit)critAny=true;const dmg=Math.round((phase75?1.10:1)*(S.refine?S.refine.atk():1)*(S.power>0?1.5:1)*(h.dmg+Math.min(80,level-1)*(h.lv===undefined?1:h.lv))*(h.mul?h.mul(t):1)*(0.9+Math.random()*0.25)*(crit?1.8:1));
+      drained+=Math.min(t.hp,dmg);trainHit(t,dmg,!!h.heavy,!h.heavy&&(h.pull||h.at),ME,S.act&&S.act.edge?h:null);if(S.act&&S.act.edge)S.edge.lift(t,h,unwarn);const hp=new THREE.Vector3(t.x,t.y+.52*(t.size||1)+(t.air||0),t.z),dir=new THREE.Vector3(dx,0,dz).normalize();
       num(t,dmg,crit);const soft=!h.heavy&&(h.pull||h.at);if(!soft||Math.random()<.3)bladeFX.impact(hp.x,hp.y,hp.z,crit);spark(hp.clone().addScaledVector(dir,-0.3),h.heavy?22:soft?6:14,crit?[1,0.85,0.4]:[0.75,0.92,1],h.heavy?9:6);if(!soft)flash(hp.clone().addScaledVector(dir,-0.3),h.heavy?2.6:1.8);
       const imp=h.heavy?3.2:2.0;t.vx+=dir.x*imp*(h.pull?-.6:1);t.vz+=dir.z*imp*(h.pull?-.6:1);t.flash=soft?.05:.12;}
+    if(any&&!h.demon)ascension.gain()
+    if(phase75>=3&&drained)ascension.drain(drained)
+    if(any&&!h.demon&&ascension.stage===5)ascension.ultimate()
     if(any)SFX.hit(h.heavy>1?2:h.heavy||0,critAny);
     if(h.slam&&S.name!=='slam')SFX.slam();
     if(any&&!h.heavy&&(h.pull||h.at)){S.shake=Math.max(S.shake,.10);if(S.act&&S.act.edge&&!h.at)S.hitStop=.035}else if(any){S.hitStop=h.heavy?0.1:0.065;S.shake=Math.max(S.shake,h.heavy?0.28:0.13);if(h.fin)S.slow=0.32;}
@@ -1365,7 +1369,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     IN.atk=false;
     S.rootYaw=S.yawLag;
     if(!S.act)return false;
-    const A=S.act,t0=S.t;S.t+=dt;
+    const A=S.act,t0=S.t;S.t+=dt*(A.next&&ascension.stage>=2?1.15:1);
     /* Finish a queued strike before sheathing. Skip the old return-to-guard clips. */
     while(S.t-S.st0>=segDur(S.segs[S.si],rateNow())){
       if(S.si<S.segs.length-1){commit();S.st0+=segDur(S.segs[S.si],rateNow());S.si++;continue;}
@@ -1453,6 +1457,78 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
  return {...CB,hitCol}
 })()
 let CB=skillState,S=CB.S,stickAttack=false
+const ascension=(()=>{
+ const rig=window.realmRegalia(bones,outfit,sword),names=['','เนตรปีศาจ','เขาอสูร','อัศวินโลหิต','จอมมารรัตติกาล','ราชาปีศาจ']
+ const meter=document.createElement('div');meter.id='demonMeter';meter.hidden=true
+ meter.innerHTML='<span></span><b></b><i></i>'
+ const style=document.createElement('style')
+ style.textContent=`
+ #demonMeter{position:fixed;z-index:5;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(var(--sb,8px) + 32px);display:flex;align-items:center;gap:6px;padding:3px 10px 7px;color:#ffefc8;border-radius:15px;background:linear-gradient(105deg,#130e23e8,#43152bdd);border:1px solid #d89965;font:700 clamp(11px,1.85vmin,16px)/1.2 NineUI,system-ui;text-shadow:0 1px 2px black;white-space:nowrap}
+ #demonMeter b{color:#ffa794}#demonMeter i{position:absolute;height:3px;left:8%;bottom:2px;background:repeating-linear-gradient(90deg,transparent 0 19%,#160c1b 19% 20%),linear-gradient(90deg,#fc1c50,#ffbc5b) 0 0/var(--charge) 100% no-repeat,#271b36;border-radius:4px;width:84%}
+ #demonMeter[hidden],.gated #demonMeter,.vista #demonMeter,.atpost #demonMeter,.loading #demonMeter{display:none}
+ #quayNews.eclipse i{background:url(king75.webp) center/cover;border-radius:50%;height:83%;aspect-ratio:1;right:5%}
+ #quayNews.eclipse strong{color:#ffae71}
+ @media(orientation:portrait){#demonMeter{bottom:calc(var(--sb,8px) + 84px)}}
+ `
+ document.head.append(style);document.body.append(meter)
+ let gauge=0,stage=0,until=0,burstAt=0,siphon=0,stamp='',link=null,newsTimer=0
+ const channel=(name)=>{
+  const e=document.getElementById('quayNews')
+  if(!e||!name||document.hidden||vista||gate?.isOpen)return
+  clearTimeout(newsTimer);e.hidden=false;e.classList.add('eclipse')
+  e.querySelector('span').textContent=name;e.querySelector('div').childNodes[1].nodeValue='ปลุกร่าง'
+  e.querySelector('strong').textContent='ราชาปีศาจ!'
+  newsTimer=setTimeout(()=>{e.hidden=true;e.classList.remove('eclipse');e.querySelector('div').childNodes[1].nodeValue='ได้รับ';e.querySelector('strong').textContent='การ์ดปลากระดี่ดาว!'},5000)
+ }
+ function reset(){
+  gauge=stage=until=burstAt=siphon=0;rig.set(0);stamp='';meter.hidden=true
+ }
+ function blast(n,p){
+  const color=n===4?0xcf6bff:n===5?0xffc557:0xfc1547
+  CB.wild.ring(p.x,p.y,p.z,n===5?3.5:1.75,.56,color)
+  CB.wild.spark(new V(p.x,p.y+.88,p.z),n===5?32:16,n===4?[.84,.26,1]:[1,.21,.08],7)
+ }
+ function eclipse(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const veil=document.createElement('div');veil.style.cssText='pointer-events:none;position:fixed;inset:0;z-index:2;background:radial-gradient(ellipse at 50% 59%,transparent 10%,#20031ad4 82%);opacity:0'
+  document.body.append(veil)
+  veil.innerHTML='<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M47 0L52 14L49 24L53 22L50 45L51 28L47 30L51 14Z" fill="#ff153d" stroke="#ffdd98" stroke-width=".24"/></svg>'
+  veil.animate?.([{opacity:0},{opacity:.94,offset:.26},{opacity:0}],850);setTimeout(()=>veil.remove(),900)
+ }
+ function gain(){
+  if(stage===5||P.down||P.x>=300)return
+  gauge=Math.min(100,gauge+5)
+  const n=Math.floor(gauge/20);if(n===stage)return
+  stage=n;rig.set(n);blast(n,P);SFX.gem()
+  if(n===5){until=performance.now()+60000;burstAt=0;eclipse();if(!S.link?.ready)channel(gate?.name||'นักดาบ')}
+  CB.say('ร่าง '+n+' • '+names[n],1750)
+ }
+ function frame(){
+  if(S.link&&link!==S.link){link=S.link;link.listen('eclipse75',channel)}
+  const now=performance.now()
+  if((stage===5&&now>=until)||P.down||gate?.isOpen||vista){if(gauge)reset();return}
+  meter.hidden=!gauge||menu.isOpen||bag.isOpen||hud.isOpen||fashion.open||field.travelling||document.body.classList.contains('atpost')
+  if(!gauge)return
+  rig.frame(now*.001)
+  const txt=stage===5?Math.max(0,Math.ceil((until-now)/1000))+' วิ':gauge+'%'
+  if(txt!==stamp){stamp=txt;meter.firstChild.textContent=stage?'◆ '+stage+' '+names[stage]:'◆ พลังปีศาจ';meter.children[1].textContent=txt;meter.lastChild.style.setProperty('--charge',gauge+'%')}
+ }
+ function drain(amount){
+  siphon+=amount*.05
+  if(siphon>=1){const hp=Math.floor(siphon);siphon-=hp;CB.mend(hp)}
+ }
+ function ultimate(){
+  const now=performance.now()
+  if(stage!==5||now<burstAt||P.down)return
+  burstAt=now+10000
+  CB.wild.ring(P.x,P.y,P.z,5,.64,0xff194c)
+  CB.wild.ring(P.x,P.y,P.z,4.4,.45,0xffcd68)
+  CB.wild.spark(new V(P.x,P.y+.6,P.z),32,[1,.42,.11],10);SFX.slam()
+  CB.hit({type:'circle',r:5,dmg:48,heavy:1,demon:true},'abyss'+now)
+ }
+ return {gain,frame,reset,drain,ultimate,get stage(){return stage}}
+})()
+
 const rigFX={wHand:sword,tipL:vec(0,1.012,0),baseL:vec(0,.12,0)}
 CB.init()
 const speechPoint=new THREE.Vector3()
@@ -2043,7 +2119,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
  S.plate=makePlate({T,cam,P,body:hero,name:()=>gate&&gate.name||'นักดาบ'});if(S.guild.guild)S.plate.guild(S.guild.guild)
  // ---- the others: the line to the living server, their bodies, one meadow for a party, the camp and its window
  if(window.makeLink&&window.realmCloud&&window.realmCloud.live){const W=CB.wild,hat=bones[0].children.find(c=>c.name==='Winter cap'),r2=v=>Math.round(v*100)/100,wrap=a=>Math.atan2(sin(a),cos(a))
-  const me=()=>({lv:CB.levelNow(),look:[bag.weapon==='crystal'?1:0,S.refine.level(bag.weapon),bag.hat()?1:0,S.refine.level('santa'),S.refine.level('coat')],hp:Math.max(0,CB.vital.hp),max:CB.vital.max,at:vista||gate&&gate.isOpen||document.body.classList.contains('loading')?'away':P.x<300?'field':P.x<900?'town':'isle',x:r2(P.x+S.offX),z:r2(P.z+S.offZ),yaw:r2(wrap(P.yaw)),mode:S.act||P.down?0:P.real>3?2:P.real>.12?1:0,rest:away()||menu.isOpen||bag.isOpen||hud.isOpen?1:0})
+  const me=()=>({lv:CB.levelNow(),look:[bag.weapon==='crystal'?1:0,S.refine.level(bag.weapon),bag.hat()?1:0,S.refine.level('santa'),S.refine.level('coat'),ascension.stage],hp:Math.max(0,CB.vital.hp),max:CB.vital.max,at:vista||gate&&gate.isOpen||document.body.classList.contains('loading')?'away':P.x<300?'field':P.x<900?'town':'isle',x:r2(P.x+S.offX),z:r2(P.z+S.offZ),yaw:r2(wrap(P.yaw)),mode:S.act||P.down?0:P.real>3?2:P.real>.12?1:0,rest:away()||menu.isOpen||bag.isOpen||hud.isOpen?1:0})
   S.link=makeLink({url:window.realmCloud.live,token:()=>window.realmCloud.pass,me})
   // the crescents of the four skills, for friends: steel and embers, measured from the blade's own way like those of the plain blows
   for(const n in EDGE_ACT)EDGE_ACT[n].cuts.forEach((c,i)=>{const b=Math.max(c.b,c.a+.06),k=combo.trace(n,c.a,b);W.slash.define(n+'.'+i,k.knots,k.first,c.a,b,120,{deep:0x3a0a08,mid:0xff6a22,tip:0xfff0dc,wide:1.15,span:3.1,hold:.42,push:1.0,size:1.08,only:true})})
@@ -2422,7 +2498,7 @@ news.innerHTML='<b>ประกาศเซิร์ฟเวอร์</b><div><
 document.body.append(news)
 let untilNews=0,autoFishing=false,nextCast=0,subscribed=null
 function announce(name,index){
- if(index!==3||!name||document.hidden||vista||gate?.isOpen||performance.now()<untilNews)return
+ if(news.classList.contains('eclipse')||index!==3||!name||document.hidden||vista||gate?.isOpen||performance.now()<untilNews)return
  untilNews=performance.now()+5100
  news.querySelector('span').textContent=name
  news.hidden=false
@@ -2625,7 +2701,7 @@ return function frame(now,dt){
 function tick(now){
 if(!document.hidden&&!samplingDisplay)observeFrame(now)
 if(document.hidden||samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
-if(S.rate)S.rate.tick(now)
+ascension.frame();if(S.rate)S.rate.tick(now)
 if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
 let raw=min(.05,clock.getDelta()),dt=raw
 if(quayFishing(now??performance.now(),raw)){runLast=0;requestAnimationFrame(tick);return}
@@ -2763,7 +2839,7 @@ if(window.makeDart){const MOVES=['rush','sweep','lift','burst'],near=()=>{if(P.x
  S.mateWind=(m,yaw)=>{const q=(m.x-P.x)**2+(m.z-P.z)**2;S.dart.show(()=>m,yaw);if(q<400)SFX.far(.55*(1-q/400),()=>SFX.slip())};S.mateDrink=(m,k)=>{const q=(m.x-P.x)**2+(m.z-P.z)**2;k=k==='blue'?'blue':'red';S.potions.fizz(k,()=>m);if(q<225)SFX.far(.5*(1-q/225),()=>SFX.drink(k))}
  if(pad)pad.join({foe:near,act:()=>!!S.act,always:()=>padMode()==='open'})}
 const padFrame=dt=>{if(!S.dart)return;S.dart.frame(dt);S.potions.frame(dt);if(pad){pad.dial('dash',S.dart.left,S.dart.all);pad.frame(dt)}}
-gate=makeGate({KEYS:['nine.realm.forest.training.1','nine.coins','nine.loot','nine.bag','nine.quest','nine.mail'],load:()=>{CB.restore();fashion.restore();S.link&&S.link.fresh();maidFresh=true;maidMet=0;maidWait=.8},enter:map=>{const far=P.x>300;if(map==='field'&&far||map==='town'&&!far){const w=map==='field'?{x:0,z:48.2,yaw:Math.PI}:{x:608.7,z:-35.4,yaw:0};P.x=w.x;P.z=w.z;P.y=H(P.x,P.z);P.yaw=w.yaw;P.vx=P.vz=0;P.real=0;yaw=w.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false)}switchView(false)},chime:()=>{try{SFX.win()}catch{}},stop:()=>switchView(true),
+gate=makeGate({KEYS:['nine.realm.forest.training.1','nine.coins','nine.loot','nine.bag','nine.quest','nine.mail'],load:()=>{ascension.reset();CB.restore();fashion.restore();S.link&&S.link.fresh();maidFresh=true;maidMet=0;maidWait=.8},enter:map=>{const far=P.x>300;if(map==='field'&&far||map==='town'&&!far){const w=map==='field'?{x:0,z:48.2,yaw:Math.PI}:{x:608.7,z:-35.4,yaw:0};P.x=w.x;P.z=w.z;P.y=H(P.x,P.z);P.yaw=w.yaw;P.vx=P.vz=0;P.real=0;yaw=w.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false)}switchView(false)},chime:()=>{try{SFX.win()}catch{}},stop:()=>switchView(true),
  badge(save){let level=1;try{level=JSON.parse(save['nine.realm.forest.training.1']).level||1}catch{}return {level,coins:(+save['nine.coins']||0).toLocaleString('en-US'),pic:document.getElementById('pic').src}}})
 window.realmThrift?.watch(r);gate.open();tick()}
 start().catch(e=>{if(!/3 มิติ/.test(hint.textContent))hint.textContent=e.message;window.realmDoor?.fail?.(hint.textContent)})

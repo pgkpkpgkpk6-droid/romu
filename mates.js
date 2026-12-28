@@ -34,8 +34,10 @@ class Mate{
   this.see=[{x:0,y:0,z:0,w:1.1,far:6.5,face:'smile'},{x:0,y:0,z:0,w:.35,far:9,face:'smile'}];this.foe={x:0,y:0,z:0,d:9,face:null}
   this.I={x:0,y:0,z:0,yaw:0,speed:0,air:0,vy:0,act:false,down:false,hp:1,see:this.see,danger:null,friend:false,talking:false,strong:false,beat:9,wind:[.9,.35],windy:1,blade:this.blade,eye:null,ground:(x,z)=>this.floor===undefined?H(x,z):this.floor,pose:(L,hip)=>{for(let i=0;i<RIG.length;i++){const q=bones[RIG[i]].quaternion;L[i*4]=q.x;L[i*4+1]=q.y;L[i*4+2]=q.z;L[i*4+3]=q.w}const p=bones[32].position;hip[0]=p.x;hip[1]=p.y;hip[2]=p.z}}
   this.x=card.x||0;this.z=card.z||0;this.yaw=card.yaw||0;s.yaw=this.yaw;this.v=0;this.air=0;this.vy=0;this.dart=-1;this.down=false;this.act=null;this.at=0;this.way=[];this.todo=[];this.off=null;this.held=0;this.wait=0;this.lightT=0;this.near=0;this.rise=0;this.seen=false;this.hp=1
-  this.dress(card)}
- dress(c){this.name=c.name;this.lv=c.lv;this.look=c.look;this.guild=c.guild||0;this.party=c.party||0;const [w,wl,hat]=c.look;this.arms.iron.visible=!w;this.arms.crystal.visible=!!w;this.hat.visible=!!hat;if(this.glow)this.glow.set(wl);this.tag=''}
+  this.regalia=window.realmRegalia(this.bones,this.o,this.sword);this.dress(card)}
+ dress(c){this.name=c.name;this.lv=c.lv;this.look=c.look;const phase75=c.look[5]||0
+ if(phase75>this.regalia.level&&this.posed&&this.dist<24)fx.ring(this.x,this.y,this.z,phase75===5?3:1.7,.55,phase75===4?0xb436ff:0xff293e)
+ this.regalia.set(phase75);this.guild=c.guild||0;this.party=c.party||0;const [w,wl,hat]=c.look;this.arms.iron.visible=!w;this.arms.crystal.visible=!!w;this.hat.visible=!!hat;if(this.glow)this.glow.set(wl);this.tag=''}
  // the end of a blow, or its beginning: from here on the pose slides over from where it was
  keep(f){for(let i=0;i<RIG.length;i++)this.from[i].copy(this.last[i]);this.fromHip.copy(this.lastHip);this.fromBlade.copy(this.bq);this.age=0;this.fade=f}
  strike(n,yaw){const was=this.act;if(!MOVES.includes(n))return;this.dart=-1;this.keep(was?.06:edges[n]?edges[n].fade:.13);this.act=n;this.at=0;this.yaw0=yaw;this.air=0;combo.with(this.st,()=>combo.begin(n,this.soul.B,this.x,this.z,this.g.rotation.y))}
@@ -43,7 +45,7 @@ class Mate{
  word(e){const s=this.soul,k=e[0];if(k==='a')this.strike(e[1],+e[2]||0);else if(k==='e')this.rest();else if(k==='j'){if(!this.act&&!this.down&&this.air<=0){this.vy=4.55;this.air=.001;s.say('hop')}}else if(k==='m'){if(e[1])s.play(e[1]);else s.stop()}else if(k==='h'){s.hurt(+e[1]||0,+e[2]||1,clamp(+e[3]||1,.4,2));this.hit=.3}else if(k==='d'){this.rest();this.down=true}else if(k==='u')this.down=false;else if(k==='q'){if(!this.act&&!this.down){this.dart=0;this.yaw=+e[1]||0;if(fx.wind)fx.wind(this,this.yaw)}}else if(k==='n'){if(fx.drink)fx.drink(this,e[1])}else if(k==='c')s.cheer(+e[1]||.5);else if(k==='l')rise(this)}
  // from the skeleton of a living man, or from a blow, to the bones
  pose(dt){const m=this,I=m.I,b=m.bones,o=m.o,s=m.soul;o.armsBack()
-  if(m.act){m.at+=dt;m.age+=dt;const n=m.act,t=m.at,yaw=m.yaw0+turnOf(n,t),k=ss(m.age/m.fade);combo.with(m.st,()=>combo.pose(n,min(t,long(n)),m.x,m.z,yaw,b,RIG,m.bq))
+  if(m.act){m.at+=dt*(m.regalia.level>=2&&m.act[0]==='c'?1.15:1);m.age+=dt;const n=m.act,t=m.at,yaw=m.yaw0+turnOf(n,t),k=ss(m.age/m.fade);combo.with(m.st,()=>combo.pose(n,min(t,long(n)),m.x,m.z,yaw,b,RIG,m.bq))
    if(k<1){for(let i=0;i<RIG.length;i++)b[RIG[i]].quaternion.slerp(m.from[i],1-k);b[32].position.lerp(m.fromHip,1-k);m.bq.slerp(m.fromBlade,1-k)}
    for(let i=0;i<RIG.length;i++)m.last[i].copy(b[RIG[i]].quaternion);m.lastHip.copy(b[32].position);m.rise=riseOf(n,t);I.yaw=yaw;I.act=true;I.drawn=true;I.loft=m.rise>.03;I.strong=true;I.beat=t;m.blade[0]=m.bq.x;m.blade[1]=m.bq.y;m.blade[2]=m.bq.z;m.blade[3]=m.bq.w}
   else{m.rise=0;I.act=I.drawn=I.loft=I.strong=false;I.beat=9;I.yaw=m.yaw;for(const i of m.ids){b[i].quaternion.copy(restQ[i]);b[i].position.copy(restP[i])}}
@@ -103,7 +105,7 @@ function frame(raw,clear){const now=performance.now(),dt=min(raw,.05);turn++;pm.
   // what he looks at, and what he is wary of
   const a=m.see[0],c=m.see[1];a.x=P.x;a.y=P.y+1.45;a.z=P.z;c.x=cam.position.x;c.y=cam.position.y;c.z=cam.position.z;let f=null,fd=9;if(m.x<300&&turn%8===m.n%8){for(const t of S.targets)if(t.anger>0&&!(t.respawn>0)||t.boss&&t.awake){const d=hypot(t.x-m.x,t.z-m.z);if(d<fd){fd=d;f=t}}m.foeOf=f}f=m.foeOf;if(f&&!(f.respawn>0)&&m.x<300){m.foe.x=f.x;m.foe.y=f.y+.45*f.size;m.foe.z=f.z;m.foe.d=hypot(f.x-m.x,f.z-m.z);m.I.danger=m.foe}else m.I.danger=null
   if(turn%every===m.n%every||m.act&&every<3||!m.posed){m.pose(m.held);m.held=0;m.posed=1;m.lamp(dt*every)}
-  m.place();if(m.dist<8&&m.v>3)for(const e of m.soul.events)if(e.type==='step'&&fx.foot)fx.foot(e.x,e.z,sin(m.soul.yaw),cos(m.soul.yaw))
+  m.regalia.frame(now*.001,m.dist);m.place();if(m.dist<8&&m.v>3)for(const e of m.soul.events)if(e.type==='step'&&fx.foot)fx.foot(e.x,e.z,sin(m.soul.yaw),cos(m.soul.yaw))
   m.soul.events.length=0;wave(m,dt);carry(m)}
  for(let i=fade.length;i--;){const f=fade[i];f[1]-=raw;if(f[1]<=0||f[0].dist>20){f[0].free();fade.splice(i,1)}else{f[0].g.scale.setScalar(max(.01,f[1]/.35));f[0].shade.visible=false;if(f[0].box)f[0].box.classList.add('off')}}}
 // the light his blade leaves: the hero's own crescents, drawn once more for him

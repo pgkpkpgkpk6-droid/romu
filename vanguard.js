@@ -2,7 +2,7 @@
 // so that every sword move still works. The face is drawn live by the shader below (eyes, lids, brows, mouth, blush, tears) in place of the painted one;
 // hair, hood, cape, coat and pouches hang on bones of their own that alive.js moves with springs.
 const LIVING_FACE=`// The living face. Everything is measured in millimetres on the flat front of the face: x to his left, y up.
-uniform vec4 fxA[8]; // 0 eye R: open, happy, squint, wide | 1 eye L | 2 gaze x,y, iris size, shine | 3 brow R: in, out, arc, slide | 4 brow L | 5 mouth: width, open, curve, round | 6 mouth: skew, teeth, tongue, y | 7 blush, tears, shade, sweat
+uniform float demonEye;uniform vec4 fxA[8]; // 0 eye R: open, happy, squint, wide | 1 eye L | 2 gaze x,y, iris size, shine | 3 brow R: in, out, arc, slide | 4 brow L | 5 mouth: width, open, curve, round | 6 mouth: skew, teeth, tongue, y | 7 blush, tears, shade, sweat
 float fLine(float d,float w,float px){return 1.-smoothstep(w-px,w+px,abs(d));}
 float fHash(float n){return fract(sin(n*12.9898)*43758.5453);}
 vec2 fBez(vec2 p,vec2 a,vec2 b,vec2 c){ // distance to a curve and the place along it
@@ -31,6 +31,7 @@ vec3 fEye(vec3 col,vec2 p,float side,vec4 E,vec4 G,vec4 X,float px){
  ir*=1.+.13*(ray-.5)*smoothstep(.35,.7,r);
  ir=mix(ir,vec3(.055,.055,.145),smoothstep(.80-aa,.86+aa,r));
  ir*=mix(1.,.42,smoothstep(8.,.5,up-e.y));
+ if(demonEye>1.5||(demonEye>.5&&side>0.))ir=vec3(min(1.,ir.b*1.38),ir.r*.36,ir.g*.29);
  vec3 ball=mix(white,ir,1.-smoothstep(1.-aa,1.+aa,r));
  // lights in the eye keep still while the iris turns
  vec2 l1=(c+g*.35-vec2(5.6,4.4)*s)/vec2(3.4,3.9),l2=(c+g*.35-vec2(-7.0,7.2)*s)/vec2(1.9,2.6),l3=(c-vec2(-3.4,-7.6)*s)/vec2(2.2,1.5);
@@ -161,7 +162,7 @@ const pic=src=>new Promise(done=>{const t=new T.Texture(),im=new Image();t.flipY
 return {g,pics,ready}})()),{g,pics,ready}=S
 const lung={value:0},rk={value:0},ra={value:new T.Color()},rb={value:new T.Color()},rda={value:new V(1,.3,0)},rdb={value:new V(-1,.3,0)},lit={value:new V(-.5,.7,.5)},hurt={value:0},grace={value:0},tA={value:new V(1,1,1)},tB={value:new V(1,1,1)},fxA={value:new Float32Array([1,0,0,0,1,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,1,0,.1,0,0,0,0,0,0,0,0,0])};if(light)lit.value.copy(light).normalize()
 const sunU=sun||{sunMap:{value:null},sunM:{value:new T.Matrix4()},sunK:{value:0}}
-const shade=sh=>{sh.uniforms.relief={value:pics[2]};for(const k in sunU)sh.uniforms[k]=sunU[k];sh.uniforms.lung=lung;sh.uniforms.rk=rk;sh.uniforms.ra=ra;sh.uniforms.rb_=rb;sh.uniforms.rda=rda;sh.uniforms.rdb=rdb;sh.uniforms.lit=lit;sh.uniforms.tA=tA;sh.uniforms.tB=tB;sh.uniforms.hurt=hurt;sh.uniforms.grace=grace;sh.uniforms.fxA=fxA
+const demonTint={value:0};const shade=sh=>{sh.uniforms.demonEye=demonTint;sh.uniforms.relief={value:pics[2]};for(const k in sunU)sh.uniforms[k]=sunU[k];sh.uniforms.lung=lung;sh.uniforms.rk=rk;sh.uniforms.ra=ra;sh.uniforms.rb_=rb;sh.uniforms.rda=rda;sh.uniforms.rdb=rdb;sh.uniforms.lit=lit;sh.uniforms.tA=tA;sh.uniforms.tB=tB;sh.uniforms.hurt=hurt;sh.uniforms.grace=grace;sh.uniforms.fxA=fxA
  // the jaw follows the mouth, the same on the face and on the neck beside it
  sh.vertexShader='varying vec3 vN,vW,vR,vL,vE,vC;varying vec4 vS;uniform vec3 lit;uniform float lung;uniform vec4 fxA[8];\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+RISE+' vR=position;{float chin=smoothstep(1.470,1.434,position.y)*smoothstep(1.404,1.424,position.y)*smoothstep(.03,.075,position.z);transformed.y-=chin*(fxA[5].y*.0085+max(0.,fxA[5].z)*.0008);transformed.z-=chin*fxA[5].y*.0018;}').replace('#include <skinning_vertex>','#include <skinning_vertex>\n mat4 sm=skinWeight.x*boneMatX+skinWeight.y*boneMatY+skinWeight.z*boneMatZ+skinWeight.w*boneMatW;mat3 M=mat3(modelMatrix)*mat3(bindMatrixInverse)*mat3(sm)*mat3(bindMatrix);vN=M*normal;vS=vec4(M*vec3(0.,.16,.985),(1.-smoothstep(.040,.090,abs(position.x)))*smoothstep(1.408,1.440,position.y)*smoothstep(.02,.05,position.z));vW=(modelMatrix*vec4(transformed,1.)).xyz;vL=lit*M;vC=(modelMatrix*vec4(-(modelViewMatrix[3].xyz*mat3(modelViewMatrix))/dot(modelViewMatrix[0].xyz,modelViewMatrix[0].xyz),1.)).xyz;vE=(vC-vW)*M;')
  sh.fragmentShader=SUNLIT+LOOK+sh.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.rgb=look(diffuseColor.rgb,0.);\n#include <alphatest_fragment>')
@@ -172,6 +173,7 @@ const skin=mat(pics[0],'van-body'),face=mat(pics[1],'van-face')
 face.onBeforeCompile=sh=>{shade(sh);sh.fragmentShader=sh.fragmentShader.replace('look(diffuseColor.rgb,0.)','look(diffuseColor.rgb,bareSkin)')
  sh.vertexShader='varying vec3 rest;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n rest=position;')
  sh.fragmentShader='varying vec3 rest;float bareSkin=0.;\n'+LIVING_FACE+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n {float bare=smoothstep(.02,.07,diffuseColor.r-diffuseColor.b);if(bare>.01)diffuseColor.rgb=mix(diffuseColor.rgb,livingFace(diffuseColor.rgb,rest),bare);bareSkin=bare;}')}
+skin.onBeforeCompile=sh=>{shade(sh);sh.fragmentShader='uniform float demonEye;\n'+sh.fragmentShader.replace('diffuseColor.rgb=look(diffuseColor.rgb,0.);','diffuseColor.rgb=look(diffuseColor.rgb,0.);if(demonEye>=3.&&vR.y<1.39){vec3 hue=demonEye==4.?vec3(.48,.27,.77):vec3(.58,.26,.43);diffuseColor.rgb*=mix(vec3(.46,.47,.73),hue,smoothstep(.22,.67,diffuseColor.r));}')}
 const model=new T.SkinnedMesh(g,[skin,face]);model.add(bones[32]);model.updateMatrixWorld(true)
 // extra bones: they hang on the old ones and rest without a turn of their own
 const old=ids.slice(),local=new Map();for(const [i,p,c] of data.bones){const b=new T.Bone(),host=bones[p];b.name='b'+i;b.position.copy(host.worldToLocal(new V(...c)));host.add(b);b.updateMatrixWorld(true);bones[i]=b;ids.push(i)}
@@ -214,7 +216,7 @@ function edge(mesh,color){const a=mesh.geometry,p=a.attributes.position,b=new T.
  for(const v of sum.values())v.normalize();for(let i=0;i<p.count;i++)sum.get(keys[i]).toArray(n,i*3);b.setAttribute('position',p);b.setAttribute('normal',new T.BufferAttribute(n,3));if(ix)b.setIndex(ix)
  const o=new T.Mesh(b,new T.ShaderMaterial({side:T.BackSide,uniforms:{wide,screen,ink:{value:new T.Color(color)}},vertexShader:'uniform float wide;uniform vec2 screen;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vec3 k=normalize(normalMatrix*normal);float far=max(.2,-v.z),px=2.*far/(projectionMatrix[1][1]*screen.y),w=min(wide*px,.0042+.0006*far);v.xyz+=k*w;v.z-=.0012;gl_Position=projectionMatrix*v;}',fragmentShader:'uniform vec3 ink;void main(){gl_FragColor=vec4(ink,1.);}'}));o.name='ink';o.frustumCulled=false;o.layers.mask=mesh.layers.mask;mesh.add(o);return o}
 const armsRaw=[10,9,8,4,3,2,31,30,29,28,27,26,25,24].map(id=>({id,b:bones[id],q:new Q()}));let armsOn=false,hipRaw=0
-return {model,ink,edge,sunlight,lit,wide,screen,tB,
+return {demonTint,model,ink,edge,sunlight,lit,wide,screen,tB,
  // the light of the hour and the place: a in his shade, b in the light
  tone(a,b){tA.value.copy(a);tB.value.copy(b)},
  geo:g,ready,hands,axes:data.axes,
@@ -229,3 +231,186 @@ return {model,ink,edge,sunlight,lit,wide,screen,tB,
  wear(A,R){armsOn=false;const L=A.B.L;for(let i=0;i<R.length;i++){const b=bones[R[i]];b.quaternion.set(L[i*4],L[i*4+1],L[i*4+2],L[i*4+3])}bones[32].position.set(A.B.hip[0],A.B.hip[1],A.B.hip[2])},
  frame(A){lend();for(const s of A.springs.s)bones[s.id].quaternion.set(s.q[0],s.q[1],s.q[2],s.q[3]);const c=A.curl;curl(hands[1],.10+.90*c[0],.06+.94*c[1]);curl(hands[0],.10+.90*c[2],.06+.94*c[3]);fxA.value.set(A.fw);lung.value=Math.min(1.7,A.lung||0)}}
 }
+
+;
+// Shared faceted geometry. All measurements are in the shortened rig's bind space.
+window.realmRegalia=(()=>{
+ const cache=new Map(),T=THREE,V=T.Vector3,pi=Math.PI,{sin,cos}=Math
+ const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+ function build(n){
+  const king=n===5,night=n===4,edge=king?0xffbf53:night?0xe4baff:0xff7863,fire=night?0xb541ff:0xff163a,
+   dark=0x140e24,iron=0x33223e,plum=0x583857,metal=king?0xae5422:night?0x7544aa:0x9a2140,hot=night?0xffdfff:0xffeb9f
+  const parts=[],pos=[],colors=[]
+  function v(p,c){pos.push(...p);colors.push(c>>16&255,c>>8&255,c&255)}
+  function tri(a,b,c,x,y=x,z=x){v(a,x);v(b,y);v(c,z)}
+  function quad(a,b,c,d,x,y=x,z=x,w=y){tri(a,b,c,x,y,z);tri(a,c,d,x,z,w)}
+  function flush(anchor,style=''){
+   if(!pos.length)return
+   let g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Uint8BufferAttribute(colors,3,true))
+   g.computeBoundingSphere();parts.push({g,anchor,style});pos.length=colors.length=0
+  }
+  // Sweep a tapered ridged spine between carefully spaced sections.
+  function spine(path,palette,k=7){
+   let prev
+   for(let j=0;j<path.length;j++){
+    const p=path[j],row=[],d=new V().fromArray(path[Math.min(j+1,path.length-1)]).sub(new V().fromArray(path[Math.max(0,j-1)])).normalize()
+    const u=new V(-d.y,d.x,0).normalize(),w=new V().crossVectors(d,u)
+    for(let i=0;i<k;i++){const a=i*2*pi/k;row.push(new V().fromArray(p).addScaledVector(u,p[3]*cos(a)).addScaledVector(w,p[3]*sin(a)).toArray())}
+    if(prev)for(let i=0;i<k;i++){const h=(i+1)%k,c=palette[i%palette.length];quad(prev[i],prev[h],row[h],row[i],c,c,p[4]||c,p[4]||c)}
+    prev=row
+   }
+  }
+  function jewel(x,y,z,r,h,base=fire){
+   const a=[x-r,y,z],b=[x,y+h,z],c=[x+r,y,z],d=[x,y-h,z],f=[x,y,z+r*.8]
+   tri(a,b,f,base,edge,hot);tri(b,c,f,hot,base,base);tri(c,d,f,base,metal,hot);tri(d,a,f,metal,base,base)
+  }
+  function sheet(points,mid,tint,border){
+   for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];tri(a,b,mid,i%2?iron:dark,dark,tint);if(border)spine([[...a,.004],[...b,.004]],[border],3)}
+  }
+  function band(cx,y,cz,rx,rz,height,tint,trim){
+   for(let i=0;i<16;i++){let a=i*pi/8,b=a+pi/8
+    const pt=(a,k)=>[cx+rx*sin(a)*(1+.12*k),y-height*k,cz+rz*cos(a)*(1+.12*k)]
+    quad(pt(a,0),pt(b,0),pt(b,1),pt(a,1),tint,tint,dark,dark)
+    if(trim)quad(pt(a,.01),pt(b,.01),pt(b,.12),pt(a,.12),trim)
+   }
+  }
+  // Sword: inset channel and a bifurcated thorn guard
+  for(let side of [-1,1]){
+   const z=side*.049
+   for(let sign of [-1,1]){
+    let a=[0,.12,z],b=[sign*.075,.23,0],c=[sign*.05,.87,0],d=[0,1.06+n*.02,0]
+    tri(a,b,c,fire,iron,dark);tri(c,d,a,iron,hot,fire)
+    spine([[sign*.052,.16,z*.4,.013],[sign*.026,.38,z,.011],[sign*.036,.57,z*.67,.007],[0,1.08,z*.12,.001]],[hot,fire,fire,fire],4)
+    if(n>1)spine([[0,.13,0,.048],[sign*.107,.116,0,.028],[sign*.205,.195,0,.002,edge]],[edge,iron,metal,dark])
+   }
+  }
+  jewel(0,.14,.047,.044,.074);flush('sword')
+  for(const s of [-1,1]){
+   if(n===1&&s>0)continue
+   const p=(k,r,c)=>[s*(.245+.12*k),1.095-.19*k,-.014+.014*k,r,c]
+   spine([p(.04,.052),p(.25,.079),p(.8,.059),p(1,.053)],[dark,iron,metal,iron,dark,iron])
+   for(let i=0;i<3;i++)spine([p(.19+i*.24,.081-i*.007),p(.255+i*.24,.08-i*.007)],[edge,metal,fire,metal])
+   if(n>1)spine([[s*.32,1.02,0,.033],[s*.4,1.15,-.06,0,edge]],[metal,dark,fire])
+   flush(s<0?9:3)
+  }
+  if(n>=2){
+   for(const s of [-1,1]){
+    const f=.55+.15*(n-2)
+    const horn=[[.123,1.61,.01,.057],[.186,1.65,.004,.058],[.235,1.71,-.01,.047],[.223,1.78,-.019,.029],[.184,1.84,-.01,.015],[.202,1.9,.016,0,edge]].map(([x,y,z,r,c])=>[s*(.118+(x-.118)*f),1.59+(y-1.59)*f,z,r*(.73+.3*f),c])
+    spine(horn,[dark,iron,plum,dark,metal,iron,dark,plum],8)
+    for(let j=1;j<4;j++){const p=horn[j],b=horn[j+1];spine([[...p.slice(0,3),p[3]+.003],[...p.slice(0,3).map((x,k)=>x*.84+b[k]*.16),p[3]+.002]],[j===1?edge:metal,metal,metal])}
+    if(king)for(let j=0;j<3;j++){
+     const x=s*(.022+j*.052),z=.212-j*.02
+     spine([[x,1.606,z,.025],[x*1.15,1.677,z,.033],[x*1.42,1.82-j*.036,z-.025,0,hot]],[edge,metal,edge,iron],5)
+    }
+   }
+   if(king){jewel(0,1.652,.233,.035,.056);for(let j=0;j<8;j++){
+    const path=[];for(let i=0;i<12;i++){let a=j*pi/4+i*.061;path.push([.366*cos(a),1.652+.366*sin(a),-.287,.009])}spine(path,[hot,edge,metal],4)
+    const a=j*pi/4-.058;jewel(.366*cos(a),1.652+.366*sin(a),-.28,.02,.047,edge)
+   }}
+   flush(0)
+   // Wind-swept scarf and layered mantle
+   band(0,1.322,-.014,.184,.177,.093,n===2?fire:metal,edge)
+   for(let s of [-1,1]){
+    const low=n===2?.88:king?.18:.43
+    for(let j=0;j<3;j++){
+     const x=s*(.055+.066*j),t=s*(.18+j*.168),y=low+.09*(j%2)
+     const a=[x,1.286,-.114],b=[x+s*.09,1.21,-.16],c=[t+s*.13,y+.07,-.39],d=[t,y-.07,-.43],e=[t-s*.1,y+.15,-.4]
+     const mid=[(t+x)/2,1.01,-.32]
+     quad(a,b,c,mid,metal,n===2?fire:iron,king?iron:metal,dark)
+     tri(mid,c,d,iron,metal,king?edge:fire);tri(e,d,mid,dark,metal,iron);tri(a,e,mid,metal,metal,dark)
+     if(n>=3)spine([[...b,.006],[...c,.009],[...d,.002]],[edge,metal])
+    }
+   }
+   flush(12,'cape')
+  }
+  if(n>=3){
+   // Interlocking breastplate and pointed pauldrons
+   for(let s of [-1,1]){
+    const a=(x,y,z)=>[s*x,y,z]
+    sheet([a(.006,1.25,.224),a(.17,1.308,.144),a(.246,1.24,.05),a(.178,1.125,.131),a(.012,1.055,.176)],a(.112,1.21,.216),plum,edge)
+    for(let j=0;j<3;j++){
+     let x=.16+j*.034,y=1.28-j*.05
+     sheet([a(x-.044,y,.125),a(x+.072,y+.075,.014),a(x+.244-j*.023,y+.13-j*.034,-.12),a(x+.142,y-.025,.025),a(x+.088,y-.057,.121)],a(x+.086,y+.014,.154),j===1?metal:plum,edge)
+    }
+    spine([[...a(.02,1.19,.225),.01],[...a(.14,1.25,.2),.01],[...a(.204,1.297,.131),0]],[hot,fire])
+   }
+   jewel(0,1.20,.229,.067,.093,edge);jewel(0,1.20,.25,.047,.071)
+   flush(12)
+   for(let j=0;j<3;j++)band(0,1.105-.059*j,0,.167,.155,.087,iron,edge)
+   jewel(0,.97,.18,.036,.053);flush(23)
+   for(const s of [-1,1]){
+    let x=s*.12
+    spine([[x,.52,.008,.079],[x,.46,.02,.099],[x,.23,.018,.066],[x,.158,.012,.071]],[iron,plum,dark,iron,metal,iron,dark])
+    sheet([[x,.585,.09],[x+.075,.489,.086],[x,.238,.094],[x-.075,.489,.086]],[x,.468,.147],plum,edge)
+    jewel(x,.48,.148,.023,.052)
+    flush(s>0?26:30)
+   }
+  }
+  if(n>=4)for(let s of [-1,1]){
+   const a=(x,y,z=0)=>[s*x,y,z]
+   const frame=[a(0,0),a(.23,.324,-.11),a(.53,.555,-.195),a(.92,.68,-.22),a(1.18,.54,-.2),a(1.34,.26,-.14)]
+   spine(frame.map((p,i)=>[...p,[.044,.065,.076,.044,.028,.002][i]]),[dark,iron,metal,edge,iron,dark])
+   if(night){
+    const hub=a(.56,.55,-.17)
+    const tips=[a(.04,-.29),a(.37,-.65,-.16),a(.74,-.56,-.12),a(1.08,-.36,-.1),a(1.34,.26,-.14)]
+    for(let j=0;j<4;j++){let l=tips[j],r=tips[j+1],mid=[(l[0]+r[0])/2,(l[1]+r[1])/2+.22,-.22]
+     tri(hub,l,mid,dark,fire,0x7534c4);tri(hub,mid,r,iron,0x582c95,fire)
+     spine([[...hub,.038],[...l,.002,edge]],[dark,iron,metal])
+     spine([[...l,.004],[...mid,.009],[...r,.003]],[edge,metal])
+    }
+    spine([[...hub,.055],[...a(.65,.77,-.12),.001,hot]],[iron,edge,dark])
+   }else{
+    for(let layer=0;layer<3;layer++)for(let j=0;j<10;j++){
+     const t=j/9,x=.08+.82*t,y=.08+.55*Math.sin(t*1.67),l=(1-.245*layer),z=-.16-.12*sin(t*3)+.048*layer
+     const top=a(x,y,z),tip=a(x+l*(.13+.43*t),y-l*(.91-.31*t+.12*sin(t*3.8)),z-.096)
+     const mid=a(x+.13*l,y-.25*l,z+.083),p=a(x+.224*l,y-.18*l,z+.034),q=a(x-.035*l,y-.235*l,z+.023)
+     tri(top,mid,p,dark,plum,iron);tri(top,q,mid,iron,dark,plum);tri(mid,tip,p,iron,layer?metal:fire,dark);tri(mid,q,tip,dark,iron,metal)
+     spine([[...p,.005],[...tip,.001]],[layer===2?edge:fire],3)
+    }
+    spine([[...a(.54,.53,-.15),.075],[...a(.8,.84,-.19),.045],[...a(1,.96,-.14),0,hot]],[edge,metal,iron])
+   }
+   flush(12,s===1?'left':'right')
+  }
+  cache.set(n,parts);return parts
+ }
+ return function(bones,body,sword){
+  let level=0,items=[]
+  const skeleton=body.model.skeleton
+  function set(n){
+   if(n===level)return
+   for(const m of items)m.parent.remove(m)
+   items=[];level=n;body.demonTint.value=n
+   if(!n)return
+   for(const part of cache.get(n)||build(n)){
+    const m=new T.Mesh(part.g,mat);m.name='Demon '+n;m.frustumCulled=false;m.userData.part=part.style
+    if(part.anchor==='sword')sword.add(m)
+    else{
+     const b=bones[part.anchor],ix=skeleton.bones.indexOf(b);if(ix<0)continue
+     b.add(m);m.matrixAutoUpdate=false
+     const bind=m.userData.bind=skeleton.boneInverses[ix].clone()
+     if(part.style==='left'||part.style==='right')bind.multiply(new T.Matrix4().makeTranslation(part.style==='left'?.085:-.085,1.19,-.204))
+     m.matrix.copy(bind)
+    }
+    items.push(m)
+   }
+  }
+  const M=new T.Matrix4()
+  function frame(t,d=0){
+   for(const m of items){
+    const k=m.userData.part
+    m.visible=d<25||k==='left'||k==='right'||m.parent===bones[0]
+    if(k==='left'||k==='right'){
+     const s=k==='left'?1:-1
+     m.matrix.copy(m.userData.bind).multiply(M.makeRotationY(s*(.35+.175*sin(t*2.85)))).multiply(M.makeRotationZ(s*(.12+.085*sin(t*2.85+.85))))
+     if(level===4)m.matrix.multiply(M.makeScale(.77,.76,.8))
+     m.matrixWorldNeedsUpdate=true
+    }else if(k==='cape'){
+     m.matrix.copy(m.userData.bind).multiply(M.makeRotationZ(.047*sin(t*2))).multiply(M.makeRotationX(.065+.042*sin(t*2.1)));m.matrixWorldNeedsUpdate=true
+    }
+   }
+  }
+  return {set,frame,get level(){return level}}
+ }
+})()
