@@ -34,7 +34,7 @@ document.head.append($('style',{textContent:`
 #getIn .hand{position:absolute;color:#ffd257;filter:drop-shadow(0 2px 3px #000a);animation:getHand .9s ease-in-out infinite alternate}#getIn .hand.up{top:6px;right:8px}#getIn .hand.down{bottom:4px;left:50%;margin-left:-26px;animation-name:getHandD}@keyframes getHand{to{transform:translateY(9px)}}@keyframes getHandD{to{transform:translateY(-9px)}}@media(max-height:470px){#getIn{padding:8px 74px 8px 18px}#getIn .box{width:min(520px,100%)}#getIn ol{grid-template-columns:1fr 1fr 1fr}#getIn li{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){#getIn .hand{animation:none}}`}))
 // played here, but without an ID: the icon will not know this hero
 const stand=v=>window.realmTurn&&realmTurn.stand&&realmTurn.stand(v)
-const btn=$('button',{type:'button',id:'doorGet',hidden:true,innerHTML:DOWN+'<span>ติดตั้งเกม</span>'}),sheet=$('div',{id:'getIn',hidden:true});sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','ติดตั้งเกม');D.el.append(btn);document.body.append(sheet)
+const btn=$('button',{type:'button',id:'doorGet',hidden:true,innerHTML:DOWN+(apple?'<span>ติดตั้งบน iPhone</span>':'<span>ติดตั้งเกม</span>')}),sheet=$('div',{id:'getIn',hidden:true});sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','ติดตั้งเกม');D.el.append(btn);document.body.append(sheet)
 const ARROW=up=>`<svg viewBox="0 0 52 60" width="52" height="60" aria-hidden="true"><path d="${up?'M26 4 46 27H34V56H18V27H6Z':'M26 56 46 33H34V4H18V33H6Z'}" fill="currentColor" stroke="#6b4318" stroke-width="3" stroke-linejoin="round"/></svg>`
 function draw(){
  const top='<div class="top"><img src="icon-180.png" alt=""><div><h2>ติดตั้ง ROMU</h2><p>เปิดเกมจากหน้าจอโฮม</p></div></div>',no='<button type="button" class="no">เล่นในเว็บไปก่อน</button>'
@@ -45,9 +45,10 @@ function draw(){
  const c=sheet.querySelector('.copy');if(c)c.onclick=async()=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);c.textContent='ก๊อปแล้ว ไปวางได้เลย'}catch{c.textContent=u;c.style.userSelect='text'}}}
 let installed=false,prompting=false
 async function press(){if(installed||prompting||A.state==='app')return
+ if(apple){location.assign('/iphone');return}
  if(A.state==='ready'){prompting=true;try{installed=await A.install()||installed}finally{prompting=false;show()}return}draw();sheet.hidden=false;stand(true)}
 const stop=e=>e.stopPropagation();for(const e of [btn,sheet])for(const k of ['pointerdown','touchstart','click'])e.addEventListener(k,stop);btn.addEventListener('click',press)
-const can=()=>!installed&&A.state!=='app'
+const can=()=>!navigator.standalone&&!installed&&A.state!=='app'
 function show(){btn.hidden=!can()}
 show();addEventListener('beforeinstallprompt',()=>setTimeout(show,0));addEventListener('appinstalled',()=>{installed=true;btn.hidden=true;sheet.hidden=true;stand(false)})
 addEventListener('pageshow',show)

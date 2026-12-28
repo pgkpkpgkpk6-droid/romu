@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ROMU</title>
+<meta name="apple-mobile-web-app-title" content="ROMU">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111c40">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<script>
+if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches) location.replace('/');
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#34477e,#0a1230 76%);color:white;font:16px/1.45 system-ui,sans-serif;padding: max(12px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left))}
+main{width:min(100%,418px);border:1px solid #ffe5a58a;background:#121f46;border-radius:26px;box-shadow:0 16px 44px #050a2399;overflow:hidden}
+header{background:linear-gradient(#14286200 25%,#121f46 100%),url(/field-load.webp?v=23efbee7) center 54%/cover;display:flex;justify-content:center;align-items:end;height:clamp(100px,21svh,170px)}
+img{width:clamp(76px,11svh,100px);border-radius:23%;box-shadow:0 0 0 2px #ffdf92,0 6px 15px #08123388}
+section{padding:14px 20px 18px}
+h1{font-size:22px;text-align:center;margin:0;color:#ffe39d}
+p{text-align:center;color:#d4e2ff;font-size:14px;margin:5px 0 10px}
+ol{list-style:none;margin:10px 0 14px;padding:0;counter-reset:step}
+li{counter-increment:step;display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #b2ceff27;min-height:55px}
+li:before{content:counter(step);font-weight:700;border:1px solid #6cafff66;border-radius:50%;flex:0 0 28px;line-height:28px;text-align:center;color:#bfe7ff;background:#29447f}
+svg{width:26px;height:26px;flex:none;margin-left:auto;stroke:#86caff;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;fill:none}
+.switch{background:#33bd74;border-radius:15px;flex:0 0 36px;margin-left:auto;padding:3px;display:flex;justify-content:end}
+.switch:after{content:'';width:16px;height:16px;background:white;border-radius:50%}
+a,button{font:700 16px/1.3 system-ui,sans-serif;display:block;width:100%;border-radius:30px;padding:13px;text-align:center;text-decoration:none;cursor:pointer}
+a{background:linear-gradient(#ffedaf,#ffbf46);color:#122045;border:1px solid #ffeda4}
+button{background:#263d72;color:#d5ebff;border:1px solid #5074ac}
+details{font-size:14px;margin-top:14px;color:#cbddff;text-align:center}
+summary{cursor:pointer}
+#manual{overflow-wrap:anywhere;user-select:all}
+@media(orientation:landscape) and (min-width:570px){main{display:grid;grid-template-columns:28% 1fr;width:min(100%,740px)}header{height:100%;align-items:center;background-position:24% center}section{padding:12px 19px}li{padding:6px 0;min-height:42px}ol{margin:5px 0 10px}details{margin-top:8px}}
+</style></head>
+<body><main>
+<header><img alt="ROMU" src="/icon-180.png"></header>
+<section><h1>เพิ่ม ROMU บนหน้าจอโฮม</h1>
+<p id="intro">ทำใน Safari ได้เลย ฟรี ใช้ไอดีและเซิร์ฟเวอร์เดิม</p>
+<div id="other" hidden><button id="copy">คัดลอกลิงก์ไปเปิดใน Safari</button><p id="manual" aria-live="polite"></p></div>
+<ol>
+<li><span>แตะ <b>แชร์</b> ใน Safari<br><small>ถ้าไม่เห็น ให้แตะเมนู ••• ก่อน</small></span><svg viewBox="0 0 24 24"><path d="M12 15V2m-4 4 4-4 4 4M7 10H4v12h16V10h-3"/></svg></li>
+<li><span>เลื่อนลงแล้วเลือก<br><b>เพิ่มไปยังหน้าจอโฮม</b></span><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M12 7v10M7 12h10"/></svg></li>
+<li><span>เปิด <b>เปิดเป็นแอปหน้าเว็บ</b> ถ้ามี<br>แล้วแตะ <b>เพิ่ม</b> มุมขวาบน</span><i class="switch" aria-hidden="true"></i></li>
+</ol>
+<p>แตะไอคอน ROMU ที่หน้าจอโฮมเพื่อเข้าเกม</p>
+<a href="/">เล่นบนเว็บตอนนี้</a>
+<details><summary>หาเมนูเพิ่มไปยังหน้าจอโฮมไม่เจอ?</summary><p>เลื่อนลงสุดในเมนูแชร์ เลือก “แก้ไขการทำงาน” แล้วเพิ่ม “เพิ่มไปยังหน้าจอโฮม”</p><p>หากเปิดจากแอปอื่น ให้คัดลอกลิงก์นี้ไปวางใน Safari</p><p id="link"></p></details>
+</section></main>
+<script>
+const el=id=>document.getElementById(id),url=location.origin+'/iphone',ua=navigator.userAgent
+el('link').textContent=url
+if(!/Version\/.+Safari\//.test(ua)||/CriOS|FxiOS|EdgiOS|GSA\/|Line\/|Instagram|FBAV|ChatGPT/i.test(ua)){
+ el('other').hidden=false
+ el('intro').textContent='เปิดลิงก์นี้ใน Safari บน iPhone แล้วทำตาม 3 ขั้นตอน'
+}
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(url);el('manual').textContent='คัดลอกแล้ว เปิด Safari แล้ววางในช่องที่อยู่'}catch{el('manual').textContent=url}}
+</script></body></html>
