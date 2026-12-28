@@ -15,7 +15,13 @@ const oops=e=>{try{console.warn('wardrobe:',e)}catch{}}
 const VAN=W.makeVanguard
 passing('makeVanguard',(r,[o])=>{if(got.van)return;const d=o.data;got.van={shared:d.shared,bones:d.bones,axes:d.axes,helpers:d.helpers,body:d.body,all:d.all,n:d.n};got.hero=r;got.shape=[r.model.geometry,r.ink.geometry];got.bones=o.bones;got.heroIds=o.ids;got.light=o.light;got.drop=o.drop},
  ([o])=>{if(got.van)return;got.nodes=o.bones.map(b=>b?{p:b.position.clone(),q:b.quaternion.clone(),kids:b.children.filter(c=>c.isBone).map(c=>o.bones.indexOf(c)).filter(i=>i>=0)}:null);got.ids=o.ids.slice()})
-passing('makeAlive',(r,[a])=>{if(!got.AL){got.AL=r;got.RIG=a.R}})
+passing('makeAlive',(r,[a])=>{if(!got.AL){got.AL=r;got.RIG=a.R;got.grip=a.grip}})
+// the player of the moves learns her shots beside the blows of the sword. Whoever asks it for a blow of the hero gets her shot instead, while she is the hero
+passing('makeCombo',r=>{if(got.combo)return;got.combo={...r};for(const k of ['begin','yaw','rise','go','pose']){const own=r[k];r[k]=function(n,...a){const w=field_,s=w&&LIKE[n];if(!s)return own.call(this,n,...a);const v=own.call(this,s,...a);if(k==='pose')w.pose(s,...a);else if(k==='begin')w.begin(n,s);return v}}},()=>{if(typeof COMBO==='object')Object.assign(COMBO,SHOTS)})
+passing('makeEdges',(r,[o])=>{if(!got.S)Object.assign(got,{S:o.S,P:o.P,H:o.H,hit:o.hit,scene:o.s,cam:o.cam})})
+// the others are shown with the sword as before: they keep the blows as they were
+passing('makeMates',()=>{},([o])=>{if(got.acts||!o)return;got.acts=o.acts;got.SFX=o.SFX;o.acts={...o.acts};if(got.combo&&o.combo){const c=o.combo;o.combo=new Proxy(c,{get:(t,k)=>k in got.combo&&typeof got.combo[k]==='function'?got.combo[k]:t[k]})}})
+let field_=null // the archery out in the world, while the archer is the hero
 passing('makeBlade',r=>{if(!got.blade)got.blade=r})
 passing('fitSanta',r=>{if(!got.santa)got.santa=r})
 passing('makeShow',(r,[o])=>{if(!got.show)got.show=o})
@@ -306,8 +312,8 @@ function graft(base,man,at){const a=base.attributes,n=a.position.count,m=man.n,g
  const ix=base.index.array,nb=base.groups[0].count,out=new Uint8Array(nb/3);for(const k of man.cut)out[k]=1;const o=[];for(let i=0;i<nb;i+=3)if(!out[i/3])o.push(ix[i],ix[i+1],ix[i+2]);const k=o.length;for(const v of man.T)o.push(v+n);g.setIndex(new T.BufferAttribute(new Uint16Array(o),1));g.addGroup(0,k,0);g.addGroup(k,o.length-k,1);return g}
 function his(out,ids,U){const g=graft(got.shape[0],man_(),ids.indexOf(0));dye(out.model.material[0],'dress-body',U,false,false);dye(out.model.material[1],'dress-face',U,false,true);inked(out.ink.material[1],'dress-ink');return g}
 /* ---- in the world the game may give its hero another body (the bear, the winter coat): then only the head of ours is shown in it. -> is he in such a suit? ---- */
-function hood(g){const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);const p=g.attributes.position,ix=g.index.array,a=[];for(const q of g.groups){const n=a.length;for(let i=q.start;i<q.start+q.count;i+=3)if(q.materialIndex||min(p.getY(ix[i]),p.getY(ix[i+1]),p.getY(ix[i+2]))>1.37)a.push(ix[i],ix[i+1],ix[i+2]);h.addGroup(n,a.length-n,q.materialIndex)}h.setIndex(new T.BufferAttribute(new Uint16Array(a),1));return h}
-function standIn(out,mine,bare,drop){let worn=out.model.geometry,crop=null;drop.push(()=>{if(crop)crop.dispose()});[out.model,out.ink].forEach((m,i)=>{let given=m.geometry;Object.defineProperty(m,'geometry',{configurable:true,enumerable:true,get:()=>given===got.shape[i]?mine():crop||(crop=hood(bare)),set(v){given=v;if(!i)worn=v}});drop.push(()=>{delete m.geometry;m.geometry=given})});return ()=>worn!==got.shape[0]}
+function hood(g,keep){const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);const p=g.attributes.position,ix=g.index.array,a=[];for(const q of g.groups){const n=a.length;for(let i=q.start;i<q.start+q.count;i+=3)if(q.materialIndex||keep&&i>=keep[0]*3&&i<keep[1]*3||min(p.getY(ix[i]),p.getY(ix[i+1]),p.getY(ix[i+2]))>1.37)a.push(ix[i],ix[i+1],ix[i+2]);h.addGroup(n,a.length-n,q.materialIndex)}h.setIndex(new T.BufferAttribute(new Uint16Array(a),1));return h}
+function standIn(out,mine,under,drop){let worn=out.model.geometry;[out.model,out.ink].forEach((m,i)=>{let given=m.geometry;Object.defineProperty(m,'geometry',{configurable:true,enumerable:true,get:()=>given===got.shape[i]?mine():under(),set(v){given=v;if(!i)worn=v}});drop.push(()=>{delete m.geometry;m.geometry=given})});return ()=>worn!==got.shape[0]}
 /* ---- an arm that holds something: put where it belongs after everything else has been worked out ----
    bones of the hero's rig: 4 upper arm, 3 forearm, 2 hand (left); 10, 9, 8 (right). Everything in the space of the group g */
 function makeArm(T,bones,g,axes,left){const V=T.Vector3,Q=T.Quaternion,M=T.Matrix4,[ia,ie,ih]=left?[4,3,2]:[10,9,8],A=bones[ia],E=bones[ie],H=bones[ih],inv=new Q(),P=b=>b.getWorldPosition(new V()),W=b=>b.getWorldQuaternion(new Q())
@@ -392,73 +398,250 @@ function change(out,bones,U,parts,far){const S=open_(),g=body(parts,null,far),h=
  inked(ink[0],'girl-ink');inked(ink[1],'girl-ink1')
  if(!far)out.model.geometry=out.ink.geometry=g;const B=out.model.bindMatrix.clone();out.model.bind(sk,B);out.ink.bind(sk,B);return {geo:g,swing:h.swing,made:h.made,skeleton:sk}}
 /* ---- one of the two on the dais ---- */
-const HOLD={w:new V(.345,1.035,.105),p:new V(.35,-.75,-.55),a:new V(.80,-.10,.58),m:new V(-.58,0,.80)}
 class Figure{constructor(who,sun){const N=got.nodes;this.who=who;this.layers=1<<0|1<<9;const bones=this.bones=N.map((n,i)=>{const b=new T.Bone();b.name='b'+i;b.position.copy(n.p);b.quaternion.copy(n.q);return b});N.forEach((n,i)=>n.kids.forEach(j=>bones[i].add(bones[j])))
   const ids=this.ids=got.ids.slice(),out=this.out=VAN({T,data:got.van,bones,ids,light:got.light,drop:got.drop,sun});this.tA={value:new V(1,1,1)};this.tB={value:new V(1,1,1)};this.U=dyes(T)
   this.g=new T.Group();this.g.rotation.order='YXZ';this.g.add(out.model,out.ink);this.stand=new T.Group();this.stand.add(this.g)
-  if(who==='archer'){this.parts={ribbon:1,wing:1,quiver:1,bow2:1};Object.assign(this,change(out,bones,this.U,this.parts));this.armL=makeArm(T,bones,this.g,got.van.axes,true);this.armR=makeArm(T,bones,this.g,got.van.axes,false);this.draw=null;this.dw=0}
+  if(who==='archer'){this.parts={ribbon:1,wing:1,quiver:1,bow2:1};Object.assign(this,change(out,bones,this.U,this.parts))}
   else{this.geo=out.model.geometry=out.ink.geometry=his(out,ids,this.U);if(got.blade){const s=this.sword=new T.Group();s.scale.set(.93,1.10,.95);s.add(got.blade.clone());s.children[0].visible=true;s.traverse(m=>{m.layers.mask=this.layers});this.g.add(s)}}
   bones[0].scale.setScalar(got.bones[0].scale.x||1.22);for(const m of [out.model,out.ink])m.layers.mask=this.layers
-  this.soul=new got.AL.Alive({cls:who});this.wear=new Wear(this);this.spin=0;this.eye={x:0,y:1.4,z:4,w:2.4,far:14,face:'smile'};this.bladeQ=[0,0,0,1]
+  this.soul=new got.AL.Alive({cls:who});this.wear=new Wear(this);if(who==='archer'){this.bow=new Bowman({bones,g:this.g,skeleton:out.model.skeleton,soul:this.soul,mask:this.layers,mat:this.wear.mat.solid});this.bow.join();this.bow.onloose=(w,a,i,at)=>this.onshot&&this.onshot(this,at.clone(),w.D.clone(),a)}this.move=null;this.spin=0;this.eye={x:0,y:1.4,z:4,w:2.4,far:14,face:'smile'};this.bladeQ=[0,0,0,1]
   this.I={x:0,y:0,z:0,yaw:0,speed:0,air:0,vy:0,act:false,down:false,hp:1,see:[this.eye],danger:null,friend:false,talking:false,strong:false,beat:9,wind:[.9,.35],windy:.8,blade:this.bladeQ,eye:null,ground:()=>0,pose:(L,hip)=>{for(let i=0;i<got.RIG.length;i++){const q=bones[got.RIG[i]].quaternion;L[i*4]=q.x;L[i*4+1]=q.y;L[i*4+2]=q.z;L[i*4+3]=q.w}const p=bones[32].position;hip[0]=p.x;hip[1]=p.y;hip[2]=p.z}}
   if(who==='archer'){this.balls=[{b:0,o:new V(0,1.545,0),r:.098,at:new V()},{b:12,o:new V(0,1.30,-.055),r:.115,at:new V()},{b:12,o:new V(0,1.16,-.06),r:.120,at:new V()}];for(const o of this.balls){const i=out.model.skeleton.bones.indexOf(bones[o.b]);o.l=o.o.clone().applyMatrix4(out.model.skeleton.boneInverses[i])}}}
  light(a,b){this.out.tone(a,b);this.tA.value.copy(a);this.tB.value.copy(b)}
- dress(d){colour(this.U,this.who,d);this.wear.set('head',d.head);this.wear.set('back',d.back);if(this.who==='archer'){const p={[d.bow]:1};for(const [k] of EXTRA)if(d[k]&&!(k==='wing'&&d.head==='witch'))p[k]=1;this.bones[96].scale.setScalar(d.head==='witch'||d.head==='crown'?.001:1);const s=JSON.stringify(p);if(s!==this.said){this.said=s;body(p,this.geo)}}}
+ dress(d){colour(this.U,this.who,d);this.wear.set('head',d.head);this.wear.set('back',d.back);if(this.who==='archer'){this.kind=d.bow;const p={[d.bow]:1};for(const [k] of EXTRA)if(d[k]&&!(k==='wing'&&d.head==='witch'))p[k]=1;this.bones[96].scale.setScalar(d.head==='witch'||d.head==='crown'?.001:1);const s=JSON.stringify(p);if(s!==this.said){this.said=s;body(p,this.geo)}}}
  // the eyes look at whoever stands before the glass
  seen(cam){v0.copy(cam.position);this.stand.updateWorldMatrix(true,false);this.stand.worldToLocal(v0);this.eye.x=v0.x;this.eye.y=v0.y;this.eye.z=v0.z}
  gaze(t){this.soul.look=this.eye;this.soul.lookT=t}
- play(k){const s=this.soul;if(k==='shoot'){this.shoot();return}s.wait=8+random()*6;if(k==='turn'||!has(EM,k)){s.stop();s.begin(k)}else{s.gest=null;s.play(k)}}
- frame(dt){const {out:o,bones:b,soul:s,I}=this;o.armsBack();for(const i of this.ids){const n=got.nodes[i];if(n){b[i].quaternion.copy(n.q);b[i].position.copy(n.p)}}
-  s.frame(dt,I);o.wear(s,got.RIG);if(this.who==='archer')this.arms(dt);o.frame(s);this.g.rotation.y=s.yaw+s.spinYaw;this.g.updateMatrixWorld(true)
+ play(k){const s=this.soul;if(k==='shoot'||k==='volley'){this[k]();return}s.wait=8+random()*6;if(k==='turn'||!has(EM,k)){s.stop();s.begin(k)}else{s.gest=null;s.play(k)}}
+ frame(dt){const {out:o,bones:b,soul:s,I}=this;o.armsBack();this.g.position.y=0;const go=this.move&&this.strike(dt),yaw=I.yaw;if(go){I.act=I.drawn=true;I.yaw=this.turn;I.beat=this.move.t;I.loft=this.lift>.03;this.g.position.y=this.lift;this.g.rotation.y=this.turn}else for(const i of this.ids){const n=got.nodes[i];if(n){b[i].quaternion.copy(n.q);b[i].position.copy(n.p)}}
+  s.frame(dt,I);I.yaw=yaw;if(go)o.arms(s,got.RIG);else o.wear(s,got.RIG);this.g.rotation.y=go?this.turn:s.yaw+s.spinYaw;if(this.bow)this.bow.after(dt);o.frame(s);this.g.updateMatrixWorld(true)
   if(this.sword){this.sword.position.set(s.swP[0],s.swP[1],s.swP[2]);this.sword.quaternion.set(s.swQ[0],s.swQ[1],s.swQ[2],s.swQ[3]);this.bladeQ[0]=s.swQ[0];this.bladeQ[1]=s.swQ[1];this.bladeQ[2]=s.swQ[2];this.bladeQ[3]=s.swQ[3]}
   if(this.swing){for(const q of this.balls){const h=b[q.b];q.at.copy(q.l);h.localToWorld(q.at);q.r_=q.r}this.swing.step(dt,this.balls)}this.wear.frame(dt);s.events.length=0}
  // the quiet pose for a small picture: looked at from `turn`. The next frame puts everything back
- still(turn){const {out:o,bones:b,I}=this,y=I.yaw;if(this.calm&&abs(wrap(y-this.calmY))>.3){this.calm=null;this.calmed=0}this.calmY=y;const s=this.calm||(this.calm=new got.AL.Alive({cls:this.who})),J={...I,see:[],eye:null,speed:0,windy:0,hp:1};s.wait=99;s.gest=s.emote=null;s.blink=0;s.blinkAt=99;s.look={x:I.x+sin(y+turn)*5,y:1.50,z:I.z+cos(y+turn)*5};s.lookT=9;if(!this.calmed){this.calmed=1;s.yaw=y;for(let i=0;i<24;i++)s.frame(1/30,J)}s.yaw=y;s.spinYaw=0;s.frame(1/60,J);o.armsBack();for(const i of this.ids){const n=got.nodes[i];if(n){b[i].quaternion.copy(n.q);b[i].position.copy(n.p)}}
-  o.wear(s,got.RIG);if(this.who==='archer'){const d=this.draw;this.draw=null;const own=this.soul;this.soul=s;this.arms(0);this.soul=own;this.draw=d;for(const q of this.swing.L)q.b.quaternion.copy(q.rest)}o.frame(s);this.g.rotation.y=y;if(this.sword){this.sword.position.set(s.swP[0],s.swP[1],s.swP[2]);this.sword.quaternion.set(s.swQ[0],s.swQ[1],s.swQ[2],s.swQ[3])}this.g.updateMatrixWorld(true)}
- free(){this.wear.free();for(const m of [this.out.model,this.out.ink])for(const k of m.material)k.dispose();const k=this.out.model.skeleton;k.dispose&&k.dispose();if(this.arrow)this.arrow.free();this.stand.parent&&this.stand.parent.remove(this.stand)}}
+ still(turn){const {out:o,bones:b,I}=this,y=I.yaw;if(this.calm&&abs(wrap(y-this.calmY))>.3){this.calm=null;this.calmed=0}this.calmY=y;let s=this.calm;if(!s){s=this.calm=new got.AL.Alive({cls:this.who});if(this.bow){const w=this.bow,own=w.soul;w.soul=s;w.join();w.soul=own}}const J={...I,see:[],eye:null,speed:0,windy:0,hp:1};s.wait=99;s.gest=s.emote=null;s.blink=0;s.blinkAt=99;s.look={x:I.x+sin(y+turn)*5,y:1.50,z:I.z+cos(y+turn)*5};s.lookT=9;if(!this.calmed){this.calmed=1;s.yaw=y;for(let i=0;i<24;i++)s.frame(1/30,J)}s.yaw=y;s.spinYaw=0;s.frame(1/60,J);o.armsBack();for(const i of this.ids){const n=got.nodes[i];if(n){b[i].quaternion.copy(n.q);b[i].position.copy(n.p)}}
+  o.wear(s,got.RIG);if(this.bow){const w=this.bow,own=w.soul;w.soul=s;w.after(0);w.soul=own;for(const q of this.swing.L)q.b.quaternion.copy(q.rest)}o.frame(s);this.g.rotation.y=y;if(this.sword){this.sword.position.set(s.swP[0],s.swP[1],s.swP[2]);this.sword.quaternion.set(s.swQ[0],s.swQ[1],s.swQ[2],s.swQ[3])}this.g.updateMatrixWorld(true)}
+ free(){this.wear.free();for(const m of [this.out.model,this.out.ink])for(const k of m.material)k.dispose();const k=this.out.model.skeleton;k.dispose&&k.dispose();if(this.bow)this.bow.free();this.stand.parent&&this.stand.parent.remove(this.stand)}}
 const EM=[['greet'],['wave'],['dance'],['laugh'],['clap'],['joy'],['stretch']]
-/* ---- the bow: held while she stands, drawn when she shows what she can do ---- */
-const up_=new V(0,1,0),at_=(b,g,o=new V())=>g.worldToLocal(b.getWorldPosition(o)),through=(k,t)=>{if(t<=k[0][0])return k[0][1].clone();for(let i=1;i<k.length;i++)if(t<=k[i][0])return k[i-1][1].clone().lerp(k[i][1],ease((t-k[i-1][0])/(k[i][0]-k[i-1][0])));return k[k.length-1][1].clone()}
-const HELD={a:.092,p:.008} // the string in her fingers, seen from the wrist
-const SHOT={reach:.12,grab:.46,nock:.98,pull:1.06,full:1.66,loose:2.12,down:2.95,end:3.45}
+/* ---- the archer: how she carries her bow, and how she shoots ----
+   Standing, walking, running and leaping are posed by the game (alive.js); just before it works out the arms it is told here where the hand with the bow belongs.
+   The seven plain blows of the sword become seven shots: how long each lasts, what follows on what and how hard it hits stay the game's own numbers.
+   w: the left wrist, p: which way the elbow looks, a: along the hand (that is where an arrow would go), m: out of the palm; metres, her own space (+x her left, +z ahead). s: how much it goes with the chest */
+const CARRY={
+ rest:{w:[.340,.835,.070],p:[.45,-.25,-.90],a:[.52,-.66,.54],m:[-.73,.02,.68],s:.5},
+ walk:{w:[.318,.852,.020],p:[.50,-.10,-1.0],a:[.36,-.82,.44],m:[-.86,-.12,.50],s:.4},
+ run:{w:[.325,.860,-.105],p:[.62,.10,-1.0],a:[.22,-.93,.30],m:[-.95,-.17,.17],s:.35},
+ air:{w:[.420,1.020,.050],p:[.50,-.50,-.70],a:[.74,-.52,.42],m:[-.60,-.10,.79],s:.6}}
+// how she stands: the weight on her right leg, the left one free and a little ahead; and with danger near, side on to it as for a shot
+const STANCE={hip:[-.024,-.020,-.034],pel:[.055,-.10,-.060],sp:[.015,-.01,.035],ch:[-.060,.09,.050],hd:[-.030,.02,-.030],fR:[-.074,0,-.040,-.20,0],fL:[.112,0,.070,.30,.05],kR:[-.12,0,1],kL:[-.06,0,1]},
+ WATCH={hip:[-.012,-.095,-.012],pel:[.05,-.52,0],sp:[.03,-.16,0],ch:[.00,-.18,0],hd:[-.06,.80,0],fR:[-.090,0,-.190,-.85,0],fL:[.080,0,.190,-.20,0],kR:[-.70,0,.70],kL:[-.10,0,1]},
+ AKIMBO={R:[-.172,1.020,.000],Rp:[-1,.05,-.55],Ra:[.50,-.62,.42],Rb:[.62,.42,-.30],Rw:[.9],Rc:[.42,.30],Rs:[.6,0]}
+const CLOSE={w:[.215,1.105,.245],a:[.42,-.34,.84],m:[-.80,-.42,.30],p:[.8,-.6,-.4]} // held close while she spins
+const kB=(t,hip,pel,sp,ch,hd,o)=>({t,hip,pel,sp,ch,hd,Ra:[0,0,1],...o})
+// the body of the seven shots, told the way combo.js tells the seven blows. arrows: when it is on the string, when it is drawn to the cheek, when it goes. up: how much the bow is held out at the mark (else it is close to her). tilt: how far the bow leans over. high: how much higher than the mark. arc: how far the arrow swings out on its way, to her right and up
+const MARK=1.03 // where the arrows go in the room: past the glass, so that she is seen from the front
+const T2=2*PI,N0=[[-.012,-.100,-.012],[.05,-.52,0],[.03,-.16,0],[.00,-.18,0],[-.06,.80,0]],N1=[[-.020,-.135,-.030],[.06,-.66,0],[.03,-.24,0],[.00,-.27,.01],[-.07,1.12,-.01]],N2=[[-.020,-.165,-.010],[.09,-.68,0],[.04,-.25,0],[.01,-.28,.01],[-.11,1.16,-.01]],N3=[[-.015,-.120,-.020],[.05,-.66,0],[.02,-.24,0],[-.01,-.27,.01],[-.06,1.12,-.01]],N5=[[-.015,-.150,-.020],[.08,-.66,0],[.04,-.24,0],[.01,-.27,0],[-.10,1.12,0]],N6=[[-.020,-.220,-.020],[.13,-.66,0],[.06,-.25,0],[.03,-.28,0],[-.18,1.14,0]]
+const SHOTS={
+ // 0  slowly, for the glass of the dressing room: an arrow over the shoulder, up with the bow, down into the draw, a breath, and gone
+ s0:{dur:3.45,keys:[kB(0,STANCE.hip,STANCE.pel,STANCE.sp,STANCE.ch,STANCE.hd),
+  kB(.42,[-.020,-.050,-.030],[.02,-.30,0],[-.02,-.14,.03],[-.09,-.22,.06],[.02,.50,-.05]),
+  kB(.90,[-.010,-.080,-.018],[.06,-.58,0],[.05,-.20,.01],[.05,-.22,.02],[.10,.90,.02]),
+  kB(1.26,[-.012,-.035,-.030],[-.02,-.66,0],[-.05,-.24,0],[-.13,-.28,.04],[.03,1.16,-.04]),
+  kB(1.84,[-.040,-.070,-.050],[.00,-.80,.03],[-.03,-.32,.03],[-.10,-.42,.07],[.02,1.50,-.09]),
+  kB(2.34,[-.044,-.072,-.056],[.00,-.82,.03],[-.04,-.32,.03],[-.12,-.44,.07],[.03,1.54,-.09]),
+  kB(2.43,[-.020,-.062,-.012],[.01,-.74,.01],[-.02,-.28,.01],[-.08,-.34,.04],[.00,1.33,-.05]),
+  kB(2.80,[-.020,-.050,-.022],[.02,-.68,0],[-.01,-.25,0],[-.07,-.29,.04],[-.01,1.14,-.05]),
+  kB(3.45,STANCE.hip,STANCE.pel,STANCE.sp,STANCE.ch,STANCE.hd)],
+  yaw:[[0,0],[.10,0],[.72,MARK],[2.72,MARK],[3.32,0],[3.45,0]],feet:{L:[{a:.14,b:.48,to:[.07,.20,-.30],h:.05},{a:2.84,b:3.16,to:[.112,.070,.30],h:.045}],R:[{a:.36,b:.72,to:[-.08,-.20,-.85],h:.045},{a:3.00,b:3.36,to:[-.074,-.040,-.20],h:.04}]},go:[[0,0],[3.45,0]],
+  arrows:[{fetch:.48,nock:.92,pull:1.26,full:1.84,loose:2.36,big:1}],up:[[0,0],[.50,0],[.94,.50],[1.24,1],[2.82,1],[3.36,0]],tilt:[[0,.2],[.90,.55],[1.28,.16],[2.60,.16],[3.30,.5]],high:[[0,0],[.92,0],[1.26,.50],[1.78,0]],low:CARRY.rest,hit:[0]},
+ // 1  up from her side, and away
+ s1:{dur:.3583,next:'s2',keys:[kB(0,...N0),
+  kB(.070,[-0.02,-0.155,-0.045],[0.08,-0.62,-0.01],[0.04,-0.22,0.025],[0.01,-0.26,0.05],[-0.09,1.04,0.055]),
+  kB(.155,[-0.03,-0.12,-0.04],[0.02,-0.72,0.02],[-0.02,-0.28,0.045],[-0.07,-0.36,0.1],[-0.01,1.3,0.005]),
+  kB(.178,[-0.03,-0.12,-0.04],[0.02,-0.73,0.02],[-0.02,-0.28,0.045],[-0.08,-0.37,0.1],[0,1.32,0.005]),
+  kB(.212,[0,-0.105,0.025],[0.05,-0.64,0],[0.02,-0.22,0.025],[-0.01,-0.24,0.07],[-0.06,1.06,0.035]),
+  kB(.290,[-0.015,-0.115,-0.01],[0.05,-0.64,0],[0.02,-0.22,0.025],[-0.02,-0.24,0.09],[-0.05,1.06,0.015]),kB(.3583,...N1)],
+  feet:{L:[{a:0,b:.090,to:[.07,.24,-.30],h:.05}],R:[{a:.015,b:.105,to:[-.08,-.20,-.88],h:.03}]},go:[[0,0],[.3583,0]],arrows:[{nock:.070,full:.155,loose:.178,arc:[.55,.05]}],up:[[0,.55],[.09,1],[.3583,1]],tilt:[[0,.80],[.15,.74],[.3583,.80]],hit:[0]},
+ // 2  lower, leaning away from the bow, the bow well over
+ s2:{dur:.4167,next:'s3',keys:[kB(0,...N1),
+  kB(.060,[-0.025,-0.215,-0.055],[0.11,-0.7,-0.01],[0.05,-0.26,0.045],[0.02,-0.3,0.09],[-0.14,1.2,0.099]),
+  kB(.195,[-0.045,-0.225,-0.085],[0.06,-0.8,0.04],[0,-0.32,0.075],[-0.06,-0.4,0.16],[-0.03,1.46,0.009]),
+  kB(.222,[-0.045,-0.225,-0.088],[0.06,-0.81,0.04],[0,-0.32,0.075],[-0.07,-0.41,0.16],[-0.02,1.48,0.009]),
+  kB(.255,[-0.01,-0.195,0],[0.09,-0.7,0.01],[0.03,-0.25,0.055],[0,-0.28,0.12],[-0.08,1.18,0.059]),
+  kB(.345,[-0.02,-0.17,-0.02],[0.08,-0.68,0],[0.03,-0.24,0.045],[-0.01,-0.27,0.13],[-0.07,1.14,0.069]),kB(.4167,...N2)],
+  feet:{R:[{a:.000,b:.085,to:[-.10,-.34,-.95],h:.04}],L:[]},go:[[0,0],[.4167,0]],arrows:[{nock:.050,full:.190,loose:.222,arc:[-.62,.05]}],up:[[0,1],[.4167,1]],tilt:[[0,.80],[.18,1.02],[.30,.98],[.4167,.85]],hit:[0]},
+ // 3  a lunge and one away; a spring back and another
+ s3:{dur:.712,next:'s4',keys:[kB(0,...N2),
+  kB(.050,[-0.015,-0.2,0.02],[0.12,-0.68,0],[0.05,-0.25,0.025],[0.02,-0.29,0.05],[-0.14,1.18,0.055]),
+  kB(.135,[0.01,-0.235,0.105],[0.17,-0.72,0],[0.07,-0.29,0.025],[0,-0.37,0.07],[-0.18,1.34,0.035]),
+  kB(.155,[0.01,-0.235,0.108],[0.17,-0.72,0],[0.07,-0.29,0.025],[-0.01,-0.38,0.07],[-0.17,1.35,0.035]),
+  kB(.190,[0.02,-0.215,0.125],[0.18,-0.62,0],[0.07,-0.22,0.025],[0.02,-0.26,0.05],[-0.2,1.06,0.055]),
+  kB(.265,[0,-0.075,-0.015],[0.02,-0.66,0.01],[-0.01,-0.24,0.025],[-0.05,-0.28,0.08],[0,1.16,0.025]),
+  kB(.350,[-0.02,-0.165,-0.075],[0.06,-0.74,0.02],[0.01,-0.28,0.035],[-0.03,-0.34,0.09],[-0.03,1.32,0.005]),
+  kB(.465,[-0.035,-0.135,-0.085],[0,-0.82,0.04],[-0.04,-0.32,0.055],[-0.11,-0.42,0.13],[0.04,1.5,-0.045]),
+  kB(.495,[-0.036,-0.135,-0.088],[0,-0.83,0.04],[-0.04,-0.32,0.055],[-0.12,-0.43,0.13],[0.05,1.52,-0.045]),
+  kB(.530,[-0.01,-0.115,-0.015],[0.03,-0.7,0.01],[0,-0.26,0.035],[-0.04,-0.28,0.08],[-0.02,1.2,0.015]),
+  kB(.620,[-0.015,-0.118,-0.02],[0.04,-0.67,0],[0.01,-0.24,0.025],[-0.03,-0.26,0.09],[-0.04,1.12,0.015]),kB(.712,...N3)],
+  feet:{L:[{a:0,b:.080,to:[.07,.46,-.22],h:.05},{a:.185,b:.335,to:[.06,.15,-.32],h:.12}],R:[{a:.02,b:.10,to:[-.09,-.26,-.90],h:.03},{a:.200,b:.350,to:[-.09,-.36,-.95],h:.10}]},rise:[[.190,0],[.265,.09],[.340,0]],go:[[0,0],[.10,.10],[.19,.10],[.34,-.10],[.712,-.10]],
+  arrows:[{nock:.045,full:.135,loose:.155,arc:[.55,.10]},{nock:.275,full:.460,loose:.495,quick:1,arc:[-.55,.16]}],up:[[0,1],[.17,1],[.25,.72],[.34,1],[.712,1]],tilt:[[0,.85],[.14,.62],[.30,.80],[.46,.74],[.712,.80]],hit:[0,1]},
+ // 4  once round on her toes, hair and skirt flying, and from the turn into the draw
+ s4:{dur:.5333,next:'s5',keys:[kB(0,...N3),
+  kB(.055,[-0.01,-0.19,-0.005],[0.09,-0.38,0],[0.04,-0.08,0.025],[0.02,-0.06,0.05],[-0.08,0.42,0.055]),
+  kB(.140,[0,-0.06,0],[0.01,-0.26,0.05],[-0.01,-0.16,0.065],[-0.05,-0.22,0.1],[0,-0.42,0.075]),
+  kB(.225,[0,-0.05,0],[0,-0.44,0.04],[-0.03,-0.22,0.055],[-0.07,-0.3,0.1],[0.02,0.5,0.035]),
+  kB(.305,[-0.03,-0.15,-0.05],[0.03,-0.78,0.03],[-0.01,-0.3,0.055],[-0.08,-0.4,0.12],[0,1.44,-0.025]),
+  kB(.338,[-0.032,-0.15,-0.056],[0.03,-0.79,0.03],[-0.01,-0.31,0.055],[-0.09,-0.41,0.12],[0.01,1.47,-0.025]),
+  kB(.372,[0,-0.13,0.02],[0.06,-0.66,0],[0.02,-0.24,0.025],[-0.01,-0.26,0.07],[-0.05,1.1,0.035]),
+  kB(.450,[-0.012,-0.122,-0.01],[0.05,-0.65,0],[0.02,-0.23,0.025],[-0.02,-0.25,0.09],[-0.05,1.08,0.025]),kB(.5333,...N3)],
+  yaw:[[0,0],[.045,.10],[.100,-1.10],[.170,-3.45],[.230,-5.35],[.280,-6.18],[.305,-T2],[.5333,-T2]],rise:[[.065,0],[.160,.15],[.265,0]],
+  feet:{L:[{a:.055,b:.160,to:[.10,.06,.10,.16],h:0,air:1},{a:.160,b:.275,to:[.06,.28,-.28,0],h:0}],R:[{a:.065,b:.170,to:[-.09,-.08,-.20,.12],h:0,air:1},{a:.170,b:.270,to:[-.09,-.28,-.92,0],h:0}]},go:[[0,0],[.06,0],[.28,.16],[.5333,.16]],
+  arrows:[{nock:.030,full:.300,loose:.338,late:.62,arc:[.36,.48]}],up:[[0,1],[.055,.25],[.200,.10],[.285,1],[.5333,1]],tilt:[[0,.80],[.15,1.1],[.30,.62],[.5333,.75]],hit:[0]},
+ // 5  tall: the bow goes up to the sky and comes down as she opens it
+ s5:{dur:.512,next:'s6',keys:[kB(0,...N3),
+  kB(.095,[-0.01,-0.04,-0.03],[-0.03,-0.6,0],[-0.06,-0.24,0.01],[-0.15,-0.28,0.07],[0.1,1.12,-0.028]),
+  kB(.200,[-0.02,-0.05,-0.04],[-0.03,-0.7,0.01],[-0.06,-0.28,0.02],[-0.13,-0.35,0.08],[0.07,1.3,-0.048]),
+  kB(.290,[-0.03,-0.07,-0.045],[-0.01,-0.8,0.03],[-0.04,-0.32,0.04],[-0.1,-0.42,0.09],[0.02,1.5,-0.068]),
+  kB(.330,[-0.032,-0.072,-0.05],[-0.01,-0.81,0.03],[-0.04,-0.32,0.04],[-0.11,-0.43,0.09],[0.03,1.52,-0.068]),
+  kB(.365,[0,-0.07,0.012],[0.03,-0.68,0],[0,-0.25,0.01],[-0.03,-0.27,0.05],[-0.03,1.14,-0.008]),
+  kB(.440,[-0.01,-0.095,-0.01],[0.05,-0.66,0],[0.02,-0.24,0.01],[-0.02,-0.26,0.05],[-0.05,1.1,-0.008]),kB(.512,...N5)],
+  feet:{R:[{a:0,b:.100,to:[-.07,-.17,-.92],h:.04}],L:[{a:.050,b:.165,to:[.05,.18,-.30],h:.04}]},go:[[0,0],[.512,0]],arrows:[{nock:.045,full:.285,loose:.330,arc:[-.14,.85]}],up:[[0,1],[.512,1]],tilt:[[0,.75],[.12,.40],[.28,.30],[.40,.34],[.512,.70]],high:[[0,0],[.110,.72],[.170,.62],[.275,0],[.512,0]],hit:[0]},
+ // 6  off the ground, and down at them
+ s6:{dur:.4833,next:'s7',keys:[kB(0,...N5),
+  kB(.065,[-0.01,-0.31,-0.03],[0.22,-0.62,0],[0.1,-0.24,0.05],[0.06,-0.28,0.1],[-0.28,1.06,0.11]),
+  kB(.120,[0,-0.01,0.03],[-0.02,-0.66,0.02],[-0.04,-0.26,0.06],[-0.1,-0.3,0.14],[0.02,1.2,0.07]),
+  kB(.235,[0,0,-0.02],[0.12,-0.84,0.06],[0.06,-0.32,0.09],[-0.04,-0.42,0.18],[-0.12,1.52,0.03]),
+  kB(.280,[0,0,-0.024],[0.12,-0.85,0.06],[0.06,-0.32,0.09],[-0.05,-0.43,0.18],[-0.11,1.54,0.03]),
+  kB(.318,[0,0,0.02],[0.16,-0.7,0.02],[0.07,-0.26,0.06],[0.02,-0.28,0.13],[-0.2,1.18,0.08]),
+  kB(.420,[-0.02,-0.27,0],[0.18,-0.64,0],[0.08,-0.24,0.05],[0.05,-0.27,0.1],[-0.24,1.1,0.11]),kB(.4833,...N6)],
+  feet:{L:[{a:.070,b:.190,to:[.10,.16,.05,.46],h:0,air:1},{a:.190,b:.300,to:[.10,.20,.05,.44],h:0,air:1},{a:.300,b:.415,to:[.07,.30,-.25,0],h:0}],R:[{a:.070,b:.190,to:[-.10,-.34,-.45,.30],h:0,air:1},{a:.190,b:.300,to:[-.12,-.46,-.45,.38],h:0,air:1},{a:.300,b:.420,to:[-.09,-.26,-.92,0],h:0}]},rise:[[.070,0],[.250,.44],[.415,0]],go:[[0,0],[.07,0],[.415,.14],[.4833,.14]],
+  arrows:[{nock:.050,full:.235,loose:.280,arc:[.62,-.12]}],up:[[0,1],[.4833,1]],tilt:[[0,.70],[.22,1.05],[.4833,.80]],hit:[0]},
+ // 7  her feet dig in, all the way back, light runs together on the arrow, and it throws her back
+ s7:{dur:.939,next:'s1',keys:[kB(0,...N6),
+  kB(.095,[-0.02,-0.25,-0.04],[0.1,-0.7,0],[0.05,-0.26,0.02],[0.02,-0.3,0.04],[-0.15,1.2,0.044]),
+  kB(.320,[-0.06,-0.29,-0.11],[0.04,-0.86,0.05],[-0.03,-0.34,0.06],[-0.12,-0.45,0.13],[0.05,1.6,-0.076]),
+  kB(.488,[-0.066,-0.305,-0.122],[0.03,-0.87,0.05],[-0.04,-0.34,0.06],[-0.14,-0.46,0.13],[0.07,1.62,-0.076]),
+  kB(.530,[-0.02,-0.25,-0.13],[-0.04,-0.72,0],[-0.06,-0.26,0.02],[-0.16,-0.3,0.06],[0.14,1.2,0.024]),
+  kB(.640,[-0.02,-0.235,-0.095],[0.02,-0.7,0],[-0.02,-0.25,0.02],[-0.09,-0.28,0.06],[0.03,1.16,0.024]),
+  kB(.780,[-0.015,-0.18,-0.05],[0.04,-0.62,0],[0.01,-0.21,0.02],[-0.04,-0.23,0.06],[-0.02,1,0.024]),kB(.939,...N0)],
+  feet:{L:[{a:0,b:.095,to:[.10,.40,-.22],h:.06},{a:.490,b:.640,to:[.09,.34,-.22],h:0},{a:.780,b:.900,to:[.08,.22,-.25],h:.03}],R:[{a:.02,b:.125,to:[-.12,-.42,-.95],h:.05},{a:.490,b:.640,to:[-.12,-.34,-.95],h:0},{a:.700,b:.820,to:[-.10,-.20,-.85],h:.04}]},go:[[0,0],[.488,0],[.620,-.32],[.939,-.32]],
+  arrows:[{nock:.055,full:.320,loose:.488,big:1}],up:[[0,1],[.70,1],[.90,.45],[.939,.40]],tilt:[[0,.80],[.30,.44],[.60,.44],[.939,.70]],hit:[0]}}
+for(const k in SHOTS){const M=SHOTS[k];M.cut=[[M.arrows[0].loose,M.arrows[0].loose+.05]];M.step=0}
+const LIKE={c1:'s1',c2:'s2',c3:'s3',c4:'s4',c5:'s5',c6:'s6',c7:'s7'}
+const curve=(K,t)=>{if(!K)return 0;if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<=K[i][0])return mix(K[i-1][1],K[i][1],ease((t-K[i-1][0])/(K[i][0]-K[i-1][0])));return K[K.length-1][1]}
+// a smooth way through places: [when, where]
+function way(K,t,o){const n=K.length;if(t<=K[0][0])return o.copy(K[0][1]);if(t>=K[n-1][0])return o.copy(K[n-1][1]);let i=0;while(K[i+1][0]<=t)i++;const a=K[i],b=K[i+1],w=b[0]-a[0],u=(t-a[0])/w,p=K[i-1],q=K[i+2],u2=u*u,u3=u2*u,m=(k,j)=>j[k];
+ for(const k of 'xyz'){const m0=p?(b[1][k]-p[1][k])/(b[0]-p[0]):0,m1=q?(q[1][k]-a[1][k])/(q[0]-a[0]):0;o[k]=(2*u3-3*u2+1)*a[1][k]+(3*u2-2*u3)*b[1][k]+(u3-2*u2+u)*w*m0+(u3-u2)*w*m1}return o}
+/* ---- her two arms, the string and the arrow. One of these for the figure in the room, one for the hero in the world ---- */
+const UPW=new V(0,1,0),b0=new V(),b1=new V(),b2=new V(),bq=new Q()
+// the arrow points at the ground ahead of her, a little to her left; seen from behind her the bow is held farther out, so that she does not hide it
+const READY={D:new V(.43,-.37,.82).normalize(),G:new V(.03,-.245,.350),D2:new V(.68,-.30,.67).normalize(),G2:new V(.185,-.205,.275)},READYPOLE=new V(-1,.10,-.35)
+const AIM={e:[.86,0,.28,0],i:.98,b:[-.70,.35,.05,.45],m:[.76,0,.10,0]} // her face while she aims: quiet, everything in the eyes
+class Bowman{
+ // bones, g: the space she stands in, skeleton: hers, soul: what moves her, mask and mat: how her arrow is drawn
+ constructor(o){Object.assign(this,o);const b=this.bones,g=this.g,ax=got.van.axes,sk=this.skeleton,inv=this.inv=i=>sk.boneInverses[sk.bones.indexOf(b[i])],B=SHAPE.bow;this.L=makeArm(T,b,g,ax,true);this.R=makeArm(T,b,g,ax,false);if(got.AL.FACE&&!got.AL.FACE.aim)got.AL.FACE.aim=AIM
+  this.grip=new V(...B.hold).applyMatrix4(inv(2));this.nock0=b[97].position.clone();const p8=new V().setFromMatrixPosition(inv(8).clone().invert()),[al,pl]=ax[8].map(v=>new V(...v));this.held=p8.addScaledVector(al,.092).addScaledVector(pl,.008).applyMatrix4(inv(8))
+  g.updateMatrixWorld(true);const P=i=>at_(b[i],g);this.arm=P(4).distanceTo(P(3))+P(3).distanceTo(P(2));this.chest0=new Q().setFromRotationMatrix(inv(12));this.head0=new Q().setFromRotationMatrix(inv(0)) // from her space at rest into the chest, and into the head
+  // the game describes a hand that holds a sword by the blade: which blade belongs to a hand that lies like this
+  const M=new M4(),H=new M4().makeBasis(al,pl.clone().addScaledVector(al,-pl.dot(al)).normalize(),new V().crossVectors(al,pl).normalize()).transpose(),W8=new M4().extractRotation(inv(8).clone().invert());M.multiplyMatrices(H,W8).multiply(new M4().makeRotationFromQuaternion(new Q(...(got.grip||[.628461,.777475,-.014978,-.018572]))));this.K=M
+  this.clock=0;this.last=-9;this.since=9;this.M=null;this.t=0;this.on=false;this.ready=0;this.hand=0;this.D=new V(0,0,1);this.top=new V(0,1,0);this.dir=new V(0,-1,0);this.sing=9;this.gone=0;this.grasp=[.3,.3];this.run=0;this.hip=0;this.n=new V();this.rest=new V();this.gripAt=new V();this.lean=this.leanTo=0}
+ chest(v,o=new V()){return this.g.worldToLocal(this.bones[12].localToWorld(o.copy(v).applyMatrix4(this.inv(12))))}
+ turned(v,o=new V()){this.bones[12].getWorldQuaternion(bq);this.g.getWorldQuaternion(q0).invert().multiply(bq).multiply(this.chest0);return o.copy(v).applyQuaternion(q0)}
+ bladeOf(al,pl){const a=al.clone().normalize(),p=pl.clone().addScaledVector(a,-pl.dot(a)).normalize(),t=new V().crossVectors(a,p),e=this.K.elements,c=i=>new V().addScaledVector(a,e[i*4]).addScaledVector(p,e[i*4+1]).addScaledVector(t,e[i*4+2]);return [c(1),c(0)]}
+ // the game asks while it works out how she stands, walks or leaps. Given back: how to leave her alone again
+ join(){const me=this,o=this.soul,P=Object.getPrototypeOf(o);let bad=0;const safe=f=>{if(bad<4)try{f()}catch(e){if(!bad++)oops(e)}}
+  o.idle=function(dt,I,c,tired){const f=P.idle.call(this,dt,I,c,tired);safe(()=>me.stand(this,dt,I,c));return f};const face=P.feelFace;if(face)o.feelFace=function(dt,I,ex,tired){return face.call(this,dt,I,me.look(this,ex),tired)};o.breathe=function(dt,B,tired){safe(()=>me.carry(this,dt,B,this.c));return P.breathe.call(this,dt,B,tired)};return()=>{delete o.idle;delete o.breathe;delete o.feelFace}}
+ // she does not shout as he does with the sword: eyes on the mark, and only the last arrow takes a breath with it
+ look(o,ex){const M=o===this.soul&&o.mode==='act'&&this.M;if(!M)return ex;const t=this.t,b=M.arrows.find(a=>a.big);return b&&t>b.loose&&t<b.loose+.30?'shout':b&&t>b.nock&&t<=b.loose?'grim':'aim'}
+ // is the bow in her hand? Not while she dances, sits or lies there
+ holds(o){const e=o.emote&&o.emote.id,m=o.mode;return !this.sword&&(m==='act'||(m==='stand'||m==='move'||m==='air')&&(!e||e==='wave'||e==='greet'))}
+ stand(o,dt,I,c){const CH=got.AL.CH,S0=got.AL.STAND.archer,gu=clamp(o.guard.x),go=(v,to,r)=>v+(to-v)*(1-exp(-r*dt)),e=o.emote&&o.emote.id
+  if(o.weightTo>0)o.weightTo=-o.weightTo // the bow hangs on her left, so it is the right leg that carries her
+  this.pose_=go(this.pose_===undefined?1:this.pose_,e&&e!=='wave'&&e!=='greet'||o.weary.x>.3?0:1,5)
+  const k=this.pose_;for(const n in STANCE){const i=CH[n][0],a=STANCE[n],b=S0[n]||[],w=WATCH[n];for(let j=0;j<a.length;j++){c[i+j]+=(a[j]-(b[j]||0))*k*(1-gu);c[i+j]+=(w[j]-c[i+j])*gu}}if(gu)c[CH.hip[0]+1]+=.006*sin(o.time*6)*gu
+  // now and then a hand on her hip
+  const idle=!e&&!o.gest&&o.gw<.05&&!o.sheath&&gu<.05&&o.weary.x<.1&&!o.landing;this.wait_=(this.wait_===undefined?2.2:this.wait_)-dt;if(this.wait_<0){this.akimbo=!this.akimbo;this.wait_=this.akimbo?9+9*random():5+6*random()}
+  const hip=this.hip=go(this.hip,idle&&this.akimbo?1:0,idle?3.4:8);if(hip>.004){const u=ease(hip);for(const n in AKIMBO){const i=CH[n][0];AKIMBO[n].forEach((v,j)=>c[i+j]+=(v-c[i+j])*(n==='R'||n==='Rw'||n==='Rc'||n==='Rs'||n==='Rp'?u:c[CH.Rw[0]]<.02||hip>.3?1:u))}}}
+ carry(o,dt,B,c){const m=o.mode;if(!this.holds(o))return;const CH=got.AL.CH,iL=CH.L[0],iR=CH.R[0],X=B.X,gu=m==='stand'?clamp(o.guard.x):0
+  let k=CARRY.rest;const W=[...k.w,...k.p,...k.a,...k.m,k.s],to=(q,u)=>{const v=[...q.w,...q.p,...q.a,...q.m,q.s];for(let i=0;i<13;i++)W[i]+=(v[i]-W[i])*u}
+  if(m==='move'){const f=clamp(((o.gv||0)-1.9)/2.1),sw=cos(T2*((o.phase||0)-.042));to(CARRY.walk,1);to(CARRY.run,ease(f));W[2]+=sw*mix(.055,.075,f);W[1]+=mix(.006,.018,f)*sw*sw;W[8]+=sw*.10}
+  else if(m==='air')to(CARRY.air,1)
+  for(let i=0;i<12;i++)c[iL+i]=W[i];c[iL+12]=1;c[iL+13]=1;c[iL+14]=1;c[iL+15]=W[12];c[iL+16]=0
+  // after a shot, and while danger is near: the next arrow on the string, the bow half raised
+  this.ready=gu;if(gu>.003){const e=this.eye,far=this.aside=(this.aside||0)+((e?ease((-e.z-.50)/.35):0)-(this.aside||0))*(1-exp(-dt*7)),D=b0.copy(READY.D).lerp(READY.D2,far).normalize(),R=b1.crossVectors(D,UPW).normalize(),G=new V(X[30],X[31],X[32]).add(b2.copy(READY.G).lerp(READY.G2,far)),tl=this.leans=this.leans===undefined?.55:this.leans+(this.open(D,.55)-this.leans)*(1-exp(-dt*7)),pm=R.clone().applyAxisAngle(D,tl),w=G.clone().addScaledVector(D,-.070).addScaledVector(pm,-.019),mx=(i,v,u)=>{c[i]+=(v-c[i])*u}
+   const put=(i,v)=>{mx(i,v.x,gu);mx(i+1,v.y,gu);mx(i+2,v.z,gu)};put(iL,w);put(iL+3,new V(.45,-.85,-.35));put(iL+6,D);put(iL+9,pm);mx(iL+15,0,gu)
+   if(o.sword==='hand'&&!o.sheath){const al=D.clone().addScaledVector(R,.05).normalize(),pl=new V().crossVectors(UPW,al).normalize().addScaledVector(UPW,-.55).normalize().applyAxisAngle(D,tl*.7),n=G.clone().addScaledVector(D,-.112-.075),wr=n.addScaledVector(al,-.092).addScaledVector(pl,-.008),[a,b]=this.bladeOf(al,pl);put(iR,wr);put(iR+3,READYPOLE);for(const [i,v] of [[6,a],[9,b]]){c[iR+i]=v.x;c[iR+i+1]=v.y;c[iR+i+2]=v.z}c[iR+12]=1;c[iR+13]=c[iR+14]=.8;c[iR+15]=c[iR+16]=0;c[CH.Rd[0]]=c[CH.Rd[0]+1]=c[CH.Rd[0]+2]=0}}}
+ // how far the great arrow is drawn, 0 if it is not on the string
+ get charge(){const a=this.M&&this.on&&this.M.arrows.find(a=>a.big);return a?clamp((this.t-a.nock-.03)/(a.full-a.nock)):0}
+ // how far to lean a bow that points along D, so that whoever looks sees it open and not from the edge. eye: where he is, seen from her
+ open(D,want,eye=this.eye){if(!eye)return want;const R=new V().crossVectors(D,UPW).normalize(),r=eye.dot(R),u=eye.dot(new V().crossVectors(R,D));let best=want,top=-1;for(let q=.10;q<=1.25;q+=.05){const o=abs(r*cos(q)-u*sin(q))-.12*abs(q-want);if(o>top){top=o;best=q}}return best}
+ // a shot begins
+ start(n){this.M=SHOTS[n]||null;this.t=0;this.gone=0;this.since=min(9,this.clock-this.last);this.kept=this.ready>.5}
+ stop(){this.M=null;this.on=false;this.hand=this.full=0}
+ // both arms of this moment of a shot, over the body that stands there already. dir: where the mark is, in her space
+ shot(t,dir){const M=this.M;if(!M)return;this.t=t;const b=this.bones,g=this.g;g.updateMatrixWorld(true);const L=M.arrows;let i=0;while(i<L.length&&t>=L[i].loose)i++;const a=L[i]||null,p=L[i-1]||null,since=p?t-p.loose:this.since+t,then=M.next&&SHOTS[M.next],until=max(0,a?a.nock-t:then?M.dur-t+then.arrows[0].nock:9)
+  const up=curve(M.up,t),tilt=clamp(curve(M.tilt,t)+this.lean,0,1.30),high=curve(M.high,t),D=this.D.copy(dir).normalize(),R0=new V().crossVectors(D,UPW).normalize();if(high)D.applyAxisAngle(R0,high)
+  // the cheek goes with the head: when she leans, the bow leans with her
+  b[0].getWorldQuaternion(bq);g.getWorldQuaternion(q0).invert().multiply(bq).multiply(this.head0);const crown=new V(0,1,0).applyQuaternion(q0),R=new V().crossVectors(D,crown).normalize(),U=new V().crossVectors(R,D)
+  let q=a?clamp((t-(a.pull||a.nock))/(a.full-(a.pull||a.nock))):0;if(a&&a.late)q=clamp((q-a.late)/(1-a.late));const drawn=this.full=ease(q);this.big=!!(a&&a.big);const loose=p||this.since<9?since:9,let_=1-ease((loose-.10)/.22)
+  // the shoulders open with the draw
+  twist(b[11],g,-.16*drawn-.10*let_);twist(b[7],g,-.10*max(drawn,let_)*up)
+  const shake=a&&a.big&&t>a.full?.0022*sin(t*70):0,A=at_(b[0],g).addScaledVector(crown,.112).addScaledVector(D,.070).addScaledVector(R,.062).addScaledVector(U,-.090+shake),pm=R.clone().applyAxisAngle(D,tilt),al=D.clone()
+  // the arm with the bow: nearly straight along the line of the arrow; the bow nods forward when the arrow has gone
+  const Sh=at_(b[4],g),reach=this.arm*mix(.84,.985,max(drawn,let_*.98)),o=A.clone().addScaledVector(D,-.070).addScaledVector(pm,-.019).sub(Sh),od=o.dot(D),s=-od+Math.sqrt(max(0,od*od-o.lengthSq()+reach*reach)),w=Sh.clone().add(o).addScaledVector(D,s)
+  const nod=ease(loose/.045)*(1-ease((loose-.075)/.24))*(p&&p.big?.42:.30);al.applyAxisAngle(R,-nod);const pole=new V(.25,-1,-.15).applyAxisAngle(D,tilt*.6)
+  if(up<.999){const u=ease(up),l=M.low||CLOSE;w.lerp(this.chest(b0.set(...l.w),new V()),1-u);al.lerp(this.turned(b0.set(...l.a),new V()),1-u).normalize();pm.lerp(this.turned(b0.set(...l.m),new V()),1-u).normalize();pole.lerp(this.turned(b0.set(...l.p),new V()),1-u)}
+  this.top.crossVectors(pm,al).normalize();this.L(w,pole,al,pm,1);const rest=this.rest.copy(g.worldToLocal(b[2].localToWorld(b0.copy(this.nock0)))),grip=this.gripAt.copy(g.worldToLocal(b[2].localToWorld(b0.copy(this.grip)))),back=rest.clone().sub(grip).normalize()
+  // the hand with the arrow
+  const line=D.clone().lerp(al,1-ease(up)).normalize(),R2=new V().crossVectors(line,crown).normalize(),al2=line.clone().addScaledVector(R2,.05).normalize(),pl2=new V().crossVectors(crown,al2).normalize().addScaledVector(crown,-.55).normalize().applyAxisAngle(line,tilt*.55),hand=(q,o=new V())=>o.copy(q).addScaledVector(al2,-.092).addScaledVector(pl2,-.008)
+  this.on=!!a&&t>=a.nock;this.hand=0
+  if(this.on){const full=up<.999?rest.clone().addScaledVector(back,.10).lerp(A,ease(up)):A,n=rest.clone().lerp(full,drawn),e=drawn;this.R(hand(n),new V().addScaledVector(line,-.85*e-.20*(1-e)).addScaledVector(R2,mix(.90,.36,e)).addScaledVector(UPW,.24),al2,pl2,1);this.grasp=[.86,.80]}
+  else if(a&&a.fetch&&!p){ // slowly over the shoulder
+   const f=a.fetch,H=(x,y,z)=>this.chest(b0.set(x,y,z),new V()),wr=way([[0,H(-.215,.880,.030)],[f*.55,H(-.330,1.180,-.020)],[f,H(-.150,1.462,-.165)],[f+.09,H(-.165,1.560,-.120)],[mix(f,a.nock,.60),H(-.250,1.470,.150)],[a.nock,hand(rest)]],t,new V()),qv=ease((t-f*.35)/(f*.5))*(1-ease((t-f-.05)/.20)),al3=al2.clone().lerp(this.turned(b0.set(.20,-.45,-.86),new V()),qv).normalize(),pl3=pl2.clone().lerp(this.turned(b0.set(.88,.40,.05),new V()),qv).normalize(),po=this.turned(b0.set(-.9,.10,-.45),new V()).lerp(this.turned(b0.set(-.62,.72,.28),new V()),qv).lerp(new V().addScaledVector(R2,.9).addScaledVector(line,-.2).addScaledVector(UPW,.10),ease((t-f-.12)/.25));this.R(wr,po,al3,pl3,ease(t/.22))
+   const u=clamp((t-f)/(a.nock-f));this.hand=.22*ease((t-f+.02)/.06)+.78*ease((u-.22)/.30);this.dir.copy(this.turned(b0.set(.44,-.89,-.10),new V())).lerp(line.clone().multiplyScalar(.5).addScaledVector(R2,.8).addScaledVector(UPW,.45),ease((u-.10)/.24)).lerp(line,ease((u-.36)/.40)).normalize();const g_=t<f-.05?.25:.86;this.grasp=[g_,g_*.95]}
+  else if(!a&&!then){ // the last one: the hand opens behind her ear, then the arm comes down
+   const A2=hand(A),H=(x,y,z)=>this.chest(b0.set(x,y,z),new V()),u=since,wr=way([[0,A2],[.10,A2.clone().addScaledVector(D,-.115).addScaledVector(R,.065).add(b0.set(0,.022,0))],[.42,A2.clone().addScaledVector(D,-.125).addScaledVector(R,.080).add(b0.set(0,.018,0))],[1.0,H(-.230,.900,.030)]],u,new V());this.R(wr,new V().addScaledVector(D,-.8).addScaledVector(R,.42).addScaledVector(UPW,.22),al2,pl2,1-ease((u-.48)/.46));const g_=mix(.86,.10,ease(u/.10))+.25*ease((u-.5)/.4);this.grasp=[g_,g_*.9]}
+  else{ // let go: the hand springs back past her ear, over the shoulder to the quiver, and brings the next one
+   const all=since+until,quick=a&&a.quick,K=[],A2=hand(A),H=(x,y,z)=>this.chest(b0.set(x,y,z),new V()),near=quick?.30:.17;let u=all>.95?1-until/.30:since/all;u=clamp(u)
+   if(all<=.95){K.push([0,A2],[near,A2.clone().addScaledVector(D,-.095).addScaledVector(R,.055).add(b0.set(0,.018,0))]);if(!quick)K.push([.44,H(-.150,1.462,-.165)],[.55,H(-.156,1.520,-.140)],[.78,H(-.205,1.520,.120)])}else K.push([.45,H(-.205,1.480,.110)])
+   K.push([1,hand(rest)]);const wr=way(K,u,new V()),qv=quick||all>.95?0:ease((u-.14)/.24)*(1-ease((u-.56)/.26)),al3=al2.clone().lerp(this.turned(b0.set(.20,-.45,-.86),new V()),qv).normalize(),pl3=pl2.clone().lerp(this.turned(b0.set(.88,.40,.05),new V()),qv).normalize(),po=new V().addScaledVector(D,-.55).addScaledVector(R,.62).addScaledVector(UPW,.45).lerp(this.turned(b0.set(-.62,.72,.28),new V()),qv).lerp(new V().addScaledVector(R2,.9).addScaledVector(line,-.2).addScaledVector(UPW,.24),ease((u-.72)/.28));this.R(wr,po,al3,pl3,1)
+   this.hand=quick?ease((u-.05)/.3):all>.95?ease((u-.25)/.4):.22*ease((u-.50)/.08)+.78*ease((u-.72)/.20);this.dir.copy(this.turned(b0.set(.44,-.89,-.10),new V())).lerp(line.clone().multiplyScalar(.5).addScaledVector(R2,.8).addScaledVector(UPW,.35),quick||all>.95?1:ease((u-.58)/.14)).lerp(line,ease((u-.72)/.24)).normalize();const g_=quick?.8:u<near?mix(.86,.15,ease(u/near)):u<.44?.15:mix(.15,.86,ease((u-.44)/.08));this.grasp=[g_,g_*.95]}}
+ // everything stands where it will be drawn: the string goes with her fingers, the arrow with the string. dt: how long since the last picture
+ after(dt,A){const b=this.bones,g=this.g,o=this.soul;this.clock+=dt;this.sing+=dt;this.lean+=(this.leanTo-this.lean)*(1-exp(-dt*11));const M=o.mode==='act'?this.M:null;if(!M&&this.M)this.stop();g.updateMatrixWorld(true)
+  if(!this.holds(o)){b[97].position.copy(this.nock0);if(this.arrow)this.arrow.show(false);return}
+  const rest=this.rest.copy(g.worldToLocal(b[2].localToWorld(b0.copy(this.nock0)))),grip=this.gripAt.copy(g.worldToLocal(b[2].localToWorld(b0.copy(this.grip)))),back=b1.copy(rest).sub(grip).normalize(),held=g.worldToLocal(b[8].localToWorld(new V().copy(this.held)))
+  const ready=!M&&o.mode==='stand'&&o.sword==='hand'&&!o.sheath&&this.ready>.55,on=M?this.on:ready,n=this.n
+  if(M){let i=0;for(const a of M.arrows){if(this.t>=a.loose&&!(this.gone>>i&1)){this.gone|=1<<i;this.last=this.clock-(this.t-a.loose);this.sing=this.t-a.loose;if(this.onloose)this.onloose(this,a,i,rest,grip)}i++}}
+  if(on){n.copy(held);const d=b2.copy(n).sub(rest).dot(back);if(d<0)n.addScaledVector(back,-d)}
+  else{n.copy(rest);if(this.sing<.7)n.addScaledVector(back,.085*exp(-this.sing*9)*cos(this.sing*58))}
+  b[97].position.copy(b[2].worldToLocal(g.localToWorld(b0.copy(n))));b[97].updateMatrixWorld(true)
+  const w=this.arrow||(this.arrow=new Arrow(this));if(on)w.at(n,b0.copy(grip).sub(n).normalize(),1);else if(M&&this.hand>.01)w.at(held,this.dir,this.hand)
+  else if(!M&&(o.sheath||o.sword==='hand')&&!this.blade){const s=o.swQ,k=o.sheath?1-ease((o.sheath-.98)/.12):1,d=b0.set(0,1,0).applyQuaternion(bq.set(s[0],s[1],s[2],s[3]));if(o.sword!=='hand'||k<.02)w.show(false);else{const j=ease((o.sheath||0)/.16);w.at(held,b2.copy(grip).sub(held).normalize().lerp(d,o.sheath?j:1).normalize(),k)}}
+  else w.show(false)
+  const c=o.curl;c[2]=c[3]=1;if(M){c[0]=this.grasp[0];c[1]=this.grasp[1]}else if(on)c[0]=c[1]=.8}
+ free(){if(this.arrow)this.arrow.free()}}
+/* ---- small helpers, the arrow, and the archer in the room ---- */
+const up_=new V(0,1,0),at_=(b,g,o=new V())=>g.worldToLocal(b.getWorldPosition(o))
 // a turn about the upright axis of the figure, given to one bone
-function twist(b,g,a){b.parent.getWorldQuaternion(q0);g.getWorldQuaternion(q1).invert();q0.premultiply(q1);q2.setFromAxisAngle(up_,a).premultiply(q0.clone().invert()).multiply(q0);b.quaternion.premultiply(q2);b.updateMatrixWorld(true)}
+function twist(b,g,a){if(!a)return;b.parent.getWorldQuaternion(q0);g.getWorldQuaternion(q1).invert();q0.premultiply(q1);q2.setFromAxisAngle(up_,a).premultiply(q0.clone().invert()).multiply(q0);b.quaternion.premultiply(q2);b.updateMatrixWorld(true)}
 Object.assign(Figure.prototype,{
- shoot(){if(this.draw)return;const s=this.soul;s.stop();s.gest=null;s.wait=9;this.draw={t:0,shot:false};this.gazeAt=null},
- arms(dt){const b=this.bones,g=this.g,d=this.draw;g.updateMatrixWorld(true);const nock=b[97],rest=this.nockRest||(this.nockRest=nock.position.clone()),B=SHAPE.bow
-  if(!this.hold){ // the middle of the grip, seen from the hand
-   const i=this.out.model.skeleton.bones.indexOf(b[2]);this.hold=new V(...B.hold).applyMatrix4(this.out.model.skeleton.boneInverses[i])}
-  nock.position.copy(rest);this.time=(this.time||0)+dt
-  if(!d){if(this.arrow)this.arrow.g.visible=false;const w=HOLD.w.clone();w.y+=.004*sin(this.time*1.6);w.z+=.003*sin(this.time*1.1+1);this.armL(w,HOLD.p,HOLD.a,HOLD.m,1);this.soul.curl[2]=1;this.soul.curl[3]=1;this.aside();return}
-  d.t+=dt;const t=d.t,S=SHOT,k=ease(t/.50)*(1-ease((t-S.down)/(S.end-S.down))),az=1.03,D=new V(sin(az),.055,cos(az)).normalize(),R=new V().crossVectors(D,up_).normalize() // R: to the right of the way the arrow goes
-  this.soul.wait=5;this.soul.gest=null;this.soul.look={x:D.x*9,y:1.5+D.y*9,z:D.z*9};this.soul.lookT=.2
-  const drawn=ease((t-S.pull)/(S.full-S.pull))*(t<S.loose?1:0),open=k*(.62+.38*ease((t-.5)/1.1));twist(b[23],g,-.20*open);twist(b[12],g,-.30*open);twist(b[1],g,.22*open);twist(b[0],g,.22*open)
-  const shake=t>S.full&&t<S.loose?.0016*sin(t*61):0,head=at_(b[0],g).add(new V(0,.112,0)),A=head.clone().addScaledVector(D,.070).addScaledVector(R,.062).add(new V(0,-.090+shake,0)),along=D.clone(),palm=new V().crossVectors(along,up_).normalize()
-  // the hand with the bow goes out along the line of the arrow: near while the arrow is put on, pushed away as she draws
-  const G=A.clone().addScaledVector(D,mix(.42,.575,ease((t-S.pull)/.50))+.015*ease((t-S.loose)/.12)*(t>S.loose?1:0)),wl=G.clone().addScaledVector(along,-.070).addScaledVector(palm,-.019),w=HOLD.w.clone().lerp(wl,k);if(k<1)w.z+=.10*sin(k*PI);const al=HOLD.a.clone().lerp(along,k).normalize(),pm=HOLD.m.clone().lerp(palm,k).normalize();this.armL(w,HOLD.p.clone().lerp(new V(.2,-1,-.15),k),al,pm,1);this.soul.curl[2]=1;this.soul.curl[3]=1
-  // where the string is now, and where the hand that draws it goes
-  const string=g.worldToLocal(b[2].localToWorld(rest.clone())),grip=g.worldToLocal(b[2].localToWorld(this.hold.clone())),line=grip.clone().sub(A).normalize(),w0=at_(b[8],g),along2=D.clone().addScaledVector(R,.05).normalize(),palm2=new V().crossVectors(up_,along2).normalize().addScaledVector(up_,-.55).normalize(),hand=p=>p.clone().addScaledVector(along2,-HELD.a).addScaledVector(palm2,-HELD.p),quiver=new V(-.150,1.475,-.150)
-  const pulled=string.clone().lerp(A,drawn),way=[[S.reach,w0],[S.grab-.04,quiver],[S.grab+.06,quiver.clone().add(new V(0,.03,0))],[.74,new V(-.215,1.56,.10)],[S.nock,hand(string)],[S.pull,hand(string)]];let wr=t<S.pull?through(way,t):hand(pulled)
-  if(t>=S.loose){const u=t-S.loose,back=hand(A).addScaledVector(D,-.10).addScaledVector(R,.05).add(new V(0,.01,0));wr=through([[0,hand(A)],[.13,back],[.42,back.clone().add(new V(0,-.02,0))],[1.15,w0]],u)}
-  const kr=ease((t-S.reach)/.2)*(1-ease((t-S.loose-.45)/.7)),aim=ease((t-.62)/.34),pole=new V(-.55,.55,.35).lerp(new V(0,.75,0).addScaledVector(R,.85),aim).lerp(D.clone().multiplyScalar(-.85).addScaledVector(R,.20).add(new V(0,.20,0)),ease((t-S.pull)/.42)),ar=new V(.10,-.25,-1).lerp(along2,aim).normalize(),pr=new V(.9,.35,.1).lerp(palm2,aim).normalize();this.armR(wr,pole,ar,pr,kr)
-  const grasp=t<S.grab?ease((t-S.grab+.18)/.16)*.85:t<S.loose?.85:.12+.2*ease((t-S.loose)/.6);this.soul.curl[0]=mix(this.soul.curl[0],grasp,kr);this.soul.curl[1]=mix(this.soul.curl[1],grasp,kr)
-  // the string: with the hand while it is drawn, singing after it is let go
-  let n=string.clone();if(t>=S.nock&&t<S.loose){n=g.worldToLocal(b[8].getWorldPosition(new V())).addScaledVector(along2,HELD.a).addScaledVector(palm2,HELD.p);n=string.clone().lerp(n,ease((t-S.nock)/.05)*(t<S.pull?.0:1)+(t<S.pull?0:0));if(t>=S.pull)n=string.clone().lerp(pulled,1)}else if(t>=S.loose){const u=t-S.loose;n.addScaledVector(D,-.10*exp(-u*8)*cos(u*62))}
-  g.updateMatrixWorld(true);nock.position.copy(b[2].worldToLocal(g.localToWorld(n.clone())));nock.updateMatrixWorld(true)
-  d.D=D;d.nock=n;d.grip=grip;d.full=t<S.pull?0:t<S.loose?drawn:0;d.line=line;const held=g.worldToLocal(b[8].getWorldPosition(new V())).addScaledVector(ar,HELD.a).addScaledVector(pr,HELD.p)
-  // the arrow: out of the quiver in her hand, on the string, away
-  const a=this.arrow||(this.arrow=new Arrow(this));if(t>S.grab&&t<S.loose){const q=ease((t-.62)/.36),dir=new V(.42,-.90,.10).lerp(grip.clone().sub(n).normalize(),q).normalize();a.at(t<S.nock?held.lerp(n,ease((t-.86)/.12)):n,dir,ease((t-S.grab)/.08))}
-  if(t>=S.loose&&!d.shot){d.shot=true;a.go(n.clone(),D);if(this.onshot)this.onshot(this,grip.clone(),D)}
-  if(t>=S.end){this.draw=null;this.soul.lookT=0;this.soul.wait=4}},
- // her free hand hangs beside the skirt, not in it
- aside(){const b=this.bones,g=this.g,p=at_(b[8],g);if(p.y>1.06||p.y<.55)return;const y=clamp(p.y,.70,1.0),rx=mix(.262,.176,(y-.70)/.30),rz=mix(.215,.15,(y-.70)/.30),x=p.x-.004,z=p.z-.046,e=hypot(x/rx,z/rz),k=ease((1.06-p.y)/.08);if(e>=1||x>0)return;const q=new V(.004+x/max(e,.2),p.y,.046+z/max(e,.2));p.lerp(q,k);this.armR(p,null,null,null,1)}})
-/* an arrow that is half light */
-class Arrow{constructor(f){this.f=f;const G=[],put=(g,c,a=0)=>{const n=g.attributes.position.count,p=new Uint8Array(n*4);for(let i=0;i<n;i++){p[i*4]=c>>16;p[i*4+1]=c>>8&255;p[i*4+2]=c&255;p[i*4+3]=a}g.setAttribute('paint',new T.BufferAttribute(p,4,true));G.push(g)}
-  put(new T.CylinderGeometry(.0030,.0030,.66,6).translate(0,.33,0),0x8a6a50);put(new T.ConeGeometry(.0105,.050,4).translate(0,.685,0),0xbfeaff,255);for(let i=0;i<3;i++){const g=new T.BufferGeometry(),q=[[.002,.092],[.0105,.076],[.0165,.036],[.0150,.020],[.0070,.012],[.002,.015]],p=[],n=[],ix=[];for(const s of [1,-1]){for(const [x,y] of q){p.push(x,y,s*.0004);n.push(0,0,s)}}for(let k=1;k<5;k++)ix.push(0,k+1,k,6,6+k,7+k);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(24).fill(0),2));g.setIndex(ix);put(g.rotateY(i*2.0944+.5),i?0xeeecf6:0xcf6d62)}
-  this.g=new T.Group();this.m=G.map(g=>{const m=new T.Mesh(g,f.wear.mat.solid);m.layers.mask=f.layers;m.frustumCulled=false;this.g.add(m);return m});this.g.visible=false;f.g.add(this.g)}
- at(p,dir,k){const g=this.g;if(g.parent!==this.f.g)this.f.g.add(g);g.visible=k>.01;g.position.copy(p);g.quaternion.setFromUnitVectors(up_,dir);g.scale.set(1,max(.01,k),1);this.fly=null}
- go(p,D){this.g.visible=false}
- free(){for(const m of this.m)m.geometry.dispose();this.g.parent&&this.g.parent.remove(this.g)}}
+ // one of the moves of the game, played on the dais. list: one after the other
+ act(...list){if(!got.combo||this.move)return;const s=this.soul,b=this.bones;s.stop();s.gest=null;s.wait=9;this.gazeAt=null;this.move={list,n:null,st:got.combo.state(),q:new Q(),from:[],hip:new V(),age:0,all:0,fade:.16,yaw:this.I.yaw};this.next_()},
+ shoot(){this.act('s0')},volley(){this.act('s1','s2','s3','s4','s5','s6','s7')},
+ next_(){const m=this.move,b=this.bones,I=this.I,n=m.list.shift(),was=m.n;if(!n){const y=was?got.combo.yaw(was,SHOTS[was].dur):0;I.yaw=wrap(I.yaw+y);this.move=null;I.act=I.drawn=false;const s=this.soul;s.wait=4;if(was==='s0'){s.sword='back';s.sheath=s.armedT=s.guard.x=s.guard.v=0}else s.armedT=.5;this.bow.stop();return}
+  if(was){I.yaw=wrap(I.yaw+got.combo.yaw(was,SHOTS[was].dur));m.age=9}else{for(const i of got.RIG)m.from[i]=b[i].quaternion.clone();m.hip.copy(b[32].position);m.age=0}
+  m.n=n;m.t=0;got.combo.with(m.st,()=>got.combo.begin(n,this.soul.B,I.x,I.z,this.g.rotation.y));this.bow.start(n)},
+ strike(dt){const I=this.I,b=this.bones,C=got.combo;let m=this.move;m.t+=dt;m.all+=dt;if(m.t>=SHOTS[m.n].dur){const over=m.t-SHOTS[m.n].dur;this.next_();m=this.move;if(!m)return false;m.t=over}
+  const yaw=I.yaw+C.yaw(m.n,m.t)+(m.n==='s0'?0:MARK*ease(m.all/.20));this.turn=yaw;this.lift=C.rise(m.n,m.t);C.with(m.st,()=>C.pose(m.n,m.t,I.x,I.z,yaw,b,got.RIG,m.q));this.bow.shot(m.t,b0.set(sin(m.yaw+MARK-yaw),.03,cos(m.yaw+MARK-yaw)))
+  m.age+=dt;const k=ease(m.age/m.fade);if(k<1){for(const i of got.RIG)b[i].quaternion.slerp(m.from[i],1-k);b[32].position.lerp(m.hip,1-k)}return true}})
+/* an arrow that is half light: 0.7 m, the feathers at its foot */
+let quill=null
+function arrow_(){if(quill)return quill;const P=[],N=[],C=[],X=[],put=(g,c,a=0)=>{const p=g.attributes.position,n=g.attributes.normal,o=P.length/3;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(c>>16,c>>8&255,c&255,a)}for(let i=0;i<g.index.count;i++)X.push(o+g.index.getX(i))}
+ put(new T.CylinderGeometry(.0030,.0030,.66,6).translate(0,.33,0),0x8a6a50);put(new T.ConeGeometry(.0105,.050,4).translate(0,.685,0),0xbfeaff,255)
+ for(let i=0;i<3;i++){const g=new T.BufferGeometry(),q=[[.002,.092],[.0105,.076],[.0165,.036],[.0150,.020],[.0070,.012],[.002,.015]],p=[],n=[],ix=[];for(const s of [1,-1]){for(const [x,y] of q){p.push(x,y,s*.0004);n.push(0,0,s)}}for(let k=1;k<5;k++)ix.push(0,k+1,k,6,6+k,7+k);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(ix);put(g.rotateY(i*2.0944+.5),i?0xeeecf6:0xcf6d62)}
+ quill=new T.BufferGeometry();quill.setAttribute('position',new T.Float32BufferAttribute(P,3));quill.setAttribute('normal',new T.Float32BufferAttribute(N,3));quill.setAttribute('paint',new T.BufferAttribute(new Uint8Array(C),4,true));quill.setIndex(X);return quill}
+class Arrow{constructor(f){const m=this.m=new T.Mesh(arrow_(),f.mat);if(f.mask)m.layers.mask=f.mask;m.frustumCulled=false;m.visible=false;m.name='arrow';f.g.add(m)}
+ show(on){this.m.visible=on}
+ at(p,dir,k=1){const g=this.m;g.visible=k>.01;g.position.copy(p);g.quaternion.setFromUnitVectors(up_,dir);g.scale.set(1,max(.01,k),1)}
+ free(){this.m.parent&&this.m.parent.remove(this.m)}}
 /* ---- the place where they stand ---- */
 const SHADE=`uniform highp sampler2D sunMap;uniform mat4 sunM;uniform float sunK;float far_(vec2 u){return dot(texture2D(sunMap,u),(255./256.)/vec4(16777216.,65536.,256.,1.));}
 float sunAt(vec3 p){if(sunK<.5)return 1.;vec3 q=(sunM*vec4(p,1.)).xyz;if(q.x<.01||q.y<.01||q.x>.99||q.y>.99)return 1.;float s=0.;for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++)s+=step(q.z-.0012,far_(q.xy+vec2(float(x),float(y))*.0014));return s/25.;}`
@@ -500,7 +683,7 @@ void main(){float a=0.;vec3 c=hue;if(kind<.5){float d=length(p),q=1.-u;float w=m
  else{float x=p.x*.5+.5;a=exp(-p.y*p.y*14.)*smoothstep(0.,.55,x)*smoothstep(1.,.93,x)*(1.-u);c=mix(hue,vec3(1.),exp(-p.y*p.y*60.));}
  gl_FragColor=vec4(c*a,a*.0);}`
 const fxMat=(kind,hue)=>new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation,uniforms:{kind:{value:kind},u:{value:0},time:{value:0},hue:{value:new T.Color(...hue)}},vertexShader:kind===1?'varying vec2 p;varying vec3 wN,wW;void main(){p=vec2(uv.x,uv.y);wN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}':'varying vec2 p;varying vec3 wN,wW;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:FX_F})
-class Lights{constructor(scene){this.L=[];this.scene=scene;const flat=new T.PlaneGeometry(1,1);this.ring=this.one(flat.clone().rotateX(-PI/2),0,[.62,.80,1]);this.column=this.one(new T.CylinderGeometry(.46,.52,2.1,40,1,true).translate(0,1.05,0),1,[.70,.82,1]);this.star=this.one(flat,2,[.70,.86,1]);this.shock=this.one(flat.clone(),0,[.75,.90,1]);this.streak=this.one(flat.clone(),3,[.72,.88,1])
+class Lights{constructor(scene){this.L=[];this.scene=scene;const flat=new T.PlaneGeometry(1,1);this.ring=this.one(flat.clone().rotateX(-PI/2),0,[.62,.80,1]);this.column=this.one(new T.CylinderGeometry(.46,.52,2.1,40,1,true).translate(0,1.05,0),1,[.70,.82,1]);this.star=this.one(flat,2,[.70,.86,1])
   // sparks that rise round whoever has changed
   const n=44,g=new T.BufferGeometry(),p=new Float32Array(n*12),s=new Float32Array(n*16),ix=[];for(let i=0;i<n;i++){const a=[random(),random(),random(),random()];for(let k=0;k<4;k++){p.set([k%3?1:-1,k<2?-1:1,0],i*12+k*3);s.set(a,i*16+k*4)}ix.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)}g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('seed',new T.BufferAttribute(s,4));g.setIndex(ix)
   this.sparks=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation,uniforms:{u:{value:1},hue:{value:new T.Color(1,.9,.6)}},vertexShader:'attribute vec4 seed;uniform float u;varying vec2 p;varying float f;void main(){float t=clamp((u-seed.x*.35)/.65,0.,1.),a=seed.y*6.283+t*2.2*(seed.z-.3),r=mix(.30,.62,seed.w)*(1.-.25*t);vec3 o=vec3(sin(a)*r,mix(.02,1.95,t*(.45+.55*seed.z)),cos(a)*r);vec4 v=modelViewMatrix*vec4(o,1.);v.xy+=position.xy*(.018+.034*seed.w)*sin(t*3.1416);gl_Position=projectionMatrix*v;p=position.xy;f=sin(t*3.1416);}',fragmentShader:'varying vec2 p;varying float f;uniform vec3 hue;void main(){float s=max(0.,1.-abs(p.x)*8.)*max(0.,1.-abs(p.y))+max(0.,1.-abs(p.y)*8.)*max(0.,1.-abs(p.x)),d=length(p);float a=(s+exp(-d*d*22.))*f;gl_FragColor=vec4(mix(hue,vec3(1.),exp(-d*d*30.))*a,0.);}'}));this.sparks.frustumCulled=false;this.sparks.visible=false;this.sparks.renderOrder=6;scene.add(this.sparks);this.T=[]}
@@ -509,12 +692,8 @@ class Lights{constructor(scene){this.L=[];this.scene=scene;const flat=new T.Plan
  frame(dt){for(const x of this.T){x.t+=dt;const u=min(1,x.t/x.time);x.m.material.uniforms.u.value=u;x.f&&x.f(u,x.m);if(u>=1)x.m.visible=false}this.T=this.T.filter(x=>x.t<x.time)}
  // something new is on
  bloom(p,hue){for(const m of [this.ring,this.column,this.sparks]){m.position.set(p.x,.012,p.z);m.material.uniforms.hue.value.setRGB(...hue)}this.run(this.ring,.75,(u,m)=>m.scale.setScalar(2.3));this.run(this.column,.95);this.run(this.sparks,1.25)}
- // an arrow is away
- loose(at,D,cam){const w=new V(...D.toArray());this.shock.position.copy(at).addScaledVector(w,.12);this.shock.quaternion.setFromUnitVectors(new V(0,0,1),w);this.run(this.shock,.42,(u,m)=>m.scale.setScalar(.25+.95*u));
-  const z=cam.position.clone().sub(at).normalize(),y=new V().crossVectors(z,w).normalize();z.crossVectors(w,y);const M=new M4().makeBasis(w,y,z);this.streak.quaternion.setFromRotationMatrix(M);this.run(this.streak,.38,(u,m)=>{const L=.5+5.5*ease(u*1.4);m.scale.set(L,.10*(1-u*.6),1);m.position.copy(at).addScaledVector(w,L*.5+u*3.2)});
-  this.star.position.copy(at).addScaledVector(w,.1);this.run(this.star,.30,(u,m)=>{m.material.uniforms.u.value=1-u;m.quaternion.copy(cam.quaternion);m.scale.setScalar(.75+.4*u)})}
  charge(at,k,cam,t){if(this.T.some(x=>x.m===this.star))return;const m=this.star;m.visible=k>.01;if(!m.visible)return;m.position.copy(at);m.quaternion.copy(cam.quaternion);m.scale.setScalar(.10+.34*k+.03*sin(t*40)*k);m.material.uniforms.u.value=k*.85}
- free(){for(const m of [this.ring,this.column,this.star,this.shock,this.streak,this.sparks]){m.geometry.dispose();m.material.dispose()}}}
+ free(){for(const m of [this.ring,this.column,this.star,this.sparks]){m.geometry.dispose();m.material.dispose()}}}
 /* ---- everything that is seen in three dimensions ---- */
 const FRONT={x:.06,z:.20},REAR={x:-.70,z:-.62},SIZE=1.16
 class Stage{constructor(r){this.r=r;const s=this.scene=new T.Scene();this.cam=new T.PerspectiveCamera(21,1,.2,40);this.cam.layers.enable(1);this.time={value:0};this.sun={sunMap:{value:null},sunM:{value:new M4()},sunK:{value:0}};this.lit=new V(-.46,.66,.60).normalize()
@@ -526,13 +705,14 @@ class Stage{constructor(r){this.r=r;const s=this.scene=new T.Scene();this.cam=ne
   const mat=kind=>new T.ShaderMaterial({uniforms:{...u,kind:{value:kind}},vertexShader:DAIS_V,fragmentShader:DAIS_F}),P=(...L)=>L.map(([x,y])=>new T.Vector2(x,y)),d=this.dais=new T.Group();s.add(d)
   const lathe=(k,...L)=>{const m=new T.Mesh(new T.LatheGeometry(P(...L),96),mat(k));m.material.side=T.DoubleSide;d.add(m);return m};d.add(new T.Mesh(new T.CircleGeometry(SIZE*.985,96).rotateX(-PI/2),mat(0)))
   lathe(2,[SIZE*.955,.0005],[SIZE*.962,.010],[SIZE*.975,.0150],[SIZE*.990,.0155],[SIZE*1.004,.010],[SIZE*1.010,.000],[SIZE*1.006,-.012],[SIZE*.996,-.020]);lathe(1,[SIZE*.996,-.018],[SIZE*.990,-.034],[SIZE*.990,-.125],[SIZE*1.010,-.135]);lathe(2,[SIZE*1.000,-.128],[SIZE*1.020,-.130],[SIZE*1.032,-.138],[SIZE*1.030,-.150],[SIZE*1.02,-.156]);lathe(1,[SIZE*1.02,-.155],[SIZE*1.14,-.157],[SIZE*1.15,-.166],[SIZE*1.15,-.26])
-  this.drift=drift(46,this.time);s.add(this.drift);this.fx=new Lights(s);this.view={x:.0,y:.9,h:2.05,turn:0};this.now={x:0,y:.9,h:2.6,cx:.5};this.want={...this.now,h:2.05};this.zoom=1;this.old=null
+  this.drift=drift(46,this.time);s.add(this.drift);this.fx=new Lights(s);this.lux=new Lux(s);this.view={x:.0,y:.9,h:2.05,turn:0};this.now={x:0,y:.9,h:2.6,cx:.5};this.want={...this.now,h:2.05};this.zoom=1;this.old=null
   this.warm=[new V(.98,.97,1.05),new V(1.07,1.02,.965)];this.cool=[new V(.90,.91,1.01),new V(.95,.96,1.0)];this.back=new V(.75,.45,-.75).normalize();this.side=new V(-.85,.35,-.55).normalize();this.rimA=new T.Color(1.25,.92,.62);this.rimB=new T.Color(.55,.70,1.15)
-  for(const k in this.figs){const f=this.figs[k];f.onshot=(f,at,D)=>{const p=f.g.localToWorld(at.clone()),w=D.clone().transformDirection(f.g.matrixWorld);this.fx.loose(p,w,this.cam)}}}
+  const f=this.figs.archer;f.onshot=(f,at,D,a)=>{const p=f.g.localToWorld(at.clone()),w=D.clone().transformDirection(f.g.matrixWorld),L=LIGHT[f.kind]||LIGHT.bow2,big=!!a.big,v=big?30:26;this.fx.star.material.uniforms.hue.value.setRGB(...L.hue);gust(this.lux,p,w,big,L,f.bow.top.clone().transformDirection(f.g.matrixWorld));const far={d:0};this.lux.add(1,p,w,.2,big?.17:.09,.34,L.hue,big?1.1:.95,(u,o,dt)=>{o.p.addScaledVector(w,v*dt);far.d+=v*dt;o.w=min(big?6:2,far.d+.3);this.lux.add(7,o.p,w,v*dt*1.02,big?.130:.075,big?.40:.26,L.hue,1)})
+   if(got.SFX&&got.SFX.far)got.SFX.far(.45,()=>PLUCK.loose(big))}}
  put(who){this.who=who;for(const k in this.figs){const f=this.figs[k],p=k===who?FRONT:REAR;f.I.x=p.x;f.I.z=p.z;f.I.yaw=f.soul.yaw=this.face(p,k===who);f.spin=f.spinV=0;f.walk=null;f.shone=k===who?1:0;if(f.swing)f.swing.new=true}}
  face(p,front){const c=this.cam.position.z||6;return front?atan2(-p.x,c-p.z)-.12:atan2(.35-p.x,c-p.z)}
  // the other one comes forward, this one makes room
- swap(who){if(who===this.who)return;const a=this.figs[this.who],b=this.figs[who];this.who=who;for(const [f,p,by] of [[a,REAR,{x:-.62,z:.02}],[b,FRONT,{x:-.10,z:-.55}]]){f.draw=null;f.soul.stop();f.soul.gest=null;f.walk={way:[by,p],v:0,end:f===b};f.soul.wait=9}}
+ swap(who){if(who===this.who)return;const a=this.figs[this.who],b=this.figs[who];this.who=who;for(const [f,p,by] of [[a,REAR,{x:-.62,z:.02}],[b,FRONT,{x:-.10,z:-.55}]]){f.move=null;f.I.act=f.I.drawn=false;if(f.bow)f.bow.stop();f.soul.stop();f.soul.gest=null;f.walk={way:[by,p],v:0,end:f===b};f.soul.wait=9}}
  step(f,dt,front){const I=f.I;f.spin+=(f.spinV||0)*dt;f.spinV=(f.spinV||0)*exp(-dt*3.2);if(f.walk){f.spin=wrap(f.spin)*exp(-dt*9);const w=f.walk,to=w.way[0],dx=to.x-I.x,dz=to.z-I.z,d=hypot(dx,dz),last=w.way.length===1,top=front?1.9:1.55;w.v=min(top,w.v+dt*7,last?.25+d*4.6:9);if(d<(last?.018:.16)){w.way.shift();if(!w.way.length){f.walk=null;I.speed=0;I.yaw=this.face(I,front);if(w.end)f.gaze(4);if(w.then)w.then()}}else{const y=atan2(dx,dz);I.yaw+=wrap(y-I.yaw)*(1-exp(-dt*16));I.x+=sin(y)*w.v*dt;I.z+=cos(y)*w.v*dt;I.speed=w.v}}
   f.shone=mix(f.shone??1,front?1:0,1-exp(-dt*5));f.g.position.set(I.x,0,I.z);const s=sin(f.spin),c=cos(f.spin);f.stand.rotation.y=f.spin;f.stand.position.set(I.x-(I.x*c+I.z*s),0,I.z-(-I.x*s+I.z*c));f.seen(this.cam);f.frame(dt)
   v0.copy(this.cool[0]).lerp(this.warm[0],f.shone);v1.copy(this.cool[1]).lerp(this.warm[1],f.shone);f.light(v0,v1);f.stand.visible=front||!!f.walk||this.now.h>1.30;f.out.rim(mix(.42,.62,f.shone),this.back,this.rimA,this.side,this.rimB)}
@@ -541,13 +721,13 @@ class Stage{constructor(r){this.r=r;const s=this.scene=new T.Scene();this.cam=ne
   for(const k in this.figs){const f=this.figs[k],m=f.out.model,d=m.material;m.material=[this.cast[0],this.cast[0]];r.render(m,L);m.material=d;for(const s in f.wear.on)for(const q of f.wear.on[s].m){if(f.wear.on[s].k==='fairy'||f.wear.on[s].k==='halo')continue;const d=q.material;q.material=this.cast[1];r.render(q,L);q.material=d}if(f.sword)f.sword.traverse(q=>{if(q.isMesh&&q.name!=='ink'){const d=q.material;q.material=this.cast[1];r.render(q,L);q.material=d}})}
   r.setRenderTarget(t);r.setClearColor(was_,a);r.autoClear=auto;this.sun.sunK.value=1}
  // where the lens stands: `free` is the part of the page that is not covered, from 0 to 1
- lens(dt,w,h,free){const n=this.now,q=this.want,k=1-exp(-dt*5.5);for(const i of ['x','y','h'])n[i]+=(q[i]-n[i])*k;const cx=(free[0]+free[1])/2;n.cx+=(cx-n.cx)*(this.old?k:1);const c=this.cam,H=n.h/this.zoom,wide=(free[1]-free[0])*w/h,need=max(H,(q.w||0)/max(.2,wide));const d=need/2/Math.tan(c.fov*PI/360);c.aspect=w/h;const y=n.y+(need-n.h)*.12*(n.h>1.5?1:0);c.position.set(n.x*.4,y+.10*d*.16+.05,d);c.lookAt(n.x,y,0);c.setViewOffset(w,h,(.5-n.cx)*w,0,w,h);c.updateProjectionMatrix();c.updateMatrixWorld(true);this.old=1}
+ lens(dt,w,h,free){const n=this.now,q=this.want,k=1-exp(-dt*5.5);for(const i of ['x','y','h'])n[i]+=(q[i]-n[i])*k;const cx=(free[0]+free[1])/2;n.cx+=(cx-n.cx)*(this.old?k:1);this.room=(this.room||0)+(((this.figs[this.who]||{}).move&&q.h>1.5?1:0)-(this.room||0))*(1-exp(-dt*4.2));const more=.27*this.room,c=this.cam,H=(n.h+more)/this.zoom,wide=(free[1]-free[0])*w/h,need=max(H,(q.w||0)/max(.2,wide));const d=need/2/Math.tan(c.fov*PI/360);c.aspect=w/h;const y=n.y+(need-n.h-more)*.12*(n.h>1.5?1:0)+more*.40;c.position.set(n.x*.4,y+.10*d*.16+.05,d);c.lookAt(n.x,y,0);c.setViewOffset(w,h,(.5-n.cx)*w,0,w,h);c.updateProjectionMatrix();c.updateMatrixWorld(true);this.old=1}
  frame(dt,w,h,free){this.time.value+=dt;if(this.follow){this.figs[this.who].bones[0].getWorldPosition(v0);this.want.x=v0.x}this.lens(dt,w,h,free);let i=0;for(const k in this.figs){const f=this.figs[k];this.step(f,dt,k===this.who);for(const q of [0,1]){const b=f.bones[q?26:30];const e=this.du.foot.value[i++];if(b){b.getWorldPosition(v0);e.set(v0.x,v0.z,0,clamp(1-(v0.y-.09)*7))}}f.out.screen.value.set(w*this.r.getPixelRatio(),h*this.r.getPixelRatio()).multiplyScalar(1/ (this.r.getPixelRatio()>1.5?1.35:1))}
   if(got.hero){got.hero.screen.value.set(w,h)}
-  this.du.burst.value*=exp(-dt*2.6);const a=this.figs.archer,d=a.draw;if(d&&d.grip)this.fx.charge(a.g.localToWorld(d.grip.clone().addScaledVector(d.D,.10)),d.full,this.cam,this.time.value);else if(!this.fx.T.some(x=>x.m===this.fx.star))this.fx.star.visible=false;this.fx.frame(dt)}
+  this.du.burst.value*=exp(-dt*2.6);const a=this.figs.archer,d=a.move&&a.bow;a.bow.eye=a.g.worldToLocal(this.cam.getWorldPosition(a.bow.eye||new V()));a.bow.eye.y-=1.25;a.bow.eye.normalize();seal(this.lux,this,b0.copy(a.bow.gripAt).applyMatrix4(a.g.matrixWorld),b1.copy(a.bow.D).transformDirection(a.g.matrixWorld),d?d.charge:0,LIGHT[a.kind]||LIGHT.bow2);if(d)this.fx.charge(a.g.localToWorld(d.gripAt.clone().addScaledVector(d.D,.10)),d.on&&d.big?d.full:0,this.cam,this.time.value);else if(!this.fx.T.some(x=>x.m===this.fx.star))this.fx.star.visible=false;this.fx.frame(dt);this.lux.frame(dt)}
  render(){const r=this.r;this.shadow();r.setRenderTarget(null);r.getClearColor(was_);const a=r.getClearAlpha(),auto=r.autoClear;r.autoClear=true;r.setClearColor(0x000000,0);r.setScissorTest(false);r.render(this.scene,this.cam);r.setClearColor(was_,a);r.autoClear=auto}
  bloom(hue){const f=this.figs[this.who];this.fx.bloom(f.I,hue);this.du.burst.value=1;this.du.glow.value.setRGB(...hue)}
- free(){for(const k in this.figs)this.figs[k].free();this.fx.free();this.dais.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});this.du.map.value.dispose();this.drift.geometry.dispose();this.drift.material.dispose();this.dark.dispose();for(const m of this.cast)m.dispose()}}
+ free(){for(const k in this.figs)this.figs[k].free();this.fx.free();this.lux.free();this.dais.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});this.du.map.value.dispose();this.drift.geometry.dispose();this.drift.material.dispose();this.dark.dispose();for(const m of this.cast)m.dispose()}}
 const was_=new T.Color()
 /* ---- small pictures for the window, taken by the same lens ---- */
 class Snap{constructor(stage){this.s=stage;this.r=stage.r;this.cam=new T.PerspectiveCamera(20,1,.1,30);this.L=[];this.u={lit:{value:new V(-.45,.62,.64).normalize()},tA:{value:new V(1,1,1)},tB:{value:new V(1.05,1.02,.98)},dHairA:{value:new V(.45,.42,.62)},dHairB:{value:new V(.74,.72,.90)},time:{value:.6},glass:{value:0}};this.mat=new T.ShaderMaterial({uniforms:this.u,vertexShader:WEAR_V,fragmentShader:WEAR_F,side:T.DoubleSide});this.edge=stage.figs.archer.out.edge}
@@ -671,7 +851,7 @@ class Page{
  tell(t){if(this.warn)this.warn.textContent=t}
  because(t){this.why.textContent=t||'ยาว 2-14 ตัวอักษร ใช้เว้นวรรคได้';this.askF.classList.toggle('drBad',!!t)}
  ask(t){if(this.sending||this.leaving)return;this.askIn.value=this.name;this.dim.hidden=this.askF.hidden=false;this.typing=true;this.tell('');this.because(t);this.spot();this.askIn.focus({preventScroll:true});const n=this.askIn.value.length;try{this.askIn.setSelectionRange(n,n)}catch{}for(const q of [80,300,600,1100])setTimeout(this.spots,q)}
- written(){const v=tidy(this.askIn.value),t=fault(v);if(t){this.because(t);const c=this.askF.classList;c.remove('drNo');void this.askF.offsetWidth;c.add('drNo');this.askIn.focus({preventScroll:true});return}this.call(v);this.shut();if(this.s){const f=this.s.figs[look.who];if(!f.walk&&!f.draw){f.gaze(3);f.play('wave')}f.soul.cheer(.6)}}
+ written(){const v=tidy(this.askIn.value),t=fault(v);if(t){this.because(t);const c=this.askF.classList;c.remove('drNo');void this.askF.offsetWidth;c.add('drNo');this.askIn.focus({preventScroll:true});return}this.call(v);this.shut();if(this.s){const f=this.s.figs[look.who];if(!f.walk&&!f.move){f.gaze(3);f.play('wave')}f.soul.cheer(.6)}}
  shut(){this.askIn.blur();this.dim.hidden=this.askF.hidden=true;this.typing=false}
  // the middle of what the keyboard leaves free (turn.js answers for a phone that stands)
  spot(){if(!this.typing||this.over)return;const v=W.visualViewport,x=v?v.offsetLeft:0,y=v?v.offsetTop:0,w=v?v.width:innerWidth,h=v?v.height:innerHeight,f=this.askF,s=f.style,u=this.u||1;s.width=min(372*u,w-22)+'px';s.left=x+w/2+'px';s.top=y+max(7,min(h*.16,(h-f.offsetHeight)/2))+'px'}
@@ -702,27 +882,73 @@ class Page{
  mark(){for(const b of this.B||[])b.e.setAttribute('aria-pressed',!!b.on());for(const w in this.who)this.who[w].e.setAttribute('aria-pressed',w===look.who);this.tabs.bow.hidden=look.who!=='archer';const d=look[look.who],k=this.tab;this.now.textContent=k==='hair'?HAIR[d.hair][0]:k==='eye'?EYES[d.eye][0]:k==='cloth'?CLOTH[d.cloth][0]:k==='head'?HEAD.find(x=>x[0]===d.head)[1]:k==='back'?BACK.find(x=>x[0]===d.back)[1]:BOWS.find(x=>x[0]===d.bow)[1]}
  face(w){const g=()=>this.snap.person(this.who[w].cv,this.s.figs[w],{y:1.500,h:.61,turn:w==='archer'?-.24:.24,x:w==='archer'?-.02:0});g.tag='face '+w;this.snap.forget(g.tag);this.snap.ask(g)}
  hue(){const d=look[look.who],k=this.tab;let c=[.55,.75,1];if(k==='hair')c=(HAIR[d.hair][1]||HERS_)[1];else if(k==='eye')c=EYES[d.eye][1];else if(k==='cloth'&&CLOTH[d.cloth][1])c=CLOTH[d.cloth][1][1];const m=max(...c,.2);return c.map(v=>mix(v/m,1,.18)*.9)}
- set(k,v){const w=look.who,d=look[w];if(d[k]===v)return;d[k]=v;keep();const f=this.s.figs[w];f.dress(d);f.gaze(3);this.s.bloom(this.hue());f.wear.beat=1.2;if(k==='cloth'||k==='back')f.soul.cheer(.8);else f.soul.cheer(.5);if(k==='bow'&&!f.draw)f.play('shoot');this.mark();this.face(w)}
+ set(k,v){const w=look.who,d=look[w];if(d[k]===v)return;d[k]=v;keep();const f=this.s.figs[w];f.dress(d);f.gaze(3);this.s.bloom(this.hue());f.wear.beat=1.2;if(k==='cloth'||k==='back')f.soul.cheer(.8);else f.soul.cheer(.5);if(k==='bow'&&!f.move)f.play('shoot');this.mark();this.face(w)}
  pick(w){if(w===look.who){this.pose();return}look.who=w;keep();this.near=false;this.turnTo=undefined;this.aim();this.s.swap(w);const f=this.s.figs[w];f.walk.then=()=>{if(look.who===w&&!this.over){f.gaze(4);f.play(w==='archer'?'shoot':'flick');this.s.bloom(w==='archer'?[.72,.66,1]:[.50,.74,1])}};if(this.tab==='bow')this.tab='hair';this.open(this.tab,true)}
- pose(){const w=look.who,f=this.s.figs[w];if(f.walk||f.draw)return;this.near=false;this.aim();this.turnTo=0;const L=w==='archer'?['shoot','wave','greet','turn','laugh']:['flick','wave','fold','joy','turn','pump'];this.at=((this.at??-1)+1)%L.length;f.gaze(3);f.play(L[this.at])}
+ pose(){const w=look.who,f=this.s.figs[w];if(f.walk||f.move)return;this.near=false;this.aim();this.turnTo=0;const L=w==='archer'?['shoot','volley','wave','greet','turn','laugh']:['flick','wave','fold','joy','turn','pump'];this.at=((this.at??-1)+1)%L.length;f.gaze(3);f.play(L[this.at])}
  dice(){const w=look.who,d=look[w],any=(L,k)=>{let v;do v=Math.floor(random()*L.length);while(L.length>1&&v===k);return v},some=(L,k)=>L[any(L,L.findIndex(x=>x[0]===k))][0];d.hair=any(HAIR,d.hair);d.eye=any(EYES,d.eye);d.cloth=any(CLOTH,d.cloth);d.head=random()<.25?'':some(HEAD,d.head);d.back=random()<.4?'':some(BACK,d.back);if(w==='archer')d.bow=some(BOWS,d.bow);this.all()}
  fresh(){const w=look.who;look[w]={...FRESH[w]};this.all()}
- all(){const w=look.who,f=this.s.figs[w];keep();f.dress(look[w]);this.near=false;this.aim();this.turnTo=0;this.s.bloom([.80,.78,1]);f.wear.beat=1.2;f.soul.cheer(.9);if(!f.walk&&!f.draw)f.play('turn');this.mark();this.face(w)}
+ all(){const w=look.who,f=this.s.figs[w];keep();f.dress(look[w]);this.near=false;this.aim();this.turnTo=0;this.s.bloom([.80,.78,1]);f.wear.beat=1.2;f.soul.cheer(.9);if(!f.walk&&!f.move)f.play('turn');this.mark();this.face(w)}
  // a finger on the floor: it turns whoever stands in front; a tap on the other one calls him forward
  touch(){const e=this.floor,P=new Map();let moved=0,at=0,gap=0;const f=()=>this.s.figs[look.who];e.onpointerdown=v=>{if(!this.s)return;P.set(v.pointerId,[v.clientX,v.clientY]);try{e.setPointerCapture(v.pointerId)}catch{}if(P.size===1){moved=0;at=performance.now();this.held=true;this.turnTo=undefined;f().spinV=0;e.classList.add('drHeld')}else if(P.size===2){const [a,b]=[...P.values()];gap=hypot(a[0]-b[0],a[1]-b[1]);moved=99}}
   e.onpointermove=v=>{const p=P.get(v.pointerId);if(!p)return;const dx=v.clientX-p[0],dy=v.clientY-p[1];p[0]=v.clientX;p[1]=v.clientY;if(P.size===2){const [a,b]=[...P.values()],g=hypot(a[0]-b[0],a[1]-b[1]);if(gap>10)this.s.zoom=clamp(this.s.zoom*g/gap,.8,2.2);gap=g;return}moved+=abs(dx)+abs(dy);if(moved<6)return;this.hint.classList.add('drOff');const k=.0105/this.u,q=f();if(q.walk)return;q.spin+=dx*k;q.spinV=mix(q.spinV||0,dx*k/.016,.35)}
   const end=v=>{if(!P.delete(v.pointerId))return;if(P.size)return;this.held=false;e.classList.remove('drHeld');if(moved<6&&performance.now()-at<450&&v.type==='pointerup')this.tap(v.clientX,v.clientY)};e.onpointerup=end;e.onpointercancel=end;e.addEventListener('wheel',v=>{v.preventDefault();if(this.s)this.s.zoom=clamp(this.s.zoom*exp(-v.deltaY*.0012),.8,2.2)},{passive:false})}
- tap(x,y){const c=this.s.cam,d=w=>{const f=this.s.figs[w],p=f.g.getWorldPosition(new V());p.y=1.0;p.project(c);return abs((p.x+1)*.5*this.w-x)},a=look.who,b=a==='sword'?'archer':'sword';if(d(b)<d(a)*.8&&d(b)<60*this.u){this.pick(b);return}const f=this.s.figs[a];if(f.walk||f.draw||d(a)>90*this.u)return;f.gaze(3);f.soul.startle(.4);f.play(['wave','hair','laugh','greet'][Math.floor(random()*4)])}
+ tap(x,y){const c=this.s.cam,d=w=>{const f=this.s.figs[w],p=f.g.getWorldPosition(new V());p.y=1.0;p.project(c);return abs((p.x+1)*.5*this.w-x)},a=look.who,b=a==='sword'?'archer':'sword';if(d(b)<d(a)*.8&&d(b)<60*this.u){this.pick(b);return}const f=this.s.figs[a];if(f.walk||f.move||d(a)>90*this.u)return;f.gaze(3);f.soul.startle(.4);f.play(['wave','hair','laugh','greet'][Math.floor(random()*4)])}
  // a new hero: the front door is told the name; it asks the server, or says why not
  async begin(){if(this.sending||this.leaving||!this.s)return;const v=tidy(this.name),t=fault(v);if(t){this.ask(v?t:'ตั้งชื่อก่อนเริ่มผจญภัย');return}
   this.sending=true;this.el.classList.add('drBusy');const own=this.goB.textContent;this.goB.textContent='รอสักครู่…';this.tell('');keep();const r=await tellDoor(v);if(this.over)return
   if(!r.ok){this.sending=false;this.el.classList.remove('drBusy');this.goB.textContent=own;this.tell(r.why);return}
   this.leaving=true;keep(this.portrait());this.goB.textContent='ยินดีต้อนรับ!';this.said.textContent='ยินดีต้อนรับ '+v;this.trim();this.farewell();await r.gone;this.close()}
  async done(){if(this.leaving||!this.s)return;this.leaving=true;this.el.classList.add('drBusy');keep(this.portrait());this.farewell();await new Promise(q=>setTimeout(q,560));this.close()}
- farewell(){const f=this.s.figs[look.who];this.near=false;this.aim();this.turnTo=0;if(!f.walk&&!f.draw){f.gaze(4);f.play(look.who==='archer'?'wave':'pump');f.soul.cheer(1)}this.s.bloom([1,.86,.55])}
+ farewell(){const f=this.s.figs[look.who];this.near=false;this.aim();this.turnTo=0;if(!f.walk&&!f.move){f.gaze(4);f.play(look.who==='archer'?'wave':'pump');f.soul.cheer(1)}this.s.bloom([1,.86,.55])}
  portrait(){const w=look.who;if(w==='sword'&&plain_(look[w]))return '';try{const f=this.s.figs[w],tall=/crown|witch|horn|hare|halo/.test(look[w].head);f.calm=null;f.calmed=0;const c=el('canvas',{width:144,height:144}),o=el('canvas',{width:144,height:144}),g=o.getContext('2d');this.snap.person(c,f,tall?{y:1.555,h:.56,turn:.10}:{y:1.505,h:.46,turn:.10});g.fillStyle='#425579';g.fillRect(0,0,144,144);g.drawImage(c,0,0);return o.toDataURL('image/webp',.9)}catch(e){oops(e);return ''}}
  close(){if(this.shutting)return;this.shutting=this.leaving=true;if(this.typing)this.shut();this.el.classList.add('drBye');this.back.classList.remove('drOn');if(this.r)this.r.domElement.style.opacity=0;const bye=this.bye;this.bye=null;bye&&bye();setTimeout(()=>{this.free();const end=this.end;this.end=null;end&&end()},520)}
  free(){if(this.over)return;this.over=true;if(this.spots&&W.visualViewport)for(const k of ['resize','scroll'])W.visualViewport.removeEventListener(k,this.spots);const r=this.r,c=r&&r.domElement;try{this.snap&&this.snap.free();this.s&&this.s.free()}catch(e){oops(e)}if(c&&this.kept){c.style.cssText=this.kept.css;const w=innerWidth,h=innerHeight;r.setDrawingBufferSize(w,h,this.kept.k);c.style.width=w+'px';c.style.height=h+'px'}for(const e of [this.el,this.back,this.probe,this.css,this.probeCss])e&&e.remove();this.s=this.snap=null}}
+/* ---- what an arrow does out in the world: it flies as a line of light, finds the mark, and says so to the game, which counts it like a blow of the sword ----
+   All the light is drawn with one call: little cards, told apart by their kind. 0 a star, 1 a line along its way, 2 a ring across its way, 3 a splinter, 4 a feather, 5 a leaf, 6 a crystal, 7 a piece of the thread behind an arrow,
+   8 9 10 the sign of a bow, a circle across its way: that is what is seen of a shot from behind her, where the camera mostly is */
+const LUX_V=`attribute vec4 at,go,sz;attribute vec3 hue;varying vec2 p;varying vec4 k;varying vec3 c;
+void main(){p=position.xy;k=vec4(at.w,go.w,sz.z,sz.w);c=hue;if(sz.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec3 o=at.xyz,d=go.xyz;float t=at.w;vec3 w;
+ if(t<.5||(t>3.5&&t<6.5)){vec4 v=viewMatrix*vec4(o,1.);float a=t<.5?sz.w*6.283:0.,s=sin(a),q=cos(a);v.xy+=mat2(q,s,-s,q)*p*sz.xy;gl_Position=projectionMatrix*v;return;}
+ if((t>1.5&&t<2.5)||t>7.5){vec3 u=normalize(abs(d.y)>.9?cross(d,vec3(1.,0.,0.)):cross(d,vec3(0.,1.,0.))),b=cross(u,d);w=o+(u*p.x+b*p.y)*sz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
+ vec3 e=normalize(cameraPosition-o),n=cross(d,e);float l=length(n);n=l>.02?n/l:vec3(0.,1.,0.);w=o-d*(1.-p.x)*.5*sz.x+n*p.y*sz.y*mix(.55,1.,min(1.,l*2.));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`
+const LUX_F=`varying vec2 p;varying vec4 k;varying vec3 c;
+float soft(float x,float w){x/=w;return exp(-x*x);}
+float leaf(vec2 q,float w){float y=q.y*.5+.5;return abs(q.x)-w*sin(3.1416*pow(clamp(y,0.,1.),.72));}
+void main(){float a=0.,u=k.y,h=0.,solid=.60;
+ if(k.x<.5){float d=length(p),q=1.-u;float s=max(0.,1.-abs(p.x)*11.)*max(0.,1.-abs(p.y))+max(0.,1.-abs(p.y)*11.)*max(0.,1.-abs(p.x));vec2 r=mat2(.7071,.7071,-.7071,.7071)*p*1.55;s+=.45*(max(0.,1.-abs(r.x)*11.)*max(0.,1.-abs(r.y))+max(0.,1.-abs(r.y)*11.)*max(0.,1.-abs(r.x)));a=min(1.,exp(-d*d*8.)*.75+s)*q*(2.-q);h=min(1.,exp(-d*d*34.)*1.1+s*s*.55);}
+ else if(k.x<1.5){float x=p.x*.5+.5,y=abs(p.y),n=smoothstep(1.,.975,x);float w=mix(.16,1.,pow(x,1.4));float g=exp(-y*y*5.5/(w*w)),l=exp(-y*y*95./w);a=(g*.50+l*.95)*pow(x,1.25)*n*(1.-u);h=l*smoothstep(.15,.95,x)*.92;}
+ else if(k.x<2.5){float d=length(p),q=1.-u,w=mix(.20,.055,u);a=smoothstep(w,0.,abs(d-.82))*q*(.62+.38*sin(atan(p.y,p.x)*3.+k.w*20.))+exp(-d*d*7.)*q*q*q*.30;h=.30*q*smoothstep(w*.5,0.,abs(d-.82));solid=.70;}
+ else if(k.x<3.5){float x=p.x*.5+.5,y=abs(p.y);a=exp(-y*y*13.)*x*smoothstep(1.,.90,x)*(1.-u*u);h=exp(-y*y*60.)*x*.9;}
+ else if(k.x>7.5){float d=length(p),q=1.-u,s=atan(p.y,p.x)+k.w*6.283+u*1.5,m=soft(d-.90,.034)+.60*soft(d-.76,.020)+.75*step(.78,d)*step(d,.88)*smoothstep(.72,.90,cos(s*12.));
+  if(k.x<8.5){float e=.68*pow(abs(cos(s*2.5)),.62);m+=soft(d-e,.046)+.16*step(d,e);}
+  else if(k.x<9.5){float e=.20+.50*pow(.5+.5*cos(s*6.),2.6),b=.14+.30*pow(.5-.5*cos(s*6.),2.6);m+=soft(d-e,.044)+.8*soft(d-b,.036)+.14*step(d,e);}
+  else{float e=cos(mod(s,1.0472)-.5236)*d,b=cos(mod(s+.5236,1.0472)-.5236)*d;m+=soft(e-.62,.036)+.8*soft(b-.40,.032)+.7*soft(abs(sin(s*3.))*d,.022)*step(d,.72);}
+  a=(m+.26*exp(-abs(d-.83)*8.)*smoothstep(1.,.95,d))*smoothstep(0.,.07,u)*q*(2.-q);h=.42*min(1.,m)*q;solid=.80;}
+ else if(k.x>6.5){float y=abs(p.y)/mix(1.,.30,u),q=1.-u;a=(soft(y,.42)*.50+soft(y,.13)*.95)*q*sqrt(q);h=soft(y,.11)*.80*q;solid=.70;}
+ else{float t=k.w*6.283+u*3.,f=k.x<4.5?.34:k.x<5.5?.42:.40;vec2 q=mat2(cos(t),sin(t),-sin(t),cos(t))*p;q.x/=max(.18,abs(cos(u*5.+k.w*9.)));float d=k.x<5.5?leaf(q,f):abs(q.x)*1.6+abs(q.y)-.86;a=smoothstep(.07,-.05,d)*smoothstep(0.,.10,u)*smoothstep(1.,.55,u);h=k.x<4.5?.62-.5*smoothstep(.05,.0,abs(q.x)):k.x<5.5?.22-.2*smoothstep(.05,.0,abs(q.x)):.45+.4*step(0.,q.x);solid=.94;}
+ a*=k.z;if(a<.004)discard;a=min(a,1.);gl_FragColor=vec4(mix(c,vec3(1.),clamp(h,0.,1.))*a,a*solid);}`
+class Lux{constructor(scene,n=110){this.n=n;this.L=[];this.now=0;const g=this.geo=new T.InstancedBufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);const at=(k,s)=>{const a=new T.InstancedBufferAttribute(new Float32Array(n*s),s);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a};this.a=at('at',4);this.g=at('go',4);this.s=at('sz',4);this.h=at('hue',3)
+  this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,vertexShader:LUX_V,fragmentShader:LUX_F}));this.mesh.frustumCulled=false;this.mesh.visible=false;this.mesh.renderOrder=7;this.mesh.name='arrow light';scene.add(this.mesh)}
+ // kind, place, way, how wide and high, how long it lasts. f(u,o,dt) moves it
+ add(kind,p,d,w,h,life,hue,k=1,f=null){if(this.L.length>=this.n)this.L.shift();const o={kind,p:p.clone(),d:d.clone(),w,h,life,t:0,hue,k,f,u:0,r:random()};this.L.push(o);return o}
+ frame(dt){this.now+=dt;const L=this.L;for(const o of L){o.t+=dt;o.u=o.life?min(1,o.t/o.life):o.u;if(o.f)o.f(o.u,o,dt)}this.L=L.filter(o=>!o.gone&&(o.life===0||o.t<o.life));const n=this.L.length;this.mesh.visible=n>0;if(!n)return;this.L.forEach((o,i)=>{this.a.setXYZW(i,o.p.x,o.p.y,o.p.z,o.kind);this.g.setXYZW(i,o.d.x,o.d.y,o.d.z,o.u);this.s.setXYZW(i,o.w,o.h,o.k,o.r);this.h.setXYZ(i,o.hue[0],o.hue[1],o.hue[2])});this.geo.instanceCount=n;for(const a of [this.a,this.g,this.s,this.h]){a.updateRange.count=n*a.itemSize;a.needsUpdate=true}}
+ free(){this.L=[];this.mesh.parent&&this.mesh.parent.remove(this.mesh);this.geo.dispose();this.mesh.material.dispose()}}
+// the light of each bow: a hunter's bow leaves green and gold, the silver wings violet, the crystal ice
+const LIGHT={bow1:{hue:[.62,.95,.16],bit:5,sign:8},bow2:{hue:[.50,.24,1.0],bit:4,sign:9},bow3:{hue:[.08,.64,1.0],bit:6,sign:10}}
+const tools_=()=>got.SFX&&got.SFX.tools
+const PLUCK={loose(big){const s=tools_();if(!s)return;const t=s.now(),k=.94+random()*.12;s.tone(t,.10,{type:'triangle',f0:(big?250:360)*k,f1:(big?120:190)*k,gain:big?.30:.34,attack:.001});s.noise(t,.035,{type:'highpass',f0:4200,f1:1900,q:.8,gain:.42,attack:.001});s.noise(t+.006,big?.30:.17,{type:'bandpass',f0:(big?4200:3000)*k,f1:big?520:900,q:.9,gain:big?.60:.70,attack:.006});if(big){s.tone(t,.30,{f0:150,f1:44,gain:.55,attack:.002});for(const [f,g] of [[1568,.05],[2349,.035],[3136,.02]])s.tone(t+.01,.5,{type:'triangle',f0:f,f1:f*.99,gain:g,attack:.003})}},
+ gather(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.40,{type:'bandpass',f0:700,f1:4200,q:1.6,gain:.11,attack:.30});for(const [f,g] of [[784,.030],[1175,.024],[1568,.018]])s.tone(t,.42,{type:'triangle',f0:f*.75,f1:f,gain:g,attack:.32})}}
+// the air an arrow leaves behind: a ring, a flash at the bow, threads of wind that go with it; and what falls from the bow after the great one
+function gust(X,p,D,big,{hue,bit,sign},limb){p=p.clone();D=D.clone();const side=new V().crossVectors(D,UPW).normalize(),top=new V().crossVectors(side,D),out=(a,r)=>side.clone().multiplyScalar(cos(a)*r).addScaledVector(top,sin(a)*r)
+ X.add(sign,p.clone().addScaledVector(D,.12),D,.1,0,big?.66:.36,hue,1,(u,o)=>{const q=1-(1-u)*(1-u)*(1-u);o.w=big?.62+.62*q:.34+.24*q}).r=X.now*.32%1;X.add(2,p.clone().addScaledVector(D,.10),D,.1,0,big?.46:.24,hue,.9,(u,o)=>{o.w=(big?.40:.30)+(big?1.15:.52)*(1-(1-u)*(1-u))});X.add(0,p.clone().addScaledVector(D,.16),D,big?.50:.24,big?.50:.24,big?.22:.12,hue,big?.95:.75)
+ for(let i=0,n=big?10:4;i<n;i++){const a=random()*T2,r=(big?.14:.08)+random()*(big?.30:.16),v=(big?9:7)+random()*5;X.add(3,p.clone().add(out(a,r)).addScaledVector(D,random()*.3),D,.24+.22*random(),big?.022:.014,.14+.10*random(),hue,.8,(u,o,dt)=>o.p.addScaledVector(D,v*dt*(1-u*.6)))}
+ // both arms of the bow throw light: feathers that open to the sides, so that the shot is seen from behind her too
+ if(limb)for(const s of [1,-1])for(let i=0,n=big?5:3;i<n;i++){const a=(i-(n-1)/2)*(big?.30:.26),d=limb.clone().multiplyScalar(s*cos(a)).addScaledVector(new V().crossVectors(D,limb),sin(a)).addScaledVector(D,-.10+.10*random()).normalize(),l=(big?.95:.72)*(1-.45*abs(a)/.6)*(.85+.3*random());X.add(3,p.clone().addScaledVector(d,.12),d,l*.5,big?.080:.066,big?.32:.24,hue,1,(u,o,dt)=>{const q=1-(1-u)*(1-u)*(1-u);o.p.copy(p).addScaledVector(D,.05).addScaledVector(d,.12+l*q);o.w=l*(.35+.65*q)*(1-.5*u)})}
+ if(!big)return;X.add(2,p.clone().addScaledVector(D,.55),D,.1,0,.52,hue,.85,(u,o,dt)=>{o.w=.16+.74*(1-(1-u)*(1-u));o.p.addScaledVector(D,dt*3)});X.add(2,p.clone().addScaledVector(D,1.05),D,.1,0,.58,hue,.65,(u,o,dt)=>{o.w=.10+.50*(1-(1-u)*(1-u));o.p.addScaledVector(D,dt*4)})
+ for(let i=0;i<7;i++){const a=random()*T2,v=out(a,.7+random()*.9).addScaledVector(D,.4+random()*1.2).add(b0.set(0,.7,0)),z=.034+.022*random();X.add(bit,p.clone().add(out(a,.10+.25*random())),D,z*.8,z*1.5,.9+.5*random(),hue,1,(u,o,dt)=>{v.multiplyScalar(exp(-dt*2.6));v.y-=dt*1.5;o.p.addScaledVector(v,dt);o.p.x+=sin(u*9+i)*dt*.12})}}
+// the sign that stands before the bow while she holds the great one: it grows with the draw. k: how far, 0 to 1
+function seal(X,me,p,D,k,{hue,sign}){let c=me.seal;if(k<=0){if(c){c.life=.10;c.t=0;c.f=(u,o)=>{o.k=1-u};me.seal=null}return}if(!c||c.gone)c=me.seal=X.add(sign,p,D,.1,0,0,hue,0);c.p.copy(p).addScaledVector(D,.14);c.d.copy(D);const q=ease(k);c.w=.34+.34*q;c.k=.95*min(1,k*2.2);c.r=X.now*.32%1;c.u=.12}
 /* ---- into the world: the hero the player walks with gets the body, colours and things of whoever is signed in. The moves, the numbers and what is saved
    stay the game's own; other players still see him as before. Everything hangs on two calls the game makes every frame (tone, frame), and all of it can be
    taken off again: another ID on the same phone may have another hero ---- */
@@ -738,23 +964,68 @@ function world(){const id=now_(),L=lookOf(id),who=L.who,d=L[who],key=JSON.string
  out.tone=function(a,b){own.tone.call(out,a,b);f.tA.value.copy(a);f.tB.value.copy(b)};colour(f.U,who,d)
  let before=null,after=null,suit
  try{
- if(who==='archer'){const h=her(f,d,g,drop);before=h.before;after=h.after;suit=h.suit;soul.cls='archer'}else{const his_=his(out,got.heroIds,f.U);drop.push(()=>his_.dispose());suit=standIn(out,()=>his_,his_,drop)}
+ if(who==='archer'){const h=her(f,d,g,drop);before=h.before;after=h.after;suit=h.suit;soul.cls='archer'}else{const his_=his(out,got.heroIds,f.U);let only=null;drop.push(()=>{his_.dispose();if(only)only.dispose()});suit=standIn(out,()=>his_,()=>only||(only=hood(his_)),drop)}
  f.wear=new Wear(f);drop.push(()=>f.wear.free());f.wear.set('head',d.head);f.wear.set('back',d.back)}
  catch(e){const w=worn;worn=null;w.undo();throw e} // then he is as the game made him
  // one thing on the head at a time: the bear's hood and the winter hat of the game come first
  const cap=bones[0].children.find(c=>c.name==='Winter cap'),top=()=>{const o=f.wear.on.head;if(!o)return;const on=!(suit()||cap&&cap.visible&&o.k!=='glasses');for(const m of o.m)m.visible=on}
  let last=0,bad=0;const safe=(q,A,dt)=>{if(!q||bad>5)return;try{q(A,dt)}catch(e){if(!bad++)oops(e)}}
  out.frame=function(A){const t=performance.now(),dt=clamp((t-last)/1000,.001,.05);last=t;safe(before,A,dt);own.frame.call(out,A);safe(after,A,dt);safe((A,dt)=>{f.wear.frame(dt);top()},A,dt)}}
-function her(f,d,g,drop){const {out,bones}=f,rest=()=>{got.nodes.forEach((n,i)=>{if(n&&bones[i]){bones[i].position.copy(n.p);bones[i].quaternion.copy(n.q)}});g.updateMatrixWorld(true)};rest();const L=makeArm(T,bones,g,got.van.axes,true),R=makeArm(T,bones,g,got.van.axes,false)
+const REACH=9.5,FAR=13 // how far off she takes aim, and how far an arrow goes when there is nobody
+function her(f,d,g,drop){const {out,bones}=f,rest=()=>{got.nodes.forEach((n,i)=>{if(n&&bones[i]){bones[i].position.copy(n.p);bones[i].quaternion.copy(n.q)}});g.updateMatrixWorld(true)};rest()
  const on={};for(const [k] of EXTRA)if(d[k]&&!(k==='wing'&&d.head==='witch'))on[k]=1;const h=change(out,bones,f.U,{...on,[d.bow]:1},true),full=h.geo,bare=body(on,null,true);if(d.head==='witch'||d.head==='crown')bones[96].scale.setScalar(.001)
- // under the bear's hood only her head is seen, as it is with him
- let bow=true;const suit=standIn(out,()=>bow?full:bare,bare,drop)
- const blade=got.blade&&got.blade.parent,me={bones,g,armR:R};let hold=0;const balls=[{b:0,o:[0,1.545,0],r:.115},{b:12,o:[0,1.30,-.055],r:.115},{b:12,o:[0,1.16,-.06],r:.120}].map(o=>({b:o.b,r:o.r,at:new V(),l:new V(...o.o).applyMatrix4(h.skeleton.boneInverses[h.skeleton.bones.indexOf(bones[o.b])])})),was=new V(1e9,0,0)
+ const soul=got.show.soul,quillMat=new T.ShaderMaterial({uniforms:{lit:out.lit,tA:f.tA,tB:f.tB,dHairA:f.U.dHairA,dHairB:f.U.dHairB,time:{value:0},glass:{value:0}},vertexShader:WEAR_V,fragmentShader:WEAR_F,side:T.DoubleSide})
+ const bow=new Bowman({bones,g,skeleton:h.skeleton,soul,mask:f.layers,mat:quillMat}),leave=bow.join();drop.push(()=>{leave();bow.free();quillMat.dispose()})
+ // under the bear's hood only her head is seen, as it is with him, and the bow in the paw
+ let seen=true;const under=[null,null],suit=standIn(out,()=>seen?full:bare,()=>{const i=seen?1:0;return under[i]||(under[i]=hood(i?full:bare,i?open_().far.group[d.bow]:null))},drop);drop.push(()=>{for(const q of under)if(q)q.dispose()})
+ const range=got.S&&got.acts&&got.combo&&got.hit?new Range(bow,g,d.bow,drop):null
+ const blade=got.blade&&got.blade.parent;const balls=[{b:0,o:[0,1.545,0],r:.115},{b:12,o:[0,1.30,-.055],r:.115},{b:12,o:[0,1.16,-.06],r:.120}].map(o=>({b:o.b,r:o.r,at:new V(),l:new V(...o.o).applyMatrix4(h.skeleton.boneInverses[h.skeleton.bones.indexOf(bones[o.b])])})),was=new V(1e9,0,0)
  drop.push(()=>{for(const b of h.made)b.parent&&b.parent.remove(b);for(const q of [full,bare])q.dispose();h.skeleton.dispose&&h.skeleton.dispose();if(blade)blade.visible=true})
- return {suit,before(A,dt){const e=A.emote&&A.emote.id,free=A.sword==='back'&&!A.sheath&&!A.draw,m=A.mode,carry=free&&(m==='stand'||m==='move'||m==='air')&&(!e||e==='wave'||e==='greet');bow=carry
-   // the sword of the game comes to her hand for a blow and is not seen while she carries the bow
-   if(blade)blade.visible=A.sword==='hand'||!!A.sheath||!!A.draw;hold+=((carry&&m==='stand'?1:0)-hold)*(1-exp(-dt*9));if(!carry)return;if(hold>.004)L(HOLD.w,HOLD.p,HOLD.a,HOLD.m,hold);A.curl[2]=A.curl[3]=1;if(m==='stand'&&!e)Figure.prototype.aside.call(me)},
+ const look=new V(),eye=()=>got.cam?g.worldToLocal(got.cam.getWorldPosition(look)).setY(look.y-1.25).normalize():null
+ return {suit,before(A,dt){
+   // the four skills are still the sword's: it comes to her hand for them, and the bow is there again right after
+   const edge=!!(got.S&&got.S.act&&got.S.act.edge);bow.sword=edge;bow.eye=eye();if(blade)blade.visible=edge;seen=bow.holds(A);bow.after(dt);if(range)range.frame(dt)
+   for(let i=A.events.length;i--;)if(/^(twirl|sheathe|draw|clink)$/.test(A.events[i].type))A.events.splice(i,1)},
   after(A,dt){g.updateMatrixWorld(true);bones[0].getWorldPosition(v0);if(v0.distanceToSquared(was)>1.4)h.swing.new=true;was.copy(v0);for(const q of balls){q.at.copy(q.l);bones[q.b].localToWorld(q.at)}h.swing.step(dt,balls)}}}
+/* ---- the plain attack of the archer. The seven blows keep their time and their numbers; what was a cut within three metres is an arrow that flies ---- */
+class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,...(LIGHT[kind]||LIGHT.bow2),L:[],n:0,k:0});const acts=got.acts,own={};this.own=own;const nobody=()=>false
+  for(const c in LIKE){const A=acts[c],{arcs,...o}=own[c]=A;acts[c]={...o,step:0,far:REACH,sw:[],hits:A.hits.map(h=>({...h,pass:nobody,fin:0,heavy:0}))}}
+  this.lux=new Lux(got.scene);this.quills=[];field_=this;bow.onloose=(w,a,i)=>this.loose(a,i)
+  drop.push(()=>{field_=null;for(const c in own)acts[c]=own[c];this.lux.free();for(const q of this.quills)q.parent&&q.parent.remove(q);const S=got.S;if(S.act&&LIKE[S.name])S.act=own[S.name]})}
+ begin(c,s){this.name=c;this.turn();this.bow.start(s);this.hum=false;this.face(SHOTS[s])}
+ // nobody before her: she turns to whoever is near behind her, unless the player himself steers
+ turn(){const S=got.S,P=got.P;if(S.tgt||S.edgeMoving)return;let t=null,far=REACH;for(const q of S.targets){if(q.respawn>0||!q.g.visible||abs(P.y-q.y)>2.35)continue;const d=hypot(q.x-P.x,q.z-P.z);if(d<far){far=d;t=q}}if(!t)return
+  const y=atan2(t.x-P.x,t.z-P.z);S.tgt=t;S.yawLag=wrap(S.yawLag-wrap(y-P.yaw));P.yaw=S.yaw0=y}
+ // seen exactly from behind, or from the front, a bow is a mere line: she leans it over so far that the player sees it open
+ face(M){const S=got.S,g=this.g.position,c=got.cam&&got.cam.position;if(!c)return;const D=b0.set(sin(S.yaw0),0,cos(S.yaw0)),e=b1.set(c.x-g.x,c.y-g.y-1.25,c.z-g.z).normalize(),td=curve(M.tilt,M.arrows[0].loose);this.bow.leanTo=this.bow.open(D,td,e)-td;this.lie=ease((abs(e.dot(D))-.70)/.25)}
+ // where the mark is, seen by her while she looks towards yaw
+ aim(x,z,yaw){const S=got.S,t=S.tgt,y=this.g.position.y+1.36;let X,Y,Z;if(t&&!(t.respawn>0)&&t.g.visible){X=t.x-x;Z=t.z-z;Y=this.heart(t)-y;const l=hypot(X,Z);if(l<1.1){X*=1.1/max(.05,l);Z*=1.1/max(.05,l)}}else{X=sin(S.yaw0)*9;Z=cos(S.yaw0)*9;Y=-.55}
+  const c=cos(yaw),s=sin(yaw),l=hypot(X,Z);Y=clamp(Y,-l*.60,l*.55);return b2.set(X*c-Z*s,Y,X*s+Z*c).normalize()}
+ heart(t){return t.y+(t.air||0)+.47*(t.size||1)}
+ pose(s,t,x,z,yaw){this.bow.shot(t,this.aim(x,z,yaw));const a=SHOTS[s].arrows[0];if(a.big&&!this.hum&&t>a.nock+.03){this.hum=true;PLUCK.gather()}}
+ loose(a,i){const S=got.S,w=this.bow,g=this.g,p=g.localToWorld(w.gripAt.clone()),h=this.own[this.name].hits[SHOTS[LIKE[this.name]].hit[i]],t=S.tgt&&!(S.tgt.respawn>0)?S.tgt:null,D=w.D.clone().transformDirection(g.matrixWorld);let q=this.quills.find(m=>!m.visible);if(!q){q=new T.Mesh(arrow_(),w.mat);q.frustumCulled=false;this.quills.push(q);got.scene.add(q)}q.visible=true
+  const big=!!a.big,hue=this.hue,lie=this.lie===undefined?1:this.lie,gap=t?hypot(t.x-p.x,t.z-p.z):6,[ax,ay]=a.arc||[0,0],o={p,D,t,h,a,big,v:big?46:38,far:0,u:0,mark:!!t,q,id:'arrow'+this.n++,at:p.clone(),way:D.clone(),out:new V().crossVectors(D,UPW).normalize().multiplyScalar(ax*(.3+.7*lie)).addScaledVector(UPW,ay*(.5+.5*lie)).multiplyScalar(clamp(gap/6.5,.25,1.15))};this.L.push(o)
+  o.line=this.lux.add(1,p,D,.2,big?.27:.16,0,hue,big?1.1:1);PLUCK.loose(big)
+  gust(this.lux,p,D,big,this,w.top.clone().transformDirection(g.matrixWorld));if(big)S.shake=max(S.shake,.16)}
+ // what is in the way of an arrow without a mark
+ meets(a,b){const S=got.S;let best=null,bt=2;for(const t of S.targets){if(t.respawn>0||!t.g.visible||abs(got.P.y-t.y)>2.35)continue;const y=this.heart(t),r=.42*(t.size||1)+.16+(t.big||0);const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz||1e-6,u=clamp(((t.x-a.x)*dx+(y-a.y)*dy+(t.z-a.z)*dz)/l);if(hypot(a.x+dx*u-t.x,a.y+dy*u-y,a.z+dz*u-t.z)<r&&u<bt){bt=u;best=t}}return best}
+ strike(o,at,t){const S=got.S,P=got.P,h=o.h,big=o.big,D=o.D,wide=big?1.6:h.heavy?1.25:.95,x0=this.g.position.x,z0=this.g.position.z,dx=at.x-x0,dz=at.z-z0,L=hypot(dx,dz)||1
+  // the last one goes through everybody who stands in its line
+  const pass=q=>q===t||hypot(q.x-at.x,q.z-at.z)-(q.big||0)<wide||big&&(()=>{const u=((q.x-x0)*dx+(q.z-z0)*dz)/L;return u>.3&&u<L+2&&abs((q.x-x0)*dz-(q.z-z0)*dx)/L<.75+(q.big||0)})(),stop=S.hitStop,shake=S.shake,slow=S.slow
+  got.hit({...h,t:0,type:'circle',r:0,at:undefined,pass},o.id);S.hitStop=max(stop,big?.035:0);S.shake=max(shake,big?.20:h.heavy?.09:.05);S.slow=max(slow,big?.12:0);this.burst(at,D,o)}
+ burst(at,D,o){at=at.clone().addScaledVector(D,-.22);const big=o.big,hue=this.hue,k=big?1.7:o.h.heavy?1.2:.9,X=this.lux;X.add(0,at,D,.95*k,.95*k,big?.28:.21,hue,1);X.add(2,at,D,.1,0,big?.44:.32,hue,1,(u,o)=>{o.w=(.22+.78*(1-(1-u)*(1-u)))*k});if(big)X.add(this.sign,at,D,.1,0,.62,hue,1,(u,o)=>{o.w=.55+.75*(1-(1-u)*(1-u)*(1-u))});if(big)X.add(2,at,UPW,.1,0,.5,hue,.7,(u,o)=>{o.w=.3+1.5*(1-(1-u)*(1-u))})
+  const n=big?12:o.h.heavy?7:5;for(let i=0;i<n;i++){const d=new V(random()-.5,random()*.8-.1,random()-.5).multiplyScalar(1.7).addScaledVector(D,.35).normalize(),v=(2.2+3.2*random())*k;X.add(3,at,d,.34*k,.030*k,.20+.16*random(),hue,1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u));o.p.y-=u*dt*.8})}}
+ frame(dt){for(const o of this.L){const t=o.t&&!(o.t.respawn>0)?o.t:null;o.t=t;if(t){b0.set(t.x,this.heart(t),t.z).sub(o.p);if(b0.lengthSq()>.04)o.D.copy(b0).normalize()}else o.D.y-=dt*.10
+   const s=o.v*dt,left=t?hypot(t.x-o.p.x,this.heart(t)-o.p.y,t.z-o.p.z)-(.20+(t.big||0)*.8):1e9,from=b1.copy(o.p);if(left<=s){o.p.addScaledVector(o.D,max(0,left));this.strike(o,o.p.clone(),t);o.gone=true}
+   else{o.p.addScaledVector(o.D,s);o.far+=s;if(!t){const m=this.meets(from,o.p);if(m){this.strike(o,new V(m.x,this.heart(m),m.z),m);o.gone=true}else if(o.p.y<got.H(o.p.x,o.p.z)+.03){this.lux.add(0,o.p,o.D,.26,.26,.16,this.hue,.6);o.gone=true}else if(o.far>FAR)o.gone=true}}
+   // it swings out a little on its way, and a thread of light stays behind it
+   if(t)o.u=o.far/max(.1,o.far+max(0,left-s));else if(o.mark)o.out.multiplyScalar(exp(-dt*7));else o.u=o.far/FAR;const at=b2.copy(o.p).addScaledVector(o.out,o.gone&&t?0:sin(PI*clamp(o.u))),go=b0.copy(at).sub(o.at),n=go.length();if(n>.002){o.way.copy(go).divideScalar(n);this.lux.add(7,at,o.way,n*1.02,o.big?.150:.095,o.big?.44:.30,this.hue,1);o.at.copy(at)}
+   o.q.position.copy(at).addScaledVector(o.way,-.70);o.q.quaternion.setFromUnitVectors(UPW,o.way);const l=o.line;l.p.copy(at);l.d.copy(o.way);l.w=min(o.big?6.5:1.5,o.far+.3);if(o.gone){o.q.visible=false;l.life=o.big?.22:.15;l.t=0;l.u=0;l.f=(u,q)=>{q.h=(o.big?.27:.16)*(1-.7*u)}}}
+  this.L=this.L.filter(o=>!o.gone)
+  // the light that runs together on the last arrow while she holds it
+  const w=this.bow,a=w.M&&w.on&&w.M.arrows.find(a=>a.big);let c=this.core;seal(this.lux,this,b0.copy(w.gripAt).applyMatrix4(this.g.matrixWorld),b1.copy(w.D).transformDirection(this.g.matrixWorld),w.charge,this);if(a){const k=ease((w.t-a.nock-.05)/(a.full-a.nock)),p=this.g.localToWorld(b0.copy(w.gripAt).addScaledVector(w.D,.17));if(!c)c=this.core=this.lux.add(0,p,w.D,.1,.1,0,this.hue,0);c.p.copy(p);c.w=c.h=.08+.27*k+.025*sin(w.clock*46)*k;c.k=.85*k;c.r+=dt*.35;if((this.k-=dt)<0&&k<.98){this.k=.022;const d=new V(random()-.5,random()-.5,random()-.5).normalize(),f=.34+.30*random(),q=this.lux.add(3,p.clone().addScaledVector(d,f),d.clone().negate(),.16,.012,.16,this.hue,.8,(u,o)=>{o.p.copy(p).addScaledVector(d,f*(1-u))})}}
+  else if(c){c.life=.05;c.t=0;this.core=null}
+  this.lux.frame(dt)}}
 /* ---- where the room opens. The front door (gate.js) keeps its steps: sign up, the code to keep, the name, the servers. When it asks for the name this room
    stands before its form and hands the name on to it; on the page with the servers there is a small button that opens the room again ---- */
 const door=W.realmDoor,TRY='romu.dress.try',mark=v=>{try{v?localStorage.setItem(TRY,String(Date.now())):localStorage.removeItem(TRY)}catch{}},wait=ms=>new Promise(q=>setTimeout(q,ms)),$=id=>document.getElementById(id)
