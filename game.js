@@ -2164,6 +2164,53 @@ for(const id of ['bagWin','questWin','setWin','friendsSky','talkPanel','talkWin'
  const node=document.getElementById(id)
  if(node)inputLayers.observe(node,{attributes:true,attributeFilter:['hidden','open']})
 }
+// The browser can omit compatibility clicks while another finger steers or attacks.
+// Limit recovery to navigation. Never replay purchases, item actions or combat input.
+{
+ const selector='#menuBar button,#chatPill button,#ghostRide,#quest,#mini,#autoBox button,#npcTalk,#emotePanel button,#face,#talkClose,.bagShut,.setShut,.ptShut,.mShut,.gShut,#questWin .shut'
+ const contacts=new Map(),waiting=new Map(),sent=new WeakMap()
+ const buttonOf=e=>e?.closest?.('button')
+ const drop=b=>{clearTimeout(waiting.get(b));waiting.delete(b)}
+ const clear=()=>{contacts.clear();for(const b of waiting.keys())drop(b)}
+ function over(q,e){
+  return Math.hypot(e.clientX-q.x,e.clientY-q.y)<16&&performance.now()-q.start<800
+ }
+ window.addEventListener('pointerdown',e=>{
+  contacts.delete(e.pointerId)
+  const b=buttonOf(e.target)
+  if(!b||!b.matches(selector))return
+  sent.delete(b);drop(b)
+  if(e.pointerType==='touch'&&!b.disabled)contacts.set(e.pointerId,{b,x:e.clientX,y:e.clientY,start:performance.now()})
+ },true)
+ window.addEventListener('pointermove',e=>{
+  const q=contacts.get(e.pointerId)
+  if(q&&!over(q,e))contacts.delete(e.pointerId)
+ },{capture:true,passive:true})
+ window.addEventListener('pointercancel',e=>contacts.delete(e.pointerId),true)
+ window.addEventListener('pointerup',e=>{
+  const q=contacts.get(e.pointerId);contacts.delete(e.pointerId)
+  if(!q||!over(q,e))return
+  const {b}=q,x=e.clientX,y=e.clientY
+  drop(b)
+  waiting.set(b,setTimeout(()=>{
+   waiting.delete(b)
+   if(document.hidden||!b.isConnected||b.disabled||!b.contains(document.elementFromPoint(x,y)))return
+   sent.set(b,performance.now())
+   b.click()
+  },55))
+ },true)
+ window.addEventListener('click',e=>{
+  const b=buttonOf(e.target)
+  if(!b)return
+  if(waiting.has(b))drop(b)
+  if(e.isTrusted&&e.detail>0&&performance.now()-sent.get(b)<500){
+   sent.delete(b);e.stopImmediatePropagation();e.preventDefault()
+  }
+ },true)
+ for(const k of ['blur','pagehide','pageshow','orientationchange','chatfocus'])window.addEventListener(k,clear)
+ document.addEventListener('visibilitychange',clear)
+}
+
 // Three fingertips held still for 1.5 s resets input without reloading the game.
 let rescueTimer=0
 function cancelRescue(){clearTimeout(rescueTimer);rescueTimer=0}
