@@ -162,7 +162,7 @@ function fit(){const m=matchMedia('(hover:hover) and (pointer:fine)').matches&&i
 addEventListener('resize',fit);fit()
 /* ---- quests: small steps that count what really happens ---- */
 const QUEST=[
- {t:'เริ่มต้นการผจญภัย',d:'ทักทายเมดด้วยปุ่มท่าทาง',w:'เมดยืนอยู่ตรงกลางลาน หน้าน้ำพุ กดปุ่มท่าทาง แล้วเลือกโบกมือหรือคำนับ',n:1,k:'greet',xp:30,at:()=>api.maid,go:'เมดต้อนรับ'},
+ {t:'เริ่มต้นการผจญภัย',d:'ทักทายเมดด้วยปุ่มท่าทาง',w:'จากทางเข้าเมือง เมดอยู่ฝั่งซ้ายหน้าน้ำพุ บนวงสีม่วง กดปุ่มท่าทาง แล้วเลือกโบกมือหรือคำนับ',n:1,k:'greet',xp:30,at:()=>api.maid,go:'เมดต้อนรับ'},
  {t:'นักล่าสไลม์',d:'ปราบสไลม์ในทุ่ง',w:'สไลม์ป่าเดินอยู่ทั่วทุ่ง ฟันด้วยปุ่มดาบ หรือใช้สกิลให้รอยฟันค้างกลางอากาศ แล้วกดสะบัดคมให้ระเบิดพร้อมกัน',n:5,k:'kill',xp:60,at:()=>api.near(false),go:'สไลม์ที่ใกล้ที่สุด'},
  {t:'ถุงเงินใบแรก',d:'เก็บเหรียญทอง',w:'สไลม์ที่ล้มจะทิ้งเหรียญไว้บนพื้น เดินชนเพื่อเก็บ เหรียญเข้ากระเป๋าทันที',n:100,k:'coin',xp:80,at:()=>api.near(false),go:'สไลม์ที่ใกล้ที่สุด'},
  {t:'ราชาแห่งทุ่งกังหัน',d:'ปราบราชาสไลม์',w:'ราชาสไลม์อยู่ในลานหินทางทิศตะวันออก ระวังวงแดงบนพื้นกับตอนมันโมโห',n:1,k:'boss',xp:200,at:()=>api.near(true),go:'ลานราชาสไลม์'},
@@ -225,6 +225,7 @@ function drawMap(){const s=mini.clientWidth;if(!s)return;const D=Math.min(2.500,
  // where he looks
  g.save();g.rotate(-h.look);const c=g.createRadialGradient(0,0,0,0,0,w*.42);c.addColorStop(0,'#ffffffb0');c.addColorStop(1,'#ffffff00');g.fillStyle=c;g.beginPath();g.moveTo(0,0);g.arc(0,0,w*.42,Math.PI/2-.52,Math.PI/2+.52);g.fill();g.restore()
  const dot=(q,r,f,o)=>{if(!q)return;g.beginPath();g.arc(q[0],q[1],r*D,0,7);g.fillStyle=f;g.fill();g.lineWidth=1.200*D;g.strokeStyle=o;g.stroke()}
+ if(api.shop&&h.x>300&&h.x<900){dot(at(api.shop),2.3,"#ff98c2","#562052");dot(at(api.maid),2.3,"#ccb0ff","#352266")}
  if(api.warps)for(const v of api.warps()){const q=at(v);if(q){const p=1+.14*Math.sin(performance.now()/300);g.beginPath();g.arc(q[0],q[1],4.600*D*p,0,7);g.lineWidth=2.400*D;g.strokeStyle='#0a2a5cc0';g.stroke();g.lineWidth=1.500*D;g.strokeStyle='#7fe4ff';g.stroke();g.beginPath();g.arc(q[0],q[1],1.700*D,0,7);g.fillStyle='#e6fbff';g.fill()}}dot(at(api.maid),3.200,'#8fe0ff','#0a2a5c');{const v=api.post&&api.post();if(v)dot(at(v),3.200,'#ff9db0','#5c1230')}{const v=api.forge&&api.forge();if(v)dot(at(v),3.200,'#ffb25a','#5c2408')}{const v=api.code&&api.code();if(v)dot(at(v),3.200,'#ff5a62','#3a0814')}if(api.friends)for(const v of api.friends())dot(at(v),v.r||3.600,v.hue,'#0a1b3d');for(const t of api.foes())if(!t.boss)dot(at(t),t.anger>0?3.200:2.600,t.anger>0?'#ff4d4d':'#ff9a6a','#5c1410')
  const b=api.near(true);if(b&&b.boss){const q=at(b,true);g.save();g.translate(q[0],q[1]);g.scale(D,D);g.beginPath();g.moveTo(-6,4);g.lineTo(-6,-3);g.lineTo(-3,0);g.lineTo(0,-5);g.lineTo(3,0);g.lineTo(6,-3);g.lineTo(6,4);g.closePath();g.fillStyle='#ffcf4d';g.strokeStyle='#6b3a05';g.lineWidth=1.300;g.fill();g.stroke();g.restore()}
  const q=rest>0?null:QUEST[step].at();if(q&&!q.boss){const e=at(q,true),p=1+.18*Math.sin(performance.now()/260);g.save();g.translate(e[0],e[1]-(q===api.maid?0:0));g.scale(D*p,D*p);g.rotate(Math.PI/4);g.fillStyle='#ffcf66';g.strokeStyle='#4a3208';g.lineWidth=1.200;g.fillRect(-3.500,-3.500,7,7);g.strokeRect(-3.500,-3.500,7,7);g.restore()}

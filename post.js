@@ -26,7 +26,7 @@ function drawLetter(n){if(drawn===n)return;drawn=n;const g=letterPic.getContext(
 drawLetter(0)
 // a name on a dark ribbon, so that it is read before whatever lies behind it. It keeps its size on the glass
 const metres=far=>2*far*tan(cam.fov*PI/360)/innerHeight // of one dot of the glass, so far away
-function sign(name,title){const pic=cv(768,256),map=new T.CanvasTexture(pic),m=sprite(map);m.renderOrder=8;m.center.set(.5,0)
+function sign(name,title){if(G.plaza?.themes[name])return G.plaza.make(name);const pic=cv(768,256),map=new T.CanvasTexture(pic),m=sprite(map);m.renderOrder=8;m.center.set(.5,0)
  const draw=()=>{const g=pic.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,384,128);g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';const f=g.createLinearGradient(40,0,344,0);f.addColorStop(0,'#14103a00');f.addColorStop(.24,'#14103ac8');f.addColorStop(.76,'#14103ac8');f.addColorStop(1,'#14103a00');g.fillStyle=f;g.fillRect(40,4,304,116);for(const y of [4,118]){const l=g.createLinearGradient(60,0,324,0);l.addColorStop(0,'#ffd98a00');l.addColorStop(.5,'#ffd98a');l.addColorStop(1,'#ffd98a00');g.fillStyle=l;g.fillRect(60,y,264,2.5)}
   const line=(t,y,f,k,e,w,h)=>{g.font=f;g.miterLimit=2;g.lineWidth=w;g.strokeStyle=e;g.strokeText(t,192,y);const c=g.createLinearGradient(0,y-h,0,y+3);k.forEach(([a,b])=>c.addColorStop(a,b));g.fillStyle=c;g.fillText(t,192,y)};line(title,42,'600 28px NineUI,system-ui,sans-serif',[[0,'#fff6cf'],[.55,'#ffdc7a'],[1,'#f3b13e']],'#2a1408',6,28);line(name,101,'700 50px NineUI,system-ui,sans-serif',[[0,'#fff'],[.6,'#fff'],[1,'#cfe0ff']],'#0d1436',9,44);map.needsUpdate=true}
  draw();try{document.fonts.load('700 50px NineUI',name+title).then(draw)}catch{}
@@ -52,8 +52,8 @@ const SMALL=[
  [['ask','ทุ่งนอกหมู่บ้านมีสไลม์เยอะมากค่ะ ตัวที่ใหญ่ที่สุดคือ*ราชาสไลม์*'],['smile','ถ้าจะไปหามัน เตรียมเลือดให้เต็มก่อนนะคะ']]]
 let topic=random()*SMALL.length|0
 const post_=n=>[{icon:'mail',text:n?'เปิดกล่องจดหมาย':'ดูจดหมายเก่า',main:true,n:n||0,go(){G.talk.close('mail');return undefined}},{icon:'chat',text:'คุยเล่น',go:()=>({say:SMALL[topic++%SMALL.length],ask:post_(G.waiting())})},{icon:'bye',text:'ลาก่อน',go:()=>({say:[['joy',pick(['แล้วแวะมาอีกนะคะ!','เดินทางปลอดภัยนะคะ!'])]]})}]
-const M=G.maid,maid={name:'เมด',title:'ผู้ต้อนรับ',hue:'#3f56b8',icon:'star',voice:760,x:M.x,z:M.z,floor:0,tall:1.865,yaw:0,sign:sign('เมด','ต้อนรับ'),here:true,lines:0,
- speak:c=>M.body.speak(c),hush:()=>M.body.hush(),mood:k=>M.body.mood(k),greet:()=>M.body.greet(),to:()=>({x:M.x,z:M.z,stop:1.5}),
+const M=G.maid,maid={name:'เมด',title:'ผู้ต้อนรับ',hue:'#3f56b8',icon:'star',voice:760,x:M.x,z:M.z,floor:.09,tall:1.865,yaw:0,sign:sign('เมด','ต้อนรับ'),here:true,lines:0,
+ speak:c=>M.body.speak(c),hush:()=>M.body.hush(),mood:k=>M.body.mood(k),greet:()=>M.body.greet(),to:()=>({x:M.x,z:M.z+1.58,stop:.32}),
  begin(){const who=G.name();this.greet();const say=[!this.lines++&&!again('romu.maid')?['smile','ยินดีต้อนรับสู่*หมู่บ้านโคมลอย*ค่ะ คุณ*'+who+'*']:['smile','ยินดีต้อนรับกลับค่ะ คุณ*'+who+'*'],['smile','มีอะไรอยากถามไหมคะ']];return {say,ask:guide()}}}
 const guide=()=>[{icon:'sword',text:'ไปล่าสไลม์ที่ไหน?',main:true,go:()=>({say:[['smile','เดินขึ้นไปทางเหนือ ผ่านน้ำพุ จะเจอ*ซุ้มประตูหิน*ค่ะ'],['smile','เหยียบ*วงวาป*ตรงนั้น แล้วจะไปโผล่ที่*ทุ่งกังหันลม* ขากลับก็ใช้วงเดิมนะคะ']],ask:guide()})},{icon:'mail',text:'มีจดหมายถึงฉันไหม?',go:()=>({say:[G.waiting()?['smile','มีค่ะ! *'+G.waiting()+' ฉบับ* รออยู่ที่ร้านหลังคาแดงริมลาน ทางซ้ายของน้ำพุเลย']:['smile','ตอนนี้ยังไม่มีค่ะ แต่แวะไปทักเลตี้ที่ร้านหลังคาแดงริมลาน ทางซ้ายของน้ำพุได้นะคะ'],['smile','มองหา*ซองจดหมายบนหัวเลตี้*ค่ะ เห็นแต่ไกลเลย']],ask:guide()})},{icon:'bye',text:'ลาก่อน',go:()=>({say:[['smile','ขอให้สนุกกับการผจญภัยนะคะ']]})}]
 const folk=[letty,maid]
@@ -68,7 +68,7 @@ document.body.append(pill);pill.addEventListener('pointerdown',e=>e.stopPropagat
 const veil=document.createElement('div');veil.id='postVeil';document.body.append(veil)
 const a1=new V(),a2=new V(),off=o=>hypot(P.x-o.x,P.z-o.z),lensTo=o=>hypot(cam.position.x-o.x,cam.position.y-1,cam.position.z-o.z)
 let downX=0,downY=0,downT=0;G.glass.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;downT=performance.now()},{passive:true})
-G.glass.addEventListener('click',e=>{if(view.on||P.x<300||G.busy()||hypot(e.clientX-downX,e.clientY-downY)>16||performance.now()-downT>600)return;let best=null,bd=54
+G.glass.addEventListener('click',e=>{if(G.plaza?.shopOpen?.()||view.on||P.x<300||G.busy()||hypot(e.clientX-downX,e.clientY-downY)>16||performance.now()-downT>600)return;const label=G.plaza?.pick(e.clientX,e.clientY);if(label==='เมด')return walk(maid);if(label==='ตู้แฟชั่น'||label==='ปราสาทกิลด์')return;let best=null,bd=54
  for(const o of folk){if(!here_(o))continue;const d=lensTo(o)+(o.court?3:0);if(d>bd)continue;a1.set(o.x,o.floor,o.z).project(cam);if(a1.z>1)continue;a2.set(o.x,o.floor+o.tall+(o===letty?.9:.35),o.z).project(cam);const x=(a1.x+1)/2*innerWidth,y0=(1-a2.y)/2*innerHeight,y1=(1-a1.y)/2*innerHeight,half=max(26,(y1-y0)*(o.wide||.17));if(abs(e.clientX-x)<half&&e.clientY>y0-12&&e.clientY<y1+12){best=o;bd=d}}if(best)walk(best)})
 // he walks up to them; any touch of the stick stops it
 function walk(o){if(off(o)<(o.near||2.3)){meet(o);return}G.walkTo({...o.to(),then:()=>meet(o)})}

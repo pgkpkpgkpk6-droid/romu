@@ -38,7 +38,7 @@ const smooth=t=>(t=min(1,max(0,t)),t*t*(3-2*t))
 const batches=new Map(),dummy=new T.Object3D(),box=new T.BoxGeometry(),stone=new T.DodecahedronGeometry(),log=new T.CylinderGeometry(1,1,1,12),orb=new T.IcosahedronGeometry(1,0),ball=new T.SphereGeometry(1,10,7),spire=new T.ConeGeometry(1,1,8),gem=new T.OctahedronGeometry(),rim=new T.TorusGeometry(1,.06,6,32),disk=new T.CylinderGeometry(1,1,1,32),litBox=box.clone(),litOrb=orb.clone(),litRing=rim.clone(),litBall=ball.clone(),litGem=gem.clone()
 // The open field lives in meadow.js. H = ground height, allowed = where the hero may stand.
 // He starts in the village (600 metres east); the meadow's own start is fieldX, fieldZ.
-const spawnX=598.5,spawnZ=20.6,fieldX=0,fieldZ=44,maidX=600,maidZ=9.0
+const spawnX=600,spawnZ=20.6,fieldX=0,fieldZ=44,maidX=596.857,maidZ=11.64,shopX=603.143,shopZ=11.64
 let field
 const allowed=(x,z)=>field.allowed(x,z),H=(x,z)=>field.H(x,z)
 /* ==== CAMERA ====
@@ -223,6 +223,7 @@ function move(e){let b=joyBounds||(joyBounds=joy.getBoundingClientRect()),x=e.cl
 const touches=new Map(),screen=r.domElement
 let zoom=standard(),targetZoom=zoom,previousTap=0,lastStandard=zoom,battle=0,battleHold=0
 function setRange(d){targetZoom=max(2.9,min(11.5,d))}
+function grab(node,id){try{node.setPointerCapture(id)}catch{}}
 function gap(){const points=touches.values(),a=points.next().value,b=points.next().value;return hypot(a.x-b.x,a.y-b.y)}
 screen.onwheel=e=>{e.preventDefault();setRange(targetZoom*Math.exp(.0011*e.deltaY))}
 screen.onpointerdown=e=>{if(vista)return;
@@ -484,6 +485,18 @@ const cuts=[
 const sheath=[[0,...ready],[.158,-.449,1.365,.227,-.78,.29,.57,-.43,.06,-.018,.015],[.34,...outside],[.488,...reach]]
 const startHand=[-.297,.994,.028,.467,-.884,0,0,.01,0,0]
 let blendMove=0,runWeight=0
+const plazaRails=[]
+for(const x of [maidX,shopX]){
+ for(const side of [-1,1]){
+  plazaRails.push({x:x+side*1.47,z:maidZ+.24,r:.34},{x:x+side*1.38,z:maidZ-.68,r:.3})
+ }
+ for(let j=-2;j<=2;j++)plazaRails.push({x:x+j*.54,z:maidZ-.99,r:.29})
+}
+if(field.ring)for(const side of [-1,1]){
+ const [x,z]=field.ring
+ plazaRails.push({x:x+side*1.94,z:z+.24,r:.34},{x:x+side*1.81,z:z-.64,r:.31})
+}
+
 const P={phase:0,vy:0,x:spawnX,y:H(spawnX,spawnZ),z:spawnZ,yaw:pi,air:0,swim:false,glide:false,group:hero,rig:{full:true},speed:0,vx:0,vz:0,jump:false}
 const AL=makeAlive(ALIVE),combo=makeCombo({AL}),soul=new AL.Alive({cls:'sword'}),RIG=ALIVE.R,soulSees=[];window.ALIVE=null
 const soulIn={x:P.x,y:P.y,z:P.z,yaw:P.yaw,speed:0,air:0,vy:0,act:false,down:false,hp:1,see:soulSees,danger:null,friend:false,talking:false,strong:false,beat:9,wind:[.9,.35],windy:1,blade:[0,0,0,1],ground:(x,z)=>H(x,z),
@@ -491,7 +504,7 @@ const soulIn={x:P.x,y:P.y,z:P.z,yaw:P.yaw,speed:0,air:0,vy:0,act:false,down:fals
 const bladeFX=swordEffects(T,s,!!r.softwareContext)
 const skillState=(()=>{
  const scene=s,canvas=r.domElement,SPAWN={x:spawnX,z:spawnZ,yaw:pi},TY=H,TAU=pi*2,clamp=(x,a,b)=>min(b,max(a,x)),lerp=(a,b,t)=>a+(b-a)*t
- const circles=[{x:601,z:15.6,r:.84},{x:maidX,z:maidZ,r:.40}],addCol=o=>circles.push(o),deepSea=()=>false,hitCol=(x,z,r)=>!allowed(x,z)||circles.some(c=>hypot(x-c.x,z-c.z)<r+c.r)
+ const circles=[...plazaRails,{x:shopX,z:shopZ,r:.84},{x:maidX,z:maidZ,r:.40}],addCol=o=>circles.push(o),deepSea=()=>false,hitCol=(x,z,r)=>!allowed(x,z)||circles.some(c=>hypot(x-c.x,z-c.z)<r+c.r)
  const std=o=>new T.MeshLambertMaterial({color:o.color}),LIN=x=>x
  const glow=document.createElement('canvas');glow.width=glow.height=64
  let g=glow.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32)
@@ -1545,7 +1558,7 @@ doSlash=()=>{CB.IN.atk=true}
 // Keep the joystick, attack and camera independent even when iOS interrupts a gesture.
 let joyFinger=null,hitFinger=null
 const hitControl=document.getElementById('hit')
-function grab(node,id){try{node.setPointerCapture(id)}catch{}}
+
 function ungrab(node,id){try{if(node.hasPointerCapture(id))node.releasePointerCapture(id)}catch{}}
 function endStick(id){
  if(id===null||id!==joyFinger)return
@@ -1654,8 +1667,8 @@ const maidHome=Math.atan2(spawnX-maidX,spawnZ-maidZ),maidSay=(()=>{
  let said='',tail=320;return {m,aim(x){x=Math.round(x/10)*10;if(x!==tail&&said){tail=x;this.write(said)}},write(text){said=text;g.clearRect(0,0,640,190);g.font='bold 46px system-ui,sans-serif';const w=min(600,g.measureText(text).width+76),x=320-w/2,h=96,k=34
   g.beginPath();g.moveTo(x+k,20);g.arcTo(x+w,20,x+w,20+h,k);g.arcTo(x+w,20+h,x,20+h,k);{const q=max(x+k+28,min(x+w-k-28,tail));g.lineTo(q+26,20+h);g.lineTo(max(x+14,min(x+w-14,tail)),20+h+34);g.lineTo(q-26,20+h)}g.arcTo(x,20+h,x,20,k);g.arcTo(x,20,x+w,20,k);g.closePath()
   g.shadowColor='#1b254066';g.shadowBlur=14;g.shadowOffsetY=4;g.fillStyle='#fffdf8';g.fill();g.shadowColor='transparent';g.lineWidth=5;g.strokeStyle='#5b74c9';g.stroke();g.fillStyle='#27315c';g.textAlign='center';g.textBaseline='middle';g.fillText(text,320,20+h/2+2,w-44);map.needsUpdate=true}}})()
-maid.root.position.set(maidX,H(maidX,maidZ),maidZ);maid.root.rotation.y=maidHome
-{const m=mesh(new T.CircleGeometry(1,28).rotateX(-pi/2),new T.MeshBasicMaterial({color:0x263348,transparent:true,opacity:.34,depthWrite:false}));m.scale.set(.47,1,.35);m.position.set(maidX,H(maidX,maidZ)+.03,maidZ)}
+maid.root.position.set(maidX,.09+H(maidX,maidZ),maidZ);maid.root.rotation.y=maidHome
+{const m=mesh(new T.CircleGeometry(1,28).rotateX(-pi/2),new T.MeshBasicMaterial({color:0x263348,transparent:true,opacity:.34,depthWrite:false}));m.scale.set(.47,1,.35);m.position.set(maidX,H(maidX,maidZ)+.115,maidZ)}
 // ==== the living hero, once a frame ====
 const soulCam={x:0,y:0,z:0,w:.55,far:9,face:'smile'},soulMaid={x:maidX,y:0,z:maidZ,w:1.35,far:8,face:'smile'},soulFoe={x:0,y:0,z:0,d:9,face:null}
 // places worth a look: windmill, castle, waterfall, bridge
@@ -1758,7 +1771,10 @@ function maidFrame(dt){
  if(d>13)maidFresh=true
  if(maidFresh&&d<10.4&&maidWait<=0&&!document.body.classList.contains('loading')&&!P.down&&!maid.greeting){maidFresh=false;maidWait=6;maidTalk=0;maidSay.write(maidMet++?'ยินดีต้อนรับกลับค่ะ!':gate&&gate.name?'สวัสดีค่ะ คุณ'+gate.name+'!':'สวัสดีค่ะ ยินดีต้อนรับ!');maid.greet();soul.bowBack=.9}
  if(d>40){maidSay.m.visible=false;return}
- maid.tone(maidA,maidB,field.people(maidX,maidZ,maidA,maidB))
+ const keyLight=field.people(maidX,maidZ,maidA,maidB)
+ maidA.x=max(.79,maidA.x);maidA.y=max(.72,maidA.y);maidA.z=max(.87,maidA.z)
+ maidB.x=max(1.04,maidB.x);maidB.y=max(.93,maidB.y);maidB.z=max(1.,maidB.z)
+ maid.tone(maidA,maidB,keyLight)
  // eyes and head first; the feet only when he walks round her
  let turn=(near?Math.atan2(dx,dz):maidHome)-maid.root.rotation.y;turn=Math.atan2(sin(turn),cos(turn))
  if(abs(turn)>(near?maid.greeting?.04:.75:.02))maid.root.rotation.y+=clamp1(turn*3.2,2.4)*dt
@@ -2078,12 +2094,170 @@ const hud=S.hud=makeHud({say:(t,ms)=>CB.say(t,ms),chime:()=>CB.chime(),name:()=>
  auto:v=>v===undefined?auto.on:auto.set(v),behind(){turnTo=P.yaw+pi;turnAt=dragAt=performance.now()},turn(o){turnTo=Math.atan2(o.x-P.x,o.z-P.z)+pi;turnAt=dragAt=performance.now();return hypot(o.x-P.x,o.z-P.z)},gap:o=>hypot(o.x-P.x,o.z-P.z),
  maid:hudMaid,post:()=>S.post&&inTown()?S.post.at:null,...(window.makeRefine&&window.makePost&&!document.body.classList.contains('pc')?{forge:()=>S.forge&&inTown()?S.forge.at:null,code:()=>S.capsule&&inTown()?S.capsule.at:null}:{}),all:()=>S.targets,foes:()=>S.targets.filter(t=>!(t.respawn>0)&&t.g.visible),emote:()=>soul.emote&&soul.emote.id,asked:()=>worldClock-askedAt<4,fell:t=>S.guild&&(!(S.share&&S.share.on)||t.killer===S.link.pid)&&S.guild.fell(),
  near(king){if(P.x>300)return field.door();let best=null,bd=1e9;for(const t of S.targets){if(!!t.boss!==king||t.mini||t.respawn>0||!t.g.visible)continue;const d=hypot(t.x-P.x,t.z-P.z);if(d<bd){bd=d;best=t}}return best},
- hero(){hudHero.x=P.x;hudHero.z=P.z;hudHero.yaw=P.yaw;hudHero.look=yaw+pi;return hudHero},friends:()=>S.party?S.party.dots():[],...(window.makeParty&&window.makePost&&window.realmCloud&&window.realmCloud.live&&!document.body.classList.contains('pc')?{party:()=>S.party&&S.party.openAt('team')}:{}),land:field.chart,place:()=>field.place==='village'?field.village.map:field.place==='isle'?field.isle.map:null,warps:()=>field.warps()})
+ hero(){hudHero.x=P.x;hudHero.z=P.z;hudHero.yaw=P.yaw;hudHero.look=yaw+pi;return hudHero},friends:()=>S.party?S.party.dots():[],...(window.makeParty&&window.makePost&&window.realmCloud&&window.realmCloud.live&&!document.body.classList.contains('pc')?{party:()=>S.party&&S.party.openAt('team')}:{}),land:field.chart,place:()=>field.place==='village'?field.village.map:field.place==='isle'?field.isle.map:null,warps:()=>field.warps(),shop:{x:shopX,z:shopZ}})
+// Front of the fountain. X increases toward the guild banner.
+const plaza=(()=>{
+ // Single vertex-coloured batch per pavilion. The gate remains walkable.
+ const arcades=[]
+ function pavilion(x,z,mode){
+  const gate=mode===0,rose=mode===2,pts=[],cols=[],gold=0xffca67,ivory=0xffefbd,bronze=0xa65a33,navy=0x25234a,lit=0xfff6b4,
+   dark=gate?0x11285d:rose?0x6b163b:0x312468,mid=gate?0x1961b8:rose?0xc43668:0x6446c7,light=gate?0x81fbff:rose?0xff91ac:0xc4a8ff
+  function vert(p,c,k=1){pts.push(...p);cols.push(Math.min(255,(c>>16)*k),Math.min(255,(c>>8&255)*k),Math.min(255,(c&255)*k))}
+  function tri(a,b,c,u,v=u,w=u,k=1){vert(a,u,k);vert(b,v,k);vert(c,w,k)}
+  function quad(a,b,c,d,u,v=u,k=1){tri(a,b,c,u,u,v,k);tri(a,c,d,u,v,v,k)}
+  function lathe(X,Z,list,N=10){
+   for(let i=0;i<N;i++){
+    const a=2*pi*i/N,b=2*pi*(i+1)/N,k=.83+.17*cos(a+.35)
+    const p=(t,Y,R)=>[X+R*sin(t),Y,Z+R*cos(t)]
+    for(let j=1;j<list.length;j++){
+     let [y,r]=list[j-1],[h,R,c,C]=list[j]
+     quad(p(a,y,r),p(b,y,r),p(b,h,R),p(a,h,R),c,C||c,k)
+    }
+   }
+  }
+  function arch(r,R,z0,z1,c,d,H,A=0,B=pi){
+   for(let i=0;i<36;i++){
+    const a=A+(B-A)*i/36,b=A+(B-A)*(i+1)/36,p=(r,t,z)=>[r*cos(t),H+r*sin(t),z]
+    quad(p(R,a,z0),p(R,b,z0),p(R,b,z1),p(R,a,z1),d,c)
+    quad(p(r,a,z0),p(r,b,z0),p(r,b,z1),p(r,a,z1),d,c)
+    for(const z of [z0,z1])quad(p(r,a,z),p(r,b,z),p(R,b,z),p(R,a,z),d,c)
+   }
+  }
+  function star(X,Y,Z,r,c){
+   for(let i=0;i<8;i++){const p=j=>[X+cos(j*pi/4)*r*(j%2?.32:.84),Y+sin(j*pi/4)*r*(j%2?.32:1.25),Z]
+    tri(p(i),p(i+1),[X,Y,Z+.084],i%2?bronze:c,c,ivory)}
+  }
+  const W=gate?1.81:1.38,D=gate?-.64:-.68,h=gate?2.16:2.58
+  if(!gate){
+   lathe(0,0,[[.012,1.61],[.051,1.61,navy],[.065,1.59,gold],[.07,1.39,bronze,ivory],[.085,1.39,bronze],[.09,0,dark]],48)
+   for(let i=0;i<22;i++){
+    const a=i/22,b=(i+1)/22,p=(u,t)=>[(u-.5)*(3.68-t*2.82),2.76+.82*t*t+.25*t,-.35+1.06*(1-t)]
+    for(let j=0;j<5;j++){const t=j/5,v=(j+1)/5
+     quad(p(a,t),p(b,t),p(b,v),p(a,v),i%2?dark:mid,i%2?mid:light)
+     const q=(u,t)=>{const v=p(u,t);v[2]=-.35-1.06*(1-t);return v}
+     quad(q(a,t),q(b,t),q(b,v),q(a,v),i%2?dark:mid,i%2?mid:light)
+     for(const u of [0,1])if(i===0)quad(p(u,t),q(u,t),q(u,v),p(u,v),mid,dark)
+    }
+    const l=p(a,0),r=p(b,0),tip=p((a+b)/2,0);tip[1]-=.18
+    tri(l,r,tip,i%2?dark:mid,mid,gold)
+    quad(l,r,[r[0],2.82,.72],[l[0],2.82,.72],bronze,gold)
+   }
+   lathe(0,-.35,[[3.79,.49],[3.86,.46,gold],[3.94,.14,bronze,gold],[4.06,.08,gold],[4.23,0,ivory]],12)
+   star(0,3.15,.65,.29,gold)
+   for(let j=0;j<16;j++){
+    const p=(k,y)=>[(k/8-1)*1.4,y,-1.02+.09*cos(k*pi)]
+    quad(p(j,.09),p(j+1,.09),p(j+1,2.77),p(j,2.77),dark,j%2?mid:navy)
+   }
+   arch(1.12,1.16,-.97,-.94,gold,bronze,1.4)
+   for(let i=0;i<7;i++)star((i-3)*.32,2.06+.27*cos((i-3)*.76),-.89,i===3?.16:.065,gold)
+  }else{
+   arch(W-.14,W+.14,D-.15,D+.15,navy,mid,h)
+   for(const r of [W-.18,W+.12])arch(r,r+.055,D-.18,D+.19,gold,bronze,h)
+   arch(W-.044,W+.044,D+.15,D+.18,light,0xffffff,h)
+   for(let i=0;i<=12;i++){let t=pi*i/12;star(W*cos(t),h+W*sin(t),D+.22,i===6?.41:i%3?.066:.145,i%3?light:gold)}
+   for(let j=0;j<2;j++)arch(W-.32,W-.29,D,D+.03,light,mid,h,-.07,pi+.07)
+  }
+  for(const sign of [-1,1]){
+   let X=W*sign
+   lathe(X,D,[[0,.32],[.16,.32,navy],[.21,.33,bronze,gold],[.27,.24,ivory],[.54,.205,dark,mid],[.59,.236,gold],[.65,.152,bronze],[h-.18,.132,navy,mid],[h-.13,.2,gold],[h,.23,bronze,gold],[h+.08,.235,ivory],[h+.1,0,gold]],8)
+   lathe(X,D+.144,[[.65,.021],[h-.2,.022,gate?light:gold]],5)
+   const L=X*.91,F=gate?D+.29:.56
+   lathe(L,F,[[h-.87,0],[h-.79,.16,bronze,gold],[h-.76,.12,navy],[h-.48,.136,0xffb34d,lit],[h-.46,.19,gold],[h-.34,.036,bronze,gold],[h+.18,.018,gold]],6)
+   let fx=X*1.07,fz=.24
+   lathe(fx,fz,[[0,.236],[.072,.28,navy],[.114,.22,gold],[.36,.34,bronze,ivory],[.39,.36,gold],[.45,.36,ivory],[.45,0,0x284644]],10)
+   for(let j=0;j<10;j++){
+    let a=j*2.4,X0=fx+.24*sin(a),Z0=fz+.24*cos(a),Y=.51+.074*sin(j*9)
+    lathe(X0,Z0,[[.36,.025],[Y,.156,0x145a53,0x5aa865],[Y+.13,0,0x89be69]],5)
+    lathe(X0,Z0,[[Y,.032],[Y+.095,.118,j%2?mid:0xcb5273],[Y+.16,.059,j%2?light:0xffcbb0],[Y+.17,0,gold]],5)
+   }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('color',new T.Uint8BufferAttribute(cols,3,true))
+  const obj=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+  obj.position.set(x,0,z);obj.name='Plaza '+mode;s.add(obj);arcades.push(obj)
+ }
+ pavilion(maidX,maidZ,1);pavilion(shopX,shopZ,2)
+ if(field.ring)pavilion(...field.ring,0)
+
+ const rows=[],busy=[],pt=new V()
+ const themes={
+  'เมด':['เมดต้อนรับ','#bca8ff','#433383','#271c50'],
+  'ตู้แฟชั่น':['ตู้แฟชั่น','#ffaccd','#952f66','#471738'],
+  'ปราสาทกิลด์':['วาร์ปปราสาท','#74e7ff','#116aab','#122853'],
+  'ลานธงกิลด์':['ลานกิลด์','#ffd37c','#36519a','#1a2856']
+ }
+ function make(key){
+  const [name,hue,top,base]=themes[key],cv=document.createElement('canvas');cv.width=512;cv.height=144
+  const c=cv.getContext('2d'),map=new T.CanvasTexture(cv),m=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}))
+  m.visible=false;m.renderOrder=8;m.center.set(.5,0);s.add(m)
+  function paint(){
+   c.clearRect(0,0,512,144)
+   const g=c.createLinearGradient(0,8,0,113);g.addColorStop(0,top);g.addColorStop(.52,base);g.addColorStop(1,'#12132f')
+   c.beginPath();c.moveTo(8,60);c.lineTo(47,13);c.lineTo(465,13);c.lineTo(504,60);c.lineTo(465,107);c.lineTo(47,107);c.closePath()
+   c.lineJoin='round';c.lineWidth=12;c.strokeStyle='#201431';c.stroke();c.fillStyle=g;c.fill();c.lineWidth=5;c.strokeStyle='#ffdd93';c.stroke()
+   c.fillStyle=hue
+   for(const x of [55,457,256]){
+    const y=x===256?116:60
+    c.beginPath();c.moveTo(x,y-21);c.lineTo(x+6,y-6);c.lineTo(x+18,y);c.lineTo(x+6,y+6);c.lineTo(x,y+21);c.lineTo(x-6,y+6);c.lineTo(x-18,y);c.lineTo(x-6,y-6);c.closePath();c.lineWidth=3;c.strokeStyle='#ffdfa8';c.stroke();c.fill()
+   }
+   c.textAlign='center';c.font='700 59px NineUI,system-ui,sans-serif';c.fillStyle='#fff9ec';c.strokeStyle='#1b132b';c.lineWidth=7;c.strokeText(name,256,80,341);c.fillText(name,256,80,341);map.needsUpdate=true
+  }
+  paint();document.fonts.ready.then(paint)
+  const q={m,key,high:0,d:99,on:false,show(dt,x,y,z,d,on){
+   q.on=on;q.d=d;m.position.set(x,5.4,z)
+  }}
+  rows.push(q);return q
+ }
+ function frame(){
+  for(const o of arcades){
+   const u=cam.position.x-P.x,v=cam.position.z-P.z,a=o.position.x-P.x,b=o.position.z-P.z
+   const t=(u*a+v*b)/(u*u+v*v+.001)
+   o.visible=inTown()&&Math.hypot(a,b)<45&&!(t>.06&&t<1.14&&Math.hypot(a-u*t,b-v*t)<1.73&&cam.position.y*t<4.1)
+  }
+  busy.length=0
+  rows.sort((a,b)=>a.d-b.d)
+  for(const q of rows){
+   const m=q.m;m.visible=false;if(q.shop)q.d=Math.hypot(cam.position.x-shopX,cam.position.z-shopZ)
+   if(!q.on||!inTown()||vista||q.d>25||S.post?.view.on||field.travelling)continue
+   pt.copy(m.position).project(cam);if(pt.z>1||pt.z< -1||Math.abs(pt.x)>1.08)continue
+   const x=pt.x*innerWidth*.5,y=pt.y*innerHeight*.5,h=Math.min(34,Math.max(23,innerHeight*.063)),w=h*512/144
+   if(busy.some(v=>Math.abs(x-v.x)<w+4&&Math.abs(y-v.y)<h+3))continue
+   q.x=x;q.y=y;q.w=w;q.h=h;busy.push(q)
+   const depth=-pt.copy(m.position).applyMatrix4(cam.matrixWorldInverse).z
+   const k=2*depth*Math.tan(cam.fov*pi/360)/innerHeight
+   m.scale.set(w*k,h*k,1);m.material.opacity=Math.min(1,(25-q.d)*.35);m.visible=true
+  }
+ }
+ // Enamel pavement inlays with a gilded compass rose. One textured surface per station.
+ function inlay(x,z,key,radius){
+  const [,hue,top,base]=themes[key],cv=document.createElement('canvas');cv.width=cv.height=512
+  const c=cv.getContext('2d');c.translate(256,256)
+  function disk(r,f){c.fillStyle=f;c.beginPath();c.arc(0,0,r,0,pi*2);c.fill()}
+  const brass=c.createLinearGradient(-120,-200,120,200)
+  ;['#fff4bc','#b97531','#ffdf96','#a4552b','#ffe295'].forEach((v,i)=>brass.addColorStop(i/4,v))
+  disk(254,'#2b1a36');disk(249,brass);disk(238,base);disk(209,brass);disk(204,top)
+  for(let j=0;j<16;j++){
+   c.rotate(pi/8);c.fillStyle=j%2?hue:brass;c.beginPath();c.moveTo(0,-236);c.lineTo(11,-224);c.lineTo(0,-212);c.lineTo(-11,-224);c.fill()
+   c.fillStyle=base;c.beginPath();c.moveTo(0,-56);c.quadraticCurveTo(-60,-145,0,-200);c.quadraticCurveTo(60,-145,0,-56);c.fill()
+   if(j%2===0){c.fillStyle=brass;c.beginPath();c.moveTo(0,-191);c.lineTo(32,-64);c.lineTo(-32,-64);c.fill()}
+  }
+  disk(114,brass);disk(107,base)
+  const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+  const obj=new T.Mesh(new T.PlaneGeometry(radius*2,radius*2).rotateX(-pi/2),mat)
+  obj.position.set(x,H(x,z)+.096,z);obj.renderOrder=-1;s.add(obj)
+ }
+ inlay(maidX,maidZ,'เมด',1.38)
+ function pick(x,y){
+  return busy.find(q=>q.m.visible&&Math.abs(x-innerWidth*.5-q.x)<q.w*.5&&Math.abs(y-innerHeight*.5+q.y+q.h*.5)<q.h*.55)?.key
+ }
+ return {make,frame,themes,inlay,pick,shopOpen:()=>fashion.open}
+})()
+
 if(window.makePost&&!document.body.classList.contains('pc')){
  mochiRide.attach();const shut=()=>vista||menu.isOpen||bag.isOpen||hud.isOpen||P.down||CB.power.measuring||field.travelling||!!(gate&&gate.isOpen)||!!(S.party&&S.party.isOpen)||!document.getElementById('talkPanel').hidden
  const stop=()=>{stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;P.vx=P.vz=0;S.walk=null;auto.set(false);window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true}
  // straight when nothing stands in between; or else the shortest way over a net of half metres, pulled tight
- function route(w){if((P.x<300||P.x>900)&&!w.wild)return [w];const rings=field.warps().filter(r=>hypot(r.x-w.x,r.z-w.z)>1.6),A=field.allowed,R=.32,ok=(x,z)=>A(x,z)&&(hypot(x-P.x,z-P.z)<.7||A(x+R,z)&&A(x-R,z)&&A(x,z+R)&&A(x,z-R))&&hypot(maidX-x,maidZ-z)>.98&&!rings.some(r=>hypot(r.x-x,r.z-z)<1.95)
+ function route(w){if((P.x<300||P.x>900)&&!w.wild)return [w];const rings=field.warps().filter(r=>hypot(r.x-w.x,r.z-w.z)>1.6),A=field.allowed,R=.32,ok=(x,z)=>A(x,z)&&(hypot(x-P.x,z-P.z)<.7||A(x+R,z)&&A(x-R,z)&&A(x,z+R)&&A(x,z-R))&&hypot(maidX-x,maidZ-z)>.98&&hypot(shopX-x,shopZ-z)>1.36&&!plazaRails.some(c=>(c.x-x)**2+(c.z-z)**2<(c.r+.4)**2)&&!rings.some(r=>hypot(r.x-x,r.z-z)<1.95)
   const clear=(a,b)=>{if(b===w&&hypot(w.x-maidX,w.z-maidZ)<.1&&hypot(a.x-w.x,a.z-w.z)<=w.stop+.2)return true;const d=hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(d/.2));for(let i=1;i<=n;i++){const u=i/n;if(b===w&&d*(1-u)<=w.stop+.15)return true;if(!ok(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u))return false}return true}
   const me={x:P.x,z:P.z};if(clear(me,w))return [w];for(const C of hypot(w.x-me.x,w.z-me.z)>26?[1,.5]:[.5]){const x0=Math.min(me.x,w.x)-15,z0=Math.min(me.z,w.z)-15,nx=Math.ceil((Math.abs(me.x-w.x)+30)/C),nz=Math.ceil((Math.abs(me.z-w.z)+30)/C),from=new Int32Array(nx*nz).fill(-1),at=k=>({x:x0+(k%nx+.5)*C,z:z0+(Math.floor(k/nx)+.5)*C}),cell=p=>Math.floor((p.z-z0)/C)*nx+Math.floor((p.x-x0)/C),start=cell(me),Q_=[start];from[start]=start;let end=-1
   for(let h=0;h<Q_.length&&end<0;h++){const k=Q_[h],i=k%nx,j=Math.floor(k/nx),p=at(k);if(hypot(p.x-w.x,p.z-w.z)<=Math.max(w.stop,.45,C*.72)){end=k;break}for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const a=i+u,b=j+v,m=b*nx+a;if(a<0||b<0||a>=nx||b>=nz||from[m]>=0)continue;const q=at(m);if(!ok(q.x,q.z)||u&&v&&(!ok(q.x,p.z)||!ok(p.x,q.z)))continue;from[m]=k;Q_.push(m)}}
@@ -2092,7 +2266,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
  S.mail=makeMail({icon:k=>pictures[k],coins:()=>CB.coinsNow(),who:()=>{try{return JSON.parse(localStorage.getItem('nine.ids')).now||''}catch{return ''}},
   give(g){if(g.coin)CB.gain(g.coin);if(g.star)S.bag.add('star',g.star);for(const k of ['crown','ore','red','blue'])if(g[k])S.bag.add(k,g[k]);if(g.gem)CB.award(g.gem)},sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,
   busy:()=>shut()||talk.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen,opened:()=>S.post.enter('mail'),closed:()=>S.post.exit(),girl:()=>S.post.fetch(),say:t=>S.post.say(t),cheer:()=>S.post.cheer()})
- S.post=makePost({T,s,cam,r,P,field,wrap:seeThrough,veilB,glass:r.domElement,talk,name:()=>gate&&gate.name||'นักเดินทาง',waiting:()=>S.mail.waiting,gifts:()=>S.mail.gifts,busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||!!(S.redeem&&S.redeem.isOpen)||!!S.act,stop,maid:{x:maidX,z:maidZ,body:maid,frame:dt=>maidFrame(dt),says:()=>maidSay.m.visible},fast:()=>frameCap===60,
+ S.post=makePost({plaza,T,s,cam,r,P,field,wrap:seeThrough,veilB,glass:r.domElement,talk,name:()=>gate&&gate.name||'นักเดินทาง',waiting:()=>S.mail.waiting,gifts:()=>S.mail.gifts,busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||!!(S.redeem&&S.redeem.isOpen)||!!S.act,stop,maid:{x:maidX,z:maidZ,body:maid,frame:dt=>maidFrame(dt),says:()=>maidSay.m.visible},fast:()=>frameCap===60,
   walkTo:S.walkTo=w=>{auto.set(false);const way=route(w),go=i=>{const p=way[i],end=i===way.length-1;S.walk={x:p.x,z:p.z,stop:end?w.stop:.35,wild:w.wild,then:()=>end?w.then():go(i+1),t:0,stuck:0,most:6+hypot(p.x-P.x,p.z-P.z)/2}};go(0)},back(){hero.visible=shade.visible=true;stick=[0,0];keys={};clock.getDelta()}})
  // the guild: its window looks at the banner court, and he stands there in it
  S.guild=makeGuild({icon:k=>pictures[k],coins:()=>CB.coinsNow(),crowns:()=>S.bag.have.crown||0,level:()=>CB.levelNow(),who:()=>{try{return JSON.parse(localStorage.getItem('nine.ids')).now||''}catch{return ''}},
@@ -2418,7 +2592,7 @@ button.onclick=()=>{
  window.realmChat.close();resetControls();mochiRide.off();auto.set(false);S.walk=null;restore();category=0;favorite=false;try{favorite=localStorage.getItem(token+".favorite")==="true"}catch{}spin=0;confirming=false;preview=true;paint();show.open(viewer);ui.hidden=false;active=true
 }
 function placeBoutique(){
- const x=601,z=15.6
+ const x=shopX,z=shopZ
  const loader=new T.TextureLoader()
  Promise.all([fetch('honey.bin').then(res=>{if(!res.ok)throw Error(res.status);return res.arrayBuffer()}),loader.loadAsync('honey.webp')]).then(([buf,map])=>{
  const [n,count]=new Uint32Array(buf,0,2),g=new T.BufferGeometry()
@@ -2426,25 +2600,24 @@ function placeBoutique(){
  g.setAttribute('position',new T.BufferAttribute(Float32Array.from(p,k=>k/32000),3))
  g.setAttribute('uv',new T.BufferAttribute(Float32Array.from(v,k=>k/65535),2))
  g.setIndex(new T.BufferAttribute(new Uint16Array(buf,8+10*n,count),1))
- map.flipY=false;map.encoding=T.sRGBEncoding
+ map.flipY=false;map.encoding=T.LinearEncoding
  const stand=new T.Mesh(g,new T.MeshBasicMaterial({map,side:T.DoubleSide}))
- stand.position.set(x,H(x,z)+1.17,z);stand.scale.setScalar(1.23);stand.rotation.y=-.44
- const badge=document.createElement('canvas');badge.width=384;badge.height=96
- const ctx=badge.getContext('2d');ctx.fillStyle='#442331';ctx.strokeStyle='#ffdf90';ctx.lineWidth=6
- ctx.beginPath();ctx.moveTo(45,6);ctx.lineTo(339,6);ctx.arc(339,48,42,-Math.PI/2,Math.PI/2);ctx.lineTo(45,90);ctx.arc(45,48,42,Math.PI/2,Math.PI*1.5);ctx.fill();ctx.stroke()
- ctx.fillStyle='#ffedbb';ctx.font='bold 49px system-ui';ctx.textAlign='center';ctx.fillText('✦ ตู้แฟชั่น ✦',192,65)
- const title=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(badge),depthWrite:false}))
- title.position.set(0,1.19,0);title.scale.set(1.52,.38,1);stand.add(title)
+ stand.position.set(x,H(x,z)+1.26,z);stand.scale.setScalar(1.23);stand.rotation.y=-.12
+ const label=plaza.make('ตู้แฟชั่น'),title=label.m
+ plaza.inlay(x,z,'ตู้แฟชั่น',1.38)
+ label.show(0,x,2.57,z,0,true)
+ label.shop=true
  const base=new T.Mesh(new T.CircleGeometry(.78,32),new T.MeshBasicMaterial({color:0x170930,transparent:true,opacity:.38,depthWrite:false}))
  base.rotation.x=-Math.PI/2;base.position.y=-.938;stand.add(base);s.add(stand);stand.updateMatrixWorld(true)
  const ray=new T.Raycaster(),box=new T.Box3().setFromObject(stand),pt=new V()
  let down=null
  screen.addEventListener('pointerdown',e=>{down=e.isPrimary?[e.pointerId,e.clientX,e.clientY]:null},true)
  screen.addEventListener('pointerup',e=>{
-  if(!down||down[0]!==e.pointerId||Math.hypot(e.clientX-down[1],e.clientY-down[2])>10||!inTown()||Math.hypot(P.x-x,P.z-z)>12)return
+  if(!down||down[0]!==e.pointerId||Math.hypot(e.clientX-down[1],e.clientY-down[2])>10||!inTown()||Math.hypot(P.x-x,P.z-z)>16)return
   const b=screen.getBoundingClientRect()
   ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},cam)
-  if(ray.ray.intersectBox(box,pt)&&ray.intersectObjects([stand,title],false).length)button.click()
+  const hitLabel=plaza.pick(e.clientX,e.clientY);if(hitLabel&&hitLabel!=='ตู้แฟชั่น')return
+  if(hitLabel==='ตู้แฟชั่น'||(ray.ray.intersectBox(box,pt)&&ray.intersectObject(stand,false).length)||(title.visible&&ray.intersectObject(title,false).length))button.click()
  },true)
  }).catch(err=>console.warn('Fashion stand',err))
 }
@@ -2839,7 +3012,7 @@ padFrame(raw)
 {const fx=CB.skillFx,body=S.name==='dash'&&fx.gone;hero.visible=!body||fx.flick!==null;shade.visible=!body
  if(body&&fx.flick!==null){const a=S.yaw0+[2.5,-.9,.75,-2.4][fx.flick],q=1.9;p.set(S.zx+sin(a)*q,H(S.zx+sin(a)*q,S.zz+cos(a)*q),S.zz+cos(a)*q);hero.rotation.y=a+pi;hero.updateMatrixWorld(true)}}
 sky.position.copy(cam.position);dressLight()
-const town=field.village
+plaza.frame();const town=field.village
 if(town.shown)town.clipStatic(cam)
 try{if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam)}finally{town.restoreStatic()}
 CB.skillFx.draw();if(quickProbe)countDraw(performance.now());if(S.rate)S.rate.beat()
