@@ -22,10 +22,16 @@ passing('makeShow',(r,[o])=>{if(!got.show)got.show=o})
 if(W.realmThrift&&W.realmThrift.watch){const own=W.realmThrift.watch;W.realmThrift.watch=function(r){got.r=r;return own.apply(this,arguments)}}
 /* ---- the file of shapes ---- */
 let SHAPE=null
+// what is read back: 16 bit numbers in two halves, 8 bit ones, triangles counted back from the newest point
+function reader(z,size){const b=W.unpackDeflate(Uint8Array.from(atob(z),c=>c.charCodeAt(0)),size);let at=0
+ return {p16(n,a,k,j){const lo=at,hi=at+n;at+=n*2;let v=0;for(let i=0;i<n;i++){const z=b[lo+i]|b[hi+i]<<8;v=v+((z>>>1)^-(z&1))&65535;a[i*k+j]=v}},p8(n,a,k,j){let v=0;for(let i=0;i<n;i++){const z=b[at++];v=v+((z>>>1)^-(z&1))&255;a[i*k+j]=v}},tris(m){const o=new Uint16Array(m),lo=at,hi=at+m;at+=m*2;let top=0;for(let i=0;i<m;i++){const d=b[lo+i]|b[hi+i]<<8;o[i]=top-d;if(!d)top++}return o}}}
+const spread=(q,n,lo,rg)=>{const o=new Float32Array(n*3);for(let i=0;i<n*3;i++)o[i]=lo[i%3]+q[i]/65535*rg[i%3];return o}
+// his head has a packet of its own, so that nobody has to open hers to see him
+let MAN=null,manRaw=W.WARDROBE&&W.WARDROBE.man||null
+function man_(){if(MAN)return MAN;const D=manRaw;if(!D)throw Error('no head for him');manRaw=null;const {p16,p8,tris}=reader(D.z,D.size),n=D.n,qp=new Uint16Array(n*3),N=new Int8Array(n*4),k=new Uint8Array(n*3),K=new Uint16Array(n*4);for(let j=0;j<3;j++)p16(n,qp,3,j);{const u=new Uint8Array(N.buffer);for(let j=0;j<3;j++)p8(n,u,4,j)}for(let j=0;j<3;j++)p8(n,k,3,j);for(let i=0;i<n;i++)for(let j=0;j<3;j++)K[i*4+1+j]=k[i*3+j]*257
+ let at=0;return MAN={n,P:spread(qp,n,D.lo,D.rg),N,K,T:tris(D.tri*3),cut:D.cut.map(d=>at+=d),skin:[...D.skin,255]}}
 function open_(){if(SHAPE)return SHAPE;const D=W.WARDROBE;W.WARDROBE=null;if(!D)throw Error('no shapes')
- const b=W.unpackDeflate(Uint8Array.from(atob(D.z),c=>c.charCodeAt(0)),D.size);D.z=null;let at=0
- const p16=(n,a,k,j)=>{const lo=at,hi=at+n;at+=n*2;let v=0;for(let i=0;i<n;i++){const z=b[lo+i]|b[hi+i]<<8;v=v+((z>>>1)^-(z&1))&65535;a[i*k+j]=v}},p8=(n,a,k,j)=>{let v=0;for(let i=0;i<n;i++){const z=b[at++];v=v+((z>>>1)^-(z&1))&255;a[i*k+j]=v}},tris=m=>{const o=new Uint16Array(m),lo=at,hi=at+m;at+=m*2;let top=0;for(let i=0;i<m;i++){const d=b[lo+i]|b[hi+i]<<8;o[i]=top-d;if(!d)top++}return o}
- const spread=(q,n,lo,rg)=>{const o=new Float32Array(n*3);for(let i=0;i<n*3;i++)o[i]=lo[i%3]+q[i]/65535*rg[i%3];return o},attr=(a,k,z)=>new T.BufferAttribute(a,k,z)
+ const {p16,p8,tris}=reader(D.z,D.size),attr=(a,k,z)=>new T.BufferAttribute(a,k,z);D.z=null
  const n=D.n,qp=new Uint16Array(n*3),uv=new Uint16Array(n*2),nr=new Uint8Array(n*4),si=new Uint8Array(n*4),sw=new Uint8Array(n*4),ti=new Uint8Array(n*4),lk=new Uint16Array(n*4)
  for(let j=0;j<3;j++)p16(n,qp,3,j);for(let j=0;j<2;j++)p16(n,uv,2,j);for(let j=0;j<3;j++)p8(n,nr,4,j);for(let j=0;j<4;j++)p8(n,si,4,j);for(let j=0;j<4;j++)p8(n,sw,4,j);for(let j=0;j<4;j++)p8(n,ti,4,j);for(let j=0;j<4;j++)p16(n,lk,4,j)
  const ix=tris(D.tri*3),lx=new Uint16Array(D.lite.tri*3);p16(lx.length,lx,1,0);const items={}
@@ -61,7 +67,7 @@ function hang(bones,old,S){const inv=old.boneInverses.map(m=>m.clone()),list=old
    that are painted by the point (tint) and the way a lock of hair runs (lock). */
 const PAINT=`
 uniform vec3 dHairA,dHairB,dHairC,dCloth,dTrim,dLeather,dStock;uniform vec4 dOn;uniform float dGlow;
-#ifdef GIRL
+#if defined(GIRL)||defined(BAKED)
 varying vec4 vT,vK;
 #endif
 vec3 lookD(vec3 c,float bare){
@@ -80,11 +86,16 @@ vec3 lookD(vec3 c,float bare){
  #ifdef RELIEF
  {vec3 R=texture2D(relief,vUv).rgb;n=bend(n0,(R.xy-.50196)*2.*side*(1.-.55*hair));hollow=(1.-R.z)*(1.-.45*hair);}
  #endif
- float skin=max(bare,smoothstep(.035,.075,rb)*smoothstep(.62,.74,L))*(1.-hair),dark=(1.-smoothstep(.16,.36,L))*(1.-hair);
+ float skin=max(bare,smoothstep(.035,.075,rb)*smoothstep(.62,.74,L))*(1.-hair),dark=(1.-smoothstep(.16,.36,L))*(1.-hair)*(1.-bare); // what is dark on a face is an eye, not cloth
  float navy=dark*smoothstep(.035,-.005,rb),tan_=(1.-skin)*(1.-hair)*smoothstep(.025,.060,rb)*smoothstep(.17,.26,L)*smoothstep(.74,.62,L),metal=(1.-skin)*(1.-hair)*(1.-tan_)*smoothstep(.36,.46,L)*smoothstep(.86,.76,L)*smoothstep(.075,.045,abs(rb));
  float face=skin*smoothstep(1.405,1.425,vR.y)*smoothstep(-.02,.03,vR.z);
  #ifdef GIRL
  face*=step(.01,bare);
+ #endif
+ #ifdef GIRL
+ c*=mix(vec3(1.),vec3(1.02,1.022,1.10),skin*(1.-bare)*step(vT.a,.5));
+ #else
+ c*=mix(vec3(1.),vec3(1.012,1.016,1.085),skin);
  #endif
  // dyes: what is woven, what is sewn round it, what is leather
  float gold=0.,stock=0.;
@@ -102,10 +113,12 @@ vec3 lookD(vec3 c,float bare){
   #ifdef GIRL
   // along: 0 at the root, 1 at the tip. across: how far round the head or the tail the lock lies
   float al=vK.z,x=vK.y*6.2832,w=min(fwidth(vK.y)*6.2832,1.);x+=.10*sin(al*5.+vK.y*31.);float A1=comb(x*9.,w*9.),A2=comb(x*24.+7.,w*24.),A3=comb(x*62.+3.,w*62.);strand=A1*.42+A2*.36+A3*.22;
-  float tip=smoothstep(.10,.95,al);vec3 own=mix(dHairA,dHairB,clamp(tip*.85+.12*(1.-tip)*(1.-vK.w),0.,1.));own*=.86+.28*strand;own=mix(own,dHairC,.30);c=own;
+  float tip=smoothstep(.10,.95,al);vec3 own=mix(dHairA,dHairB,clamp(tip*.85+.12*(1.-tip)*(1.-vK.w),0.,1.));own*=.86+.28*strand;own=mix(own,dHairC,.30);
+  {float u=vK.y*27.+.22*sin(al*7.+vK.y*50.),id=floor(u),r1=fract(sin(id*91.7)*4373.5),aw=max(fwidth(u),.02),ln=abs(fract(u)-.5),run=smoothstep(.02,.10,al)*(1.-smoothstep(.20+.22*r1,.34+.24*r1,al))+smoothstep(.62+.16*r1,.80+.1*r1,al)*(1.-smoothstep(.93,.99,al)),lw=.050*run;own=mix(own,own*vec3(.60,.56,.70),(1.-smoothstep(lw-aw*.5,lw+aw,ln))*step(.05,run)*(1.-smoothstep(.10,.30,aw))*.85);}
+  c=own;
   vec3 e=normalize(vE);vec3 q=vR-vec3(0.,1.548,-.012);float far_=step(.75,vK.w);
   float yk=normalize(q).y+.05*(n.y-n0.y)-.27*e.y-(A1-.5)*.13-(A2-.5)*.075,m1=abs(yk-.46),m2=abs(al-.30-.10*e.y-(A1-.5)*.09-(A2-.5)*.05),m3=abs(al-.66-.10*e.y-(A2-.5)*.09);
-  ring=smoothstep(.12,.50,dot(n0,V))*mix(smoothstep(.072,.026,m1)*(.45+.55*A3)+.26*smoothstep(.045,.012,abs(yk-.27))*A2,smoothstep(.055,.018,m2)*(.40+.45*A3)+.35*smoothstep(.040,.012,m3)*A2,far_);
+  ring=smoothstep(.12,.50,dot(n0,V))*mix(smoothstep(.072,.026,m1)*(.45+.55*A3)+.26*smoothstep(.045,.012,abs(yk-.27))*A2,smoothstep(.050,.016,m2)*(.30+.40*A3)+.14*smoothstep(.040,.012,m3)*A2,far_);
   #else
   vec3 q=vR-vec3(0.,1.548,-.012);float an=atan(q.x,q.z),far=length(q*vec3(1.,.92,1.)),x=an*(1.+.10*sin(q.y*19.+an*2.))+q.y*.55,w=min(fwidth(an),1.),A1=comb(x*11.,w*11.),A2=comb(x*29.+7.,w*29.),A3=comb(x*74.+3.,w*74.);strand=A1*.42+A2*.36+A3*.22;
   float tip=smoothstep(.105,.190,far)*.75+.35*smoothstep(.02,-.13,q.y);vec3 own=mix(dHairA,dHairB,clamp(tip,0.,1.));
@@ -116,23 +129,24 @@ vec3 lookD(vec3 c,float bare){
  #endif
  L=dot(c,vec3(.30,.59,.11));
  float seen=sunOn(vW+n0*.007,.0016);
+
+ #ifdef BAKED
+ float thrown=bare*smoothstep(.30,.70,vK.y)*step(vK.x,.5);
+ #endif
  float t=mix(d*.5+.5,d*.5+.60,face)-hollow*.20+hair*(strand-.5)*.055,a=smoothstep(.50,.565,t);a=min(a,mix(smoothstep(.30,.72,seen),1.,max(face,hair*.6)));
+ float a0=a;
+ #ifdef BAKED
+ a=min(a,1.-thrown);a0=mix(a,a0,.72*(1.-vK.w));
+ #endif
  float deep=smoothstep(.20,.34,t),nv=max(0.,dot(n,V));
- float shy=0.,bang=0.;vec3 sh=c*mix(vec3(.50,.47,.66),vec3(.735,.72,.90),smoothstep(.18,.80,L));sh=mix(sh,c*vec3(.97,.872,.885),skin);sh=mix(sh,c*mix(vec3(.60,.56,.74),vec3(.655,.625,.820),smoothstep(.2,.6,L)),hair);sh=mix(sh,c*mix(vec3(.52,.49,.72),vec3(.72,.70,.87),pale_)+vec3(.002,.002,.010),navy);sh=mix(sh,c*vec3(.60,.52,.58),tan_);
- {vec2 f=vR.xy*1000.;float s0=smoothstep(1524.,1562.,f.y)*(1.-smoothstep(34.,66.,abs(f.x))*.35),b1=exp(-dot((vec2(abs(f.x),f.y)-vec2(50.,1487.))/vec2(17.,8.),(vec2(abs(f.x),f.y)-vec2(50.,1487.))/vec2(17.,8.))*1.3),b2=exp(-dot((f-vec2(0.,1486.))/vec2(6.,4.5),(f-vec2(0.,1486.))/vec2(6.,4.5)));
-  #ifdef GIRL
-  shy=face*(b1*.42+b2*.10);
-  #else
-  shy=face*(b1*.24+b2*.20);
-  #endif
-  bang=face*s0*smoothstep(.02,.07,rb);}
+ vec3 sh=c*mix(vec3(.50,.47,.66),vec3(.735,.72,.90),smoothstep(.18,.80,L));sh=mix(sh,c*vec3(.968,.868,.812),skin);sh=mix(sh,c*mix(vec3(.60,.56,.74),vec3(.655,.625,.820),smoothstep(.2,.6,L)),hair);sh=mix(sh,c*mix(vec3(.52,.49,.72),vec3(.72,.70,.87),pale_)+vec3(.002,.002,.010),navy);sh=mix(sh,c*vec3(.60,.52,.58),tan_);
  sh=mix(sh,c*vec3(.92,.91,.97),bare*(1.-smoothstep(.02,.07,rb)));
  vec3 hi=c*mix(vec3(1.10,1.07,1.03),vec3(1.0,.985,.975),smoothstep(.45,.85,L))*mix(mix(vec3(.90,.905,.955),vec3(.99,.95,.94),skin),vec3(1.),smoothstep(.565,.73,t))+dark*(1.-pale_)*vec3(.030,.034,.066)*(.4+.9*smoothstep(.05,.95,d));hi=mix(hi,c*vec3(1.10,1.095,1.13),hair);{float pale=smoothstep(.68,.82,L)*(1.-hair);hi*=1.+pale*mix(.15,.045,skin);sh*=1.+pale*(1.-skin)*.06;}
  hi+=navy*vec3(.004,.005,.012)*smoothstep(.2,.95,d);hi=mix(hi,c*mix(vec3(1.10,1.04,.95),mix(vec3(1.30,1.14,.84),vec3(1.22,1.14,1.02),dOn.z),smoothstep(1.00,1.08,vR.y)),tan_*.9);
  vec3 o=mix(sh*mix(.80,1.,max(deep,skin)),hi,a);
- o*=1.-bang*vec3(.045,.165,.150);o*=1.-shy*vec3(.0,.30,.27);
- #ifdef GIRL
- float under=skin*(1.-step(.01,bare))*smoothstep(1.352,1.400,vR.y);o=mix(o,c*vec3(.965,.765,.745),under); // the shadow under the chin
+ 
+ #ifdef BAKED
+ o=mix(o,o*vec3(.93,.80,.80),thrown*vK.w*skin); // deeper under the chin
  #endif
  o=mix(o,c*vec3(1.03,.80,.735),skin*(1.-bare*(1.-smoothstep(.02,.07,rb)))*4.*a*(1.-a)*.30);
  o*=1.-hollow*hollow*mix(vec3(.42,.42,.30),vec3(.16,.28,.24),skin);
@@ -143,41 +157,157 @@ vec3 lookD(vec3 c,float bare){
   vec3 rf=reflect(-V,n);float s1=.5+.5*dot(rf,normalize(lit+vec3(0.,.35,0.)));vec3 me=c*mix(vec3(.56,.58,.70),vec3(1.18,1.17,1.15),smoothstep(.42,.66,s1))+vec3(.55,.55,.52)*smoothstep(.90,.965,s1)*(.35+.65*a);o=mix(o,me*mix(.80,1.,a),metal*.80);}
  o+=ring*(.50+.50*a)*(c*.16+vec3(.200,.200,.210)*mix(.55,1.,smoothstep(.10,.55,L)));
  float fr=1.-max(0.,dot(n0,V)),up=.5+.5*dot(n0,normalize(lit+vec3(0.,.6,0.)));float sunny=smoothstep(.42,.80,up);o+=(c*.62+.06+navy*(1.-pale_)*vec3(.170,.200,.290)+tan_*vec3(.10,.07,.03))*smoothstep(.50,.66,fr)*sunny*(.26+.50*a)*(1.-face*.85)*(1.-hair*.45)
- #ifdef GIRL
- *(1.-under)
- #endif
  ;
- o*=mix(tA,tB,a);
+ o*=mix(tA,tB,a0);
  vec3 rl=vec3(0.);if(rk>.001){float f=fr*fr*(.35+.65*fr);rl=(ra*smoothstep(-.15,.75,dot(n0,rda))+rb_*smoothstep(-.15,.75,dot(n0,rdb)))*f*rk;}
  o+=vec3(1.,.76,.34)*grace*(.10+.42*smoothstep(-.2,1.,n0.y));o+=rl*(1.-.55*vS.w);return mix(o,vec3(1.,.42,.40),hurt);}
 `
-// the eyes: the blue of the iris is taken for another colour, light and dark stay where they are
-const IRIS=`uniform vec3 dEye;uniform float dEyeOn;
-vec3 iris(vec3 c,vec3 r){vec2 e=vec2(abs(r.x)*1000.-41.8,r.y*1000.-1516.5);float k=smoothstep(.025,.11,c.b-c.r)*step(abs(e.x),24.)*step(abs(e.y),19.)*dEyeOn;if(k<=0.)return c;float v=max(c.b,c.g);vec3 q=dEye*v*1.12+vec3(1.)*max(0.,v-.72)*.55;return mix(c,mix(q,vec3(c.r),smoothstep(.75,1.,c.r)*.6),k);}
-`
-// her face is the same mask with larger eyes, thinner brows and a smaller mouth: the drawing is looked up from another place
-// her face: the same drawing as his, with a fuller iris and lashes that run out in a small wing
-const HERS=`
-vec3 wing(vec3 col,vec3 r,float open){vec2 p=vec2(abs(r.x)*1000.-41.8,r.y*1000.-1516.5);if(p.x<8.||p.x>34.||abs(p.y)>24.)return col;float px=clamp(.75*max(length(dFdx(r.xy)),length(dFdy(r.xy)))*1000.,.03,1.6),y0=mix(-4.,8.2,open);
- vec2 q=fBez(p,vec2(13.,y0+3.4),vec2(21.5,y0+1.6),vec2(27.2,y0+4.6));float w=mix(1.55,.12,q.y);return mix(col,vec3(.135,.075,.115),(1.-smoothstep(w-px,w+px,q.x))*.95);}
-`
 function dyes(T){const c=(r,g,b)=>({value:new T.Vector3(r,g,b)});return {dHairA:c(.560,.548,.690),dHairB:c(.750,.752,.868),dHairC:c(.672,.664,.800),dCloth:c(.135,.118,.185),dTrim:c(.80,.70,.52),dLeather:c(.38,.32,.28),dStock:c(.150,.130,.190),dOn:{value:new T.Vector4(0,0,0,0)},dGlow:{value:0},dEye:c(.35,.45,1),dEyeOn:{value:0}}}
 // put the dyes into a material the hero's builder has made. If his shader is written another way one day, it stays as it is
-function dye(m,key,U,girl,face){const own=m.onBeforeCompile
- m.defines=Object.assign({},m.defines,girl?{GIRL:1}:{})
+function dye(m,key,U,girl,face){const own=m.onBeforeCompile,marks=girl||face
+ m.defines=Object.assign({},m.defines,girl?{GIRL:1}:{},face?{BAKED:1}:{},face&&!girl?{MAN:1}:{})
  m.onBeforeCompile=sh=>{own(sh);let f=sh.fragmentShader;const at='vec3 look(vec3 c,float bare){',call='diffuseColor.rgb=look(diffuseColor.rgb,';if(!f.includes(at)||!f.includes(call))return
   Object.assign(sh.uniforms,U);const put=(a,b)=>{f=f.replace(a,()=>b)}
   put(at,PAINT+at);put(call,'diffuseColor.rgb=lookD(diffuseColor.rgb,')
-  if(face){const lf='livingFace(diffuseColor.rgb,rest)'
-   if(girl){put('vec2(11.5,14.4)/s','vec2(12.3,13.2)/s');put('float open=12.1+3.0*t-3.0*t2-.9*t2*t','float open=13.1+2.6*t-4.0*t2-.6*t2*t');put('outer=15.4+3.4*t-3.6*t2+.2*t2*t','outer=16.6+3.0*t-4.7*t2+.3*t2*t');put('float thick=mix(1.35+1.25*','float thick=1.28*mix(1.35+1.25*');put('float w=max(1.6,17.2*A.x*','float w=max(1.6,13.6*A.x*');put('p.y-1455.6-B.w','p.y-1458.8-B.w')}
-   put('vec3 livingFace(',IRIS+(girl?HERS:'')+'vec3 livingFace(');put(lf,girl?'wing(iris('+lf+',rest),rest,.5*(fxA[0].x+fxA[1].x)*(1.-.5*(fxA[0].y+fxA[1].y)))':'iris('+lf+',rest)')
-   // the brows take the colour of the hair; hers are thin and level
-   put('vec3 fBrow(','uniform vec3 dHairA;\nvec3 fBrow(');put('uniform vec3 dHairA,dHairB,','uniform vec3 dHairB,');put('mix(vec3(.40,.365,.475),vec3(.47,.43,.54),','mix(dHairA*.70,dHairA*.84,')
-   if(girl){put('20.5-B.w*3.4,1532.6+B.x*6.4','24.-B.w*3.4,1541.2+B.x*6.4');put('60.5-B.w*.8,1547.2+B.y*6.4','59.5-B.w*.8,1543.6+B.y*6.4');put('+2.4+B.z*5.','+8.6+B.z*5.');put('mix(2.35,.95,','mix(1.05,.50,')}}
-  if(girl){sh.vertexShader='attribute vec4 tint,lock;varying vec4 vT,vK;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vT=tint;vK=lock;')
+  if(face){put('vec3 livingFace(',VISAGE+'vec3 livingFace(');put('uniform vec3 dHairA,dHairB,','uniform vec3 dHairB,');put('livingFace(diffuseColor.rgb,rest)','visage(diffuseColor.rgb,rest,vE,vK.z)')}
+  if(marks){sh.vertexShader='attribute vec4 tint,lock;varying vec4 vT,vK;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vT=tint;vK=lock;')
    put('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vT.rgb,vT.a);')}
   sh.fragmentShader=f}
  m.customProgramCacheKey=()=>key;m.needsUpdate=true;return m}
+function inked(m,key){const own=m.onBeforeCompile;m.onBeforeCompile=sh=>{own(sh);sh.vertexShader='attribute vec4 tint;varying vec4 vT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vT=tint;');sh.fragmentShader='varying vec4 vT;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vT.rgb,vT.a);')};m.customProgramCacheKey=()=>key;m.needsUpdate=true}
+/* ---- their faces, drawn by the graphics chip at whatever size they are seen: millimetres on the flat front of the face, x to the left hand, y up.
+   One drawing for both; his has lower lids, stronger brows and no rose on the cheeks.
+   What moves it (lids, gaze, brows, mouth, blush, tears) comes from the game's own hand, alive.js, in fxA ---- */
+const VISAGE=`
+uniform vec3 dHairA,dEye;
+#ifdef MAN
+#define EX 40.
+#define EY 1517.
+#define ES .98
+#define MY 1462.8
+#define TOP(q) (((((1.152*q-6.912)*q+3.279)*q-3.129)*q-.572)*q+12.656)
+#define BOT(q) ((((((2.689*q-.582)*q+.974)*q-.934)*q+7.671)*q+.004)*q-12.524)
+#define LASH(q) (((((2.754*q-6.438)*q+2.521)*q-5.054)*q+.931)*q+16.780)
+#define WING vec4(27.5,5.2,.95,26.8)
+#define ROUND vec2(12.3,14.3)
+#define ROSE vec2(.25,.10)
+#else
+#define EX 38.2
+#define EY 1518.
+#define ES 1.06
+#define MY 1466.8
+#define TOP(q) (((((2.46*q-6.534)*q+3.499)*q-5.266)*q-.94)*q+14.396)
+#define BOT(q) ((((((7.3*q-3.421)*q-3.682)*q+1.368)*q+10.763)*q-.545)*q-14.315)
+#define LASH(q) (((((1.956*q-4.99)*q+5.292)*q-9.166)*q+.965)*q+19.987)
+#define WING vec4(31.5,7.7,1.03,30.6)
+#define ROUND vec2(14.0,16.0)
+#define ROSE vec2(.55,.40)
+#endif
+float rise(float a,float b,float x,float h){float s=(x-a)/(b-a);return h*s*s*step(0.,s)*step(s,1.);}
+vec3 vEye(vec3 col,vec2 p,float side,vec4 E,vec4 G,vec4 X,vec2 par,float turn,float px){
+ vec2 e=vec2(p.x*side-EX,p.y-EY)/ES;e.x*=1.+turn*.40*smoothstep(2.,16.,e.x);if(e.x<-22.||e.x>34.||abs(e.y)>30.)return col;px/=ES;
+ float x=e.x,t=x/20.,xi=clamp(t,-.925,1.15),o=E.x,arc=max(0.,1.-.8*t*t);
+ // the open eye: the edge of the upper lid, of the lower one, and the top of the lashes
+ float top=TOP(xi),bot=BOT(xi);
+ float tl=clamp(t,-.925,1.575),lash=LASH(tl);
+ float thick=lash-top;
+ #ifndef MAN
+ thick+=(rise(10.6,14.4,x,2.3)+rise(20.4,25.2,x,2.6))*(1.-.4*E.y);
+ #endif
+ // the shut eye, calm or laughing
+ float shut=mix(-4.0-4.6*arc+.9*t,-6.4+10.8*arc-.6*t,E.y),taper=smoothstep(-.98,-.45,t)*(1.-smoothstep(1.02,1.5,t));
+ float up=mix(shut,top+E.w*2.4*arc,o),lo=mix(shut-.1,min(top,bot-E.w*1.5*arc+E.z*5.6*arc),smoothstep(0.,.34,o));lo=min(lo,up);
+ float T=up+mix(mix(.55,2.9,taper),thick,smoothstep(.0,1.,o)),wing=mix(shut+max(0.,x-23.)*.10,WING.y+(x-WING.x)*WING.z,smoothstep(.05,.9,o));
+ float in_=smoothstep(-px,px,up-e.y)*smoothstep(-px,px,e.y-lo)*smoothstep(-18.6,-15.2,x)*(1.-smoothstep(23.-px,23.+px,x))*smoothstep(0.,.04,o);
+ // the white, cool under the lid
+ vec3 white=mix(vec3(.995,.985,.988),vec3(.735,.700,.850),smoothstep(7.5,-.5,up-e.y)*.78+.16*smoothstep(12.,23.,x)+.12*smoothstep(-13.,-18.,x));
+ // the iris: dark above, light gathers below
+ vec2 g=vec2(G.x*6.4,G.y*4.2)/ES,c=vec2(p.x-side*(EX-.3),p.y-EY-.4)/ES-g-par,q=c/ROUND/G.z;float r=length(q),a=atan(q.x,-q.y),aa=px/12.;
+ vec3 D=dEye,dk=D*D*.26+vec3(.045,.018,.070),md=D*.66+vec3(.030,.0,.035),lt=mix(D,vec3(1.),.24)*1.04,gl=mix(D,vec3(1.,.88,.95),.64);
+ vec3 ir=mix(dk,md,smoothstep(.62,-.30,q.y));
+ float lobe=.10*cos(a*4.)*smoothstep(1.8,.3,abs(a)),bowl=smoothstep(.02+lobe,-.20+lobe,q.y)*(1.-smoothstep(.76-aa,.86+aa,r));
+ ir=mix(ir,mix(lt,gl,smoothstep(-.22,-.78,q.y)),bowl*.96);
+ ir*=1.+.05*sin(a*15.+sin(a*5.)*2.)*smoothstep(.30,.72,r)*smoothstep(.1,-.4,q.y);
+ float pu=1.-smoothstep(.27,.43,length((q-vec2(0.,.05))*vec2(1.16,.90)));ir=mix(ir,dk*.55,pu);
+ ir=mix(ir,dk*.62,smoothstep(.84-aa,.93+aa,r));ir*=mix(1.,.50,smoothstep(7.5,.5,up-e.y));
+ if(demonEye>1.5||(demonEye>.5&&side>0.))ir=vec3(min(1.,ir.b*1.38),ir.r*.36,ir.g*.29);
+ vec3 ball=mix(white,ir,1.-smoothstep(1.-aa,1.+aa,r));
+ // lights in the eye: they float before the iris and keep nearly still while it turns
+ vec2 f=c+g*.45+par*1.7;float sh=min(1.,G.w),on=step(r,1.04);
+ vec2 l1=(f-vec2(-5.4,6.2))/vec2(4.0,3.9),l2=(f-vec2(5.6,5.2))/vec2(1.55,1.65),l3=(f-vec2(4.4,-8.2))/vec2(3.0,1.9);
+ ball=mix(ball,vec3(1.),(1.-smoothstep(.90,1.06,length(l1)))*on*sh);ball=mix(ball,vec3(1.,.97,1.),(1.-smoothstep(.8,1.15,length(l2)))*.92*on*sh);ball=mix(ball,vec3(1.,.96,1.),(1.-smoothstep(.45,1.2,length(l3)))*on*max(.55*sh,G.w-1.));
+ // tears gather on the lower lid
+ float wet=X.y*smoothstep(4.6,.6,e.y-lo-1.1*sin(x*.5));ball=mix(ball,vec3(.86,.95,1.),wet*.72);ball+=X.y*.25*fLine(e.y-lo-3.6-1.0*sin(x*.5),.32,px);
+ // the lashes: an arch that grows outwards into a wing and folds round the corner of the eye
+ float under=x<15.5?up-1.4*o:wing,k=smoothstep(-px,px,T-e.y)*smoothstep(-px,px,e.y-under)*smoothstep(-18.9,-17.2,x)*(1.-smoothstep(mix(28.,WING.w,o)-px,mix(28.,WING.w,o)+px,x));
+ vec3 ink=mix(vec3(.130,.062,.105),vec3(.34,.15,.19),max(smoothstep(-13.,-18.,x)*.8,smoothstep(3.,-2.,e.y-wing)*smoothstep(16.,21.,x)*.55*o));ink=mix(ink,vec3(.225,.115,.165),smoothstep(.35,1.,(e.y-up)/max(T-up,.1))*.55);
+ col=mix(col,ink,k);
+ col=mix(col,ball,in_);
+ // the edge of the lower lid, stronger outside
+ float lw=fLine(e.y-lo+.30,.26+.34*smoothstep(4.,17.,x),px)*smoothstep(-9.,-3.,x)*(1.-smoothstep(17.5,19.,x))*smoothstep(.10,.4,o);col=mix(col,vec3(.42,.20,.25),lw*(.22+.60*smoothstep(2.,15.,x))*(1.-k));
+ #ifndef MAN
+ if(o<.5){float n=1e3;vec2 z=vec2(x,e.y-shut);for(int i=0;i<3;i++){float j=float(i);vec2 a_=vec2(12.5+5.*j,.6),b_=a_+vec2(3.6+.5*j,mix(-3.8,-4.6,E.y)+j*.9),d_=b_-a_;float h_=clamp(dot(z-a_,d_)/dot(d_,d_),0.,1.);n=min(n,length(z-a_-d_*h_)-.62*(1.-h_));}col=mix(col,vec3(.150,.070,.115),(1.-smoothstep(-px,px,n))*(1.-smoothstep(.10,.45,o)));}
+ #endif
+ // the fold of the lid
+ float fy=T+mix(3.6,2.7,o)-.02*(x+4.)*(x+4.);col=mix(col,vec3(.70,.43,.42),fLine(e.y-fy,.30,px)*smoothstep(-17.5,-10.,x)*(1.-smoothstep(-1.,7.,x))*.72*(1.-E.y*.5));
+ return col;}
+vec3 vBrow(vec3 col,vec2 p,float side,vec4 B,float px){
+ vec2 e=vec2(p.x*side-EX,p.y-EY);if(e.x<-30.||e.x>34.||e.y<8.||e.y>56.)return col;
+
+ #ifdef MAN
+ vec2 a=vec2(-20.0-B.w*3.4,20.4+B.x*6.4),c=vec2(22.0-B.w*.8,31.0+B.y*6.4-B.w*.5),b=vec2(-1.,mix(a.y,c.y,.5)+4.4+B.z*5.);
+ vec2 d=fBez(e,a,b,c);float w=2.15*smoothstep(-.10,.14,d.y)*mix(1.,.30,smoothstep(.30,1.,d.y));
+ #else
+ vec2 a=vec2(-19.0-B.w*3.4,28.6+B.x*6.4),c=vec2(22.5-B.w*.8,31.6+B.y*6.4-B.w*.5),b=vec2(-1.5,mix(a.y,c.y,.5)+7.4+B.z*5.);
+ vec2 d=fBez(e,a,b,c);float w=1.30*smoothstep(-.06,.22,d.y)*mix(1.,.34,smoothstep(.35,1.,d.y));
+ #endif
+ vec3 h=mix(dHairA*.62,dHairA*.80,smoothstep(.2,.9,d.y));return mix(col,h,(1.-smoothstep(w-px,w+px,d.x))*.96);}
+vec3 vMouth(vec3 col,vec2 p,vec4 A,vec4 B,float px){
+ vec2 m=vec2(p.x-B.x*3.,p.y-MY-B.w);float w=max(1.6,15.2*A.x*(1.-.62*A.w)),x=m.x/w;if(abs(x)>1.9||abs(m.y)>30.)return col;
+ float x2=min(x*x,1.),bend=A.z*(7.4*x2-4.2)*(1.-.75*A.w)+B.x*x*1.6,gap=A.y*15.,rnd=A.w;
+ // lips: a breath of rose
+ float lip=exp(-pow(x*1.35,2.)-pow((m.y-bend-.2)/(2.9+gap*.5),2.));col=mix(col,col*vec3(1.,.80,.80),lip*ROSE.x);
+ if(abs(x)>1.35)return col;
+ float lens=pow(max(0.,1.-x2),mix(.62,.5,rnd)),top=bend+gap*mix(.12+.10*max(0.,-A.z),.5,rnd)*lens,bot=bend-gap*mix(.88,.5,rnd)*lens;
+ float hole=smoothstep(-px,px,top-m.y)*smoothstep(-px,px,m.y-bot)*step(abs(x),1.)*smoothstep(.015,.07,A.y);
+ vec3 in_=mix(vec3(.50,.125,.17),vec3(.30,.060,.11),smoothstep(bot+gap*.2,top,m.y));
+ float ty=bot+gap*(.34+.10*B.z)+1.3*sin(x*3.1416+1.57)*B.z;in_=mix(in_,mix(vec3(.96,.50,.50),vec3(.84,.35,.40),smoothstep(ty-3.,ty,m.y)*.5),smoothstep(-px,px,ty-m.y)*B.z);
+ float th=min(gap*.30,3.4)*B.y,te=smoothstep(-px,px,m.y-(top-th*(1.-.25*x2)));in_=mix(in_,vec3(.99,.975,.97)-vec3(.10,.10,.06)*smoothstep(.6,1.,abs(x)),te*step(.05,B.y));
+ float cl=smoothstep(1.2,1.6,B.y);in_=mix(in_,mix(vec3(.985,.965,.955),vec3(.70,.60,.63),max(fLine(m.y-(top+bot)*.5,.26,px),.55*fLine(abs(fract(x*2.5+.5)-.5)*w*.4,.14,px))),cl);
+ col=mix(col,in_,hole);
+ // the line between the lips, finest in the middle
+ float ln=min(abs(m.y-top),A.y>.02?abs(m.y-bot):1e3),soft=1.-smoothstep(.97,1.05,abs(x)),lw=mix(.64,.54,smoothstep(.02,.2,A.y))*mix(.62,1.10,smoothstep(.05,.66,abs(x)))*mix(1.,.30,smoothstep(.72,1.02,abs(x)));
+ vec3 ink=mix(vec3(.55,.25,.27),vec3(.40,.16,.20),smoothstep(0.,.25,A.y+abs(A.z)*.12));
+ col=mix(col,ink,(1.-smoothstep(lw-px,lw+px,ln))*soft*.95);
+ // the shade under the lower lip
+ return mix(col,vec3(.90,.62,.585),(1.-smoothstep(.45-px,.55+px,abs(m.y-bot+6.0+.06*m.x*m.x)))*(1.-smoothstep(2.6,5.2,abs(m.x)))*.62*(1.-A.w));}
+// k: how far it may be drawn on at all (not on the ears or under the jaw). v: towards the eye that looks
+vec3 visage(vec3 base,vec3 rest,vec3 v,float k){
+ if(k>.5)return base;vec2 p=rest.xy*1000.;float px=clamp(.75*max(length(dFdx(p)),length(dFdy(p))),.03,1.6);vec3 col=base;
+ // rose on the cheeks, always a little; more when she is shy
+ float bl=0.;for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec2 c=(p-vec2(s*45.,1494.5))/vec2(18.5,9.4);float d=dot(c,c);bl+=exp(-d*1.25);col=mix(col,vec3(.95,.46,.47),fXA(p-vec2(-s*4.,6.5),s,px)*fxA[7].x*smoothstep(.45,.9,fxA[7].x)*exp(-d*2.)*.75);}
+ col=mix(col,col*vec3(1.,.70,.70),min(1.,bl)*(ROSE.y+.62*fxA[7].x));
+ col=mix(col,col*vec3(1.,.90,.885),exp(-dot((p-vec2(0.,1488.))/vec2(8.,6.),(p-vec2(0.,1488.))/vec2(8.,6.)))*.55);
+ col*=1.-fxA[7].z*vec3(.20,.17,.06)*smoothstep(1500.,1552.,p.y);
+ // the nose: one short stroke, one light
+ {vec2 n=p-vec2(-.5,EY-29.4);float w=.52*(1.-smoothstep(1.4,3.4,abs(n.y)));col=mix(col,vec3(.70,.40,.39),(1.-smoothstep(w-px,w+px,abs(n.x+.05*n.y)))*step(abs(n.y),3.6)*.75);vec2 h=(p-vec2(1.3,EY-25.6))/vec2(1.15,1.7);col=mix(col,vec3(1.),(1.-smoothstep(.5,1.2,length(h)))*.75);}
+ col=vMouth(col,p,fxA[5],fxA[6],px);
+ vec2 par=clamp(v.xy/max(v.z,.25*length(v)),-1.3,1.3)*vec2(1.7,1.0);
+ float tn=v.x/length(v);col=vEye(col,p,-1.,fxA[0],fxA[2],fxA[7],par,max(0.,-tn),px);col=vEye(col,p,1.,fxA[1],fxA[2],fxA[7],par,max(0.,tn),px);
+ col=vBrow(col,p,-1.,fxA[3],px);col=vBrow(col,p,1.,fxA[4],px);
+ if(fxA[7].y>.55){float k=(fxA[7].y-.55)/.45;for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec2 q=vec2(p.x*s-46.5-.35*sin(p.y*.3),p.y);float w=2.1*smoothstep(1470.,1476.,q.y)*step(q.y,1503.)*k;float d=abs(q.x)-w;col=mix(col,vec3(.80,.92,1.),(1.-smoothstep(-px,px,d))*.62);col=mix(col,vec3(1.),fLine(q.x+.7,.3,px)*step(1476.,q.y)*step(q.y,1501.)*.8*k);}}
+ if(fxA[7].w>.02){vec2 q=p-vec2(-58.,1500.-9.*fract(fxA[7].w));float d=length(q*vec2(1.,mix(1.,.55,step(0.,q.y))))-3.1*smoothstep(0.,.15,fract(fxA[7].w));col=mix(col,vec3(.74,.88,.99),(1.-smoothstep(-px,px,d))*.85);col=mix(col,vec3(1.),1.-smoothstep(.5,1.1,length(q-vec2(-.8,-.6))));}
+ return col;}
+`
+/* ---- his new head, set into the opening his old face leaves: the hair, the ears, the neck and everything below stay the game's own ---- */
+function graft(base,man,at){const a=base.attributes,n=a.position.count,m=man.n,g=new T.BufferGeometry(),grow=(k,z,C,norm,fill)=>{const o=new C((n+m)*z);if(a[k])o.set(a[k].array.subarray(0,n*z));fill(o,n*z);g.setAttribute(k,new T.BufferAttribute(o,z,norm))}
+ grow('position',3,Float32Array,false,(o,i)=>o.set(man.P,i));grow('normal',4,Int8Array,true,(o,i)=>o.set(man.N,i));grow('uv',2,Uint16Array,true,(o,i)=>{for(let j=0;j<m;j++){o[i+j*2]=37183;o[i+j*2+1]=40927}});grow('skinIndex',4,Uint8Array,false,(o,i)=>o.fill(at,i));grow('skinWeight',4,Uint8Array,true,(o,i)=>{for(let j=0;j<m;j++)o[i+j*4]=255})
+ grow('tint',4,Uint8Array,true,(o,i)=>{for(let j=0;j<m;j++)o.set(man.skin,i+j*4)});grow('lock',4,Uint16Array,true,(o,i)=>o.set(man.K,i))
+ const ix=base.index.array,nb=base.groups[0].count,out=new Uint8Array(nb/3);for(const k of man.cut)out[k]=1;const o=[];for(let i=0;i<nb;i+=3)if(!out[i/3])o.push(ix[i],ix[i+1],ix[i+2]);const k=o.length;for(const v of man.T)o.push(v+n);g.setIndex(new T.BufferAttribute(new Uint16Array(o),1));g.addGroup(0,k,0);g.addGroup(k,o.length-k,1);return g}
+function his(out,ids,U){const g=graft(got.shape[0],man_(),ids.indexOf(0));dye(out.model.material[0],'dress-body',U,false,false);dye(out.model.material[1],'dress-face',U,false,true);inked(out.ink.material[1],'dress-ink');return g}
+/* ---- in the world the game may give its hero another body (the bear, the winter coat): then only the head of ours is shown in it. -> is he in such a suit? ---- */
+function hood(g){const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);const p=g.attributes.position,ix=g.index.array,a=[];for(const q of g.groups){const n=a.length;for(let i=q.start;i<q.start+q.count;i+=3)if(q.materialIndex||min(p.getY(ix[i]),p.getY(ix[i+1]),p.getY(ix[i+2]))>1.37)a.push(ix[i],ix[i+1],ix[i+2]);h.addGroup(n,a.length-n,q.materialIndex)}h.setIndex(new T.BufferAttribute(new Uint16Array(a),1));return h}
+function standIn(out,mine,bare,drop){let worn=out.model.geometry,crop=null;drop.push(()=>{if(crop)crop.dispose()});[out.model,out.ink].forEach((m,i)=>{let given=m.geometry;Object.defineProperty(m,'geometry',{configurable:true,enumerable:true,get:()=>given===got.shape[i]?mine():crop||(crop=hood(bare)),set(v){given=v;if(!i)worn=v}});drop.push(()=>{delete m.geometry;m.geometry=given})});return ()=>worn!==got.shape[0]}
 /* ---- an arm that holds something: put where it belongs after everything else has been worked out ----
    bones of the hero's rig: 4 upper arm, 3 forearm, 2 hand (left); 10, 9, 8 (right). Everything in the space of the group g */
 function makeArm(T,bones,g,axes,left){const V=T.Vector3,Q=T.Quaternion,M=T.Matrix4,[ia,ie,ih]=left?[4,3,2]:[10,9,8],A=bones[ia],E=bones[ie],H=bones[ih],inv=new Q(),P=b=>b.getWorldPosition(new V()),W=b=>b.getWorldQuaternion(new Q())
@@ -226,7 +356,7 @@ const keep=face=>{const a=all[mine]||(all[mine]={face:''});a.look=clean(look);a.
 /* ---- the choice, put into the dyes ---- */
 function colour(U,who,d){const h=HAIR[d.hair][1]||(who==='archer'?HERS_:HIS_);U.dHairA.value.set(...h[0]);U.dHairB.value.set(...h[1]);U.dHairC.value.set(...h[2]);U.dEye.value.set(...EYES[d.eye][1]);U.dEyeOn.value=d.eye===0?0:1
  const c=CLOTH[d.cloth][1];if(c){U.dCloth.value.set(...c[0]);U.dTrim.value.set(...c[1]);U.dLeather.value.set(...c[2]);U.dStock.value.set(...c[3]);U.dOn.value.set(1,1,1,1)}else U.dOn.value.set(0,0,0,0)}
-const HERFACE='data:image/webp;base64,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' // her small picture as she comes, for whoever has none of his own yet
+const HERFACE='data:image/webp;base64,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' // her small picture as she comes, for whoever has none of his own yet
 /* ---- names: what the front door takes (the rule is the one in gate.js), and some to begin with ---- */
 const CALL={archer:[['ไอริส','ลูน่า','มิรา','เซเลน','อาเรีย','เอลิน','ฟีน่า','ลิเลีย','ฮานะ','ยูกิ','โซเฟีย','อาริน','ลิลลี่','เรน่า','ซาช่า','นารา','เมริน','โซระ','วิเวียน','ออโรร่า','โรซาลี','คลาร่า','เฟย์','ดารา'],['แสงจันทร์','ดาวเหนือ','ปีกเงิน','ลมหนาว','หิมะแรก','รุ่งอรุณ','ใบไม้ผลิ','ฝนดาว','กุหลาบขาว']],
  sword:[['คาเอล','เซน','เรย์','ไรเดน','เลออน','ไคโตะ','อาคิระ','โอริน','ไคล์','เอเดน','ฮายาเตะ','ซีค','ลูคัส','ไทกะ','ชิน','อัสลาน','เฟลิกซ์','ดันเต้','อัลวิน','เคนชิ','ราชัน','สิงหา','ภูผา','นที'],['สายฟ้า','ดาบเหล็ก','ลมกรด','พายุ','หมาป่าเงิน','มังกรฟ้า','เพลิงแดง','รัตติกาล','ดาวเหนือ']]}
@@ -244,7 +374,7 @@ void main(){float k=wC.a*3.,metal=step(.5,k)*step(k,1.5),hair=step(1.5,k)*step(k
  float w=.5+.5*sin(time*2.1+wW.y*7.);o=mix(o,c*(.98+.09*w)+pow(1.-nv,2.)*mix(.10,.22,glass),light);float al=mix(1.,mix(.66,.97,clamp(dot(c,vec3(.33))*1.9-1.02+pow(1.-nv,2.)*.5,0.,1.)),light*glass);
  gl_FragColor=vec4(o,al);}`
 // how a thing sits on him, whose hair is thicker: scale, up, forward, and how far it leans back
-const HERFIT={wreath:[1.125,-.004,.004,-.05],crown:[1.04,.010,0,0],witch:[1.03,.004,0,0],halo:[1,.012,0,0]},FIT={cat:[1.10,.004,.004,0],hare:[1.12,.006,0,0],wreath:[1.17,-.012,.012,-.03],halo:[1.10,.004,0,0],crown:[1.12,.012,.008,0],horn:[1.16,-.006,.014,0],witch:[1.17,-.004,.006,-.02],glasses:[1.0,0,.0015,0],angel:[1.12,.02,-.004,0],night:[1.12,.02,-.004,0],fairy:[1.10,.02,-.004,0]}
+const HERFIT={wreath:[1.125,-.004,.004,-.05],crown:[1.04,.010,0,0],witch:[1.03,.004,0,0],halo:[1,.012,0,0],glasses:[.92,-.0028,-.0115,0]},FIT={cat:[1.10,.004,.004,0],hare:[1.12,.006,0,0],wreath:[1.17,-.012,.012,-.03],halo:[1.10,.004,0,0],crown:[1.12,.012,.008,0],horn:[1.16,-.006,.014,0],witch:[1.17,-.004,.006,-.02],glasses:[.955,-.002,-.0065,0],angel:[1.12,.02,-.004,0],night:[1.12,.02,-.004,0],fairy:[1.10,.02,-.004,0]}
 class Wear{constructor(f){this.f=f;this.on={};this.t=random()*9;this.beat=0;this.u={lit:f.out.lit,tA:f.tA,tB:f.tB,dHairA:f.U.dHairA,dHairB:f.U.dHairB,time:{value:0},glass:{value:0}};const solid=new T.ShaderMaterial({uniforms:this.u,vertexShader:WEAR_V,fragmentShader:WEAR_F,side:T.DoubleSide}),glass=new T.ShaderMaterial({uniforms:{...this.u,glass:{value:1}},vertexShader:WEAR_V,fragmentShader:WEAR_F,side:T.DoubleSide,transparent:true,depthWrite:false});this.mat={solid,glass}}
  set(slot,k){const was=this.on[slot];if((was?was.k:'')===(k||''))return;if(was){for(const m of was.m)m.parent&&m.parent.remove(m);for(const m of was.own)m.dispose();delete this.on[slot]}const S=k&&open_().items[k];if(!S)return
   const f=this.f,b=f.bones[S.bone],i=f.out.model.skeleton.bones.indexOf(b);if(i<0)return;const inv=f.out.model.skeleton.boneInverses[i],o={k,m:[],own:[],inv,wing:S.wing},thin=k==='fairy',one=()=>{const m=new T.Mesh(S.g,thin?this.mat.glass:this.mat.solid);m.frustumCulled=false;m.matrixAutoUpdate=false;m.name='wear '+k;m.layers.mask=f.layers;if(thin)m.renderOrder=3;b.add(m);o.m.push(m);if(k!=='halo'&&!thin){const e=f.out.edge(m,k==='angel'?0x6d6a96:k==='glasses'?0x4a3218:0x1d1428);o.own.push(e.geometry,e.material)}return m}
@@ -259,7 +389,7 @@ const M4=T.Matrix4,m0=new M4(),m1=new M4(),m2=new M4()
 /* ---- her clothes over his bones: called for the figure on the dais and for the one in the world ---- */
 function change(out,bones,U,parts,far){const S=open_(),g=body(parts,null,far),h=hang(bones,out.model.skeleton,S),sk=h.skeleton,m=out.model.material,ink=out.ink.material
  dye(m[0],'girl-body',U,true,false);dye(m[1],'girl-face',U,true,true)
- for(const [i,k] of [[0,'girl-ink'],[1,'girl-ink1']]){const own=ink[i].onBeforeCompile;ink[i].onBeforeCompile=sh=>{own(sh);sh.vertexShader='attribute vec4 tint;varying vec4 vT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vT=tint;');sh.fragmentShader='varying vec4 vT;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vT.rgb,vT.a);')};ink[i].customProgramCacheKey=()=>k;ink[i].needsUpdate=true}
+ inked(ink[0],'girl-ink');inked(ink[1],'girl-ink1')
  if(!far)out.model.geometry=out.ink.geometry=g;const B=out.model.bindMatrix.clone();out.model.bind(sk,B);out.ink.bind(sk,B);return {geo:g,swing:h.swing,made:h.made,skeleton:sk}}
 /* ---- one of the two on the dais ---- */
 const HOLD={w:new V(.345,1.035,.105),p:new V(.35,-.75,-.55),a:new V(.80,-.10,.58),m:new V(-.58,0,.80)}
@@ -267,7 +397,7 @@ class Figure{constructor(who,sun){const N=got.nodes;this.who=who;this.layers=1<<
   const ids=this.ids=got.ids.slice(),out=this.out=VAN({T,data:got.van,bones,ids,light:got.light,drop:got.drop,sun});this.tA={value:new V(1,1,1)};this.tB={value:new V(1,1,1)};this.U=dyes(T)
   this.g=new T.Group();this.g.rotation.order='YXZ';this.g.add(out.model,out.ink);this.stand=new T.Group();this.stand.add(this.g)
   if(who==='archer'){this.parts={ribbon:1,wing:1,quiver:1,bow2:1};Object.assign(this,change(out,bones,this.U,this.parts));this.armL=makeArm(T,bones,this.g,got.van.axes,true);this.armR=makeArm(T,bones,this.g,got.van.axes,false);this.draw=null;this.dw=0}
-  else{dye(out.model.material[0],'dress-body',this.U,false,false);dye(out.model.material[1],'dress-face',this.U,false,true);if(got.blade){const s=this.sword=new T.Group();s.scale.set(.93,1.10,.95);s.add(got.blade.clone());s.children[0].visible=true;s.traverse(m=>{m.layers.mask=this.layers});this.g.add(s)}}
+  else{this.geo=out.model.geometry=out.ink.geometry=his(out,ids,this.U);if(got.blade){const s=this.sword=new T.Group();s.scale.set(.93,1.10,.95);s.add(got.blade.clone());s.children[0].visible=true;s.traverse(m=>{m.layers.mask=this.layers});this.g.add(s)}}
   bones[0].scale.setScalar(got.bones[0].scale.x||1.22);for(const m of [out.model,out.ink])m.layers.mask=this.layers
   this.soul=new got.AL.Alive({cls:who});this.wear=new Wear(this);this.spin=0;this.eye={x:0,y:1.4,z:4,w:2.4,far:14,face:'smile'};this.bladeQ=[0,0,0,1]
   this.I={x:0,y:0,z:0,yaw:0,speed:0,air:0,vy:0,act:false,down:false,hp:1,see:[this.eye],danger:null,friend:false,talking:false,strong:false,beat:9,wind:[.9,.35],windy:.8,blade:this.bladeQ,eye:null,ground:()=>0,pose:(L,hip)=>{for(let i=0;i<got.RIG.length;i++){const q=bones[got.RIG[i]].quaternion;L[i*4]=q.x;L[i*4+1]=q.y;L[i*4+2]=q.z;L[i*4+3]=q.w}const p=bones[32].position;hip[0]=p.x;hip[1]=p.y;hip[2]=p.z}}
@@ -596,19 +726,21 @@ class Page{
 /* ---- into the world: the hero the player walks with gets the body, colours and things of whoever is signed in. The moves, the numbers and what is saved
    stay the game's own; other players still see him as before. Everything hangs on two calls the game makes every frame (tone, frame), and all of it can be
    taken off again: another ID on the same phone may have another hero ---- */
-let worn=null,face_='' // what he has on now
+let worn=null,face_='',tints=null // what he has on now; the dyes are one and the same set all the time, because a shader that was built once is not built again for him
 // the small picture in the corner; without one of ours, the game's own
 const own_=()=>{const F=got.santa&&got.santa.faces,b=document.getElementById('face');return F&&F[b&&b.getAttribute('aria-pressed')==='true'?1:0]||''}
 function small(face){face_=face;const pic=document.getElementById('pic'),b=document.getElementById('face');if(!pic)return;const src=face||own_();if(src)pic.src=src;if(!small.on&&b){small.on=1;b.addEventListener('click',()=>setTimeout(()=>{if(face_)pic.src=face_}))}}
-function world(){const id=now_(),L=lookOf(id),who=L.who,d=L[who],plain=who==='sword'&&plain_(d),key=plain?'':JSON.stringify([who,d]),out=got.hero,bones=got.bones,soul=got.show&&got.show.soul,g=got.show&&got.show.hero;if(!out||!soul||!g)return
+function world(){const id=now_(),L=lookOf(id),who=L.who,d=L[who],key=JSON.stringify([who,d]),out=got.hero,bones=got.bones,soul=got.show&&got.show.soul,g=got.show&&got.show.hero;if(!out||!soul||!g)return
  small(faceOf(id));if((worn?worn.key:'')===key)return
- if(worn){const w=worn;worn=null;w.undo()}if(plain)return
- const f={who,bones,out,U:dyes(T),layers:out.model.layers.mask,tA:{value:new V(1,1,1)},tB:{value:new V(1,1,1)}},own={tone:out.tone,frame:out.frame,cls:soul.cls,n:bones.length,pair:[out.model,out.ink].map(m=>({m,skin:m.skeleton,at:m.bindMatrix.clone()})),paint:[...out.model.material,...out.ink.material].map(m=>({m,f:m.onBeforeCompile,k:Object.getOwnPropertyDescriptor(m,'customProgramCacheKey'),d:m.defines}))}
+ if(worn){const w=worn;worn=null;w.undo()}
+ const f={who,bones,out,U:tints||(tints=dyes(T)),layers:out.model.layers.mask,tA:{value:new V(1,1,1)},tB:{value:new V(1,1,1)}},own={tone:out.tone,frame:out.frame,cls:soul.cls,n:bones.length,pair:[out.model,out.ink].map(m=>({m,skin:m.skeleton,at:m.bindMatrix.clone()})),paint:[...out.model.material,...out.ink.material].map(m=>({m,f:m.onBeforeCompile,k:Object.getOwnPropertyDescriptor(m,'customProgramCacheKey'),d:m.defines}))}
  const drop=[];worn={key,who,undo(){for(const q of drop.reverse())try{q()}catch(e){oops(e)}out.tone=own.tone;out.frame=own.frame;for(const q of own.paint){q.m.onBeforeCompile=q.f;if(q.k)Object.defineProperty(q.m,'customProgramCacheKey',q.k);else delete q.m.customProgramCacheKey;q.m.defines=q.d;q.m.needsUpdate=true}for(const q of own.pair)if(q.m.skeleton!==q.skin)q.m.bind(q.skin,q.at);bones.length=own.n;soul.cls=own.cls}}
  out.tone=function(a,b){own.tone.call(out,a,b);f.tA.value.copy(a);f.tB.value.copy(b)};colour(f.U,who,d)
- let before=null,after=null,suit=()=>out.model.geometry!==got.shape[0]
- if(who==='archer'){const h=her(f,d,g,drop);before=h.before;after=h.after;suit=h.suit;soul.cls='archer'}else{dye(out.model.material[0],'dress-body',f.U,false,false);dye(out.model.material[1],'dress-face',f.U,false,true)}
- f.wear=new Wear(f);drop.push(()=>f.wear.free());f.wear.set('head',d.head);f.wear.set('back',d.back)
+ let before=null,after=null,suit
+ try{
+ if(who==='archer'){const h=her(f,d,g,drop);before=h.before;after=h.after;suit=h.suit;soul.cls='archer'}else{const his_=his(out,got.heroIds,f.U);drop.push(()=>his_.dispose());suit=standIn(out,()=>his_,his_,drop)}
+ f.wear=new Wear(f);drop.push(()=>f.wear.free());f.wear.set('head',d.head);f.wear.set('back',d.back)}
+ catch(e){const w=worn;worn=null;w.undo();throw e} // then he is as the game made him
  // one thing on the head at a time: the bear's hood and the winter hat of the game come first
  const cap=bones[0].children.find(c=>c.name==='Winter cap'),top=()=>{const o=f.wear.on.head;if(!o)return;const on=!(suit()||cap&&cap.visible&&o.k!=='glasses');for(const m of o.m)m.visible=on}
  let last=0,bad=0;const safe=(q,A,dt)=>{if(!q||bad>5)return;try{q(A,dt)}catch(e){if(!bad++)oops(e)}}
@@ -616,11 +748,10 @@ function world(){const id=now_(),L=lookOf(id),who=L.who,d=L[who],plain=who==='sw
 function her(f,d,g,drop){const {out,bones}=f,rest=()=>{got.nodes.forEach((n,i)=>{if(n&&bones[i]){bones[i].position.copy(n.p);bones[i].quaternion.copy(n.q)}});g.updateMatrixWorld(true)};rest();const L=makeArm(T,bones,g,got.van.axes,true),R=makeArm(T,bones,g,got.van.axes,false)
  const on={};for(const [k] of EXTRA)if(d[k]&&!(k==='wing'&&d.head==='witch'))on[k]=1;const h=change(out,bones,f.U,{...on,[d.bow]:1},true),full=h.geo,bare=body(on,null,true);if(d.head==='witch'||d.head==='crown')bones[96].scale.setScalar(.001)
  // under the bear's hood only her head is seen, as it is with him
- let hood=null;const crop=()=>{if(hood)return hood;hood=new T.BufferGeometry();for(const k in bare.attributes)hood.setAttribute(k,bare.attributes[k]);const p=bare.attributes.position,ix=bare.index.array,a=[];for(const q of bare.groups){const n=a.length;for(let i=q.start;i<q.start+q.count;i+=3)if(q.materialIndex||min(p.getY(ix[i]),p.getY(ix[i+1]),p.getY(ix[i+2]))>1.37)a.push(ix[i],ix[i+1],ix[i+2]);hood.addGroup(n,a.length-n,q.materialIndex)}hood.setIndex(new T.BufferAttribute(new Uint16Array(a),1));return hood}
- let bow=true,worn=out.model.geometry;const pair=[out.model,out.ink].map((m,i)=>{let given=m.geometry;Object.defineProperty(m,'geometry',{configurable:true,enumerable:true,get:()=>given===got.shape[i]?bow?full:bare:crop(),set(v){given=v;if(!i)worn=v}});return ()=>{delete m.geometry;m.geometry=given}})
+ let bow=true;const suit=standIn(out,()=>bow?full:bare,bare,drop)
  const blade=got.blade&&got.blade.parent,me={bones,g,armR:R};let hold=0;const balls=[{b:0,o:[0,1.545,0],r:.115},{b:12,o:[0,1.30,-.055],r:.115},{b:12,o:[0,1.16,-.06],r:.120}].map(o=>({b:o.b,r:o.r,at:new V(),l:new V(...o.o).applyMatrix4(h.skeleton.boneInverses[h.skeleton.bones.indexOf(bones[o.b])])})),was=new V(1e9,0,0)
- drop.push(()=>{for(const q of pair)q();for(const b of h.made)b.parent&&b.parent.remove(b);for(const q of [full,bare,hood])q&&q.dispose();h.skeleton.dispose&&h.skeleton.dispose();if(blade)blade.visible=true})
- return {suit:()=>worn!==got.shape[0],before(A,dt){const e=A.emote&&A.emote.id,free=A.sword==='back'&&!A.sheath&&!A.draw,m=A.mode,carry=free&&(m==='stand'||m==='move'||m==='air')&&(!e||e==='wave'||e==='greet');bow=carry
+ drop.push(()=>{for(const b of h.made)b.parent&&b.parent.remove(b);for(const q of [full,bare])q.dispose();h.skeleton.dispose&&h.skeleton.dispose();if(blade)blade.visible=true})
+ return {suit,before(A,dt){const e=A.emote&&A.emote.id,free=A.sword==='back'&&!A.sheath&&!A.draw,m=A.mode,carry=free&&(m==='stand'||m==='move'||m==='air')&&(!e||e==='wave'||e==='greet');bow=carry
    // the sword of the game comes to her hand for a blow and is not seen while she carries the bow
    if(blade)blade.visible=A.sword==='hand'||!!A.sheath||!!A.draw;hold+=((carry&&m==='stand'?1:0)-hold)*(1-exp(-dt*9));if(!carry)return;if(hold>.004)L(HOLD.w,HOLD.p,HOLD.a,HOLD.m,hold);A.curl[2]=A.curl[3]=1;if(m==='stand'&&!e)Figure.prototype.aside.call(me)},
   after(A,dt){g.updateMatrixWorld(true);bones[0].getWorldPosition(v0);if(v0.distanceToSquared(was)>1.4)h.swing.new=true;was.copy(v0);for(const q of balls){q.at.copy(q.l);bones[q.b].localToWorld(q.at)}h.swing.step(dt,balls)}}}
