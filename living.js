@@ -23,7 +23,7 @@ const SRC={
  light:F+`uniform vec4 b;uniform vec2 z;void main(){vec3 o=texture2D(x,(p-b.xy)/b.zw).rgb*z.x;vec2 s=vec2(q.x+.12,(q.y+.02)*z.y);float an=atan(s.y,s.x),d=length(s)/z.y,a=.5+.5*sin(an*38.+1.3+sin(t*.17)*1.1),c=.5+.5*sin(an*17.+.4-t*.06);o+=vec3(1.,.90,.68)*((a*c*.26+.22)*exp(-d*1.65));gl_FragColor=vec4(o,1.);}`}
 const make=(k,f)=>{const g=gl.createProgram();for(const [y,s] of [[gl.VERTEX_SHADER,V],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(y);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(k+' '+gl.getShaderInfoLog(h));gl.attachShader(g,h)}gl.bindAttribLocation(g,0,'a');gl.linkProgram(g);const u={};for(let i=0,n=gl.getProgramParameter(g,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(g,i);u[a.name]=gl.getUniformLocation(g,a.name)}gl.useProgram(g);if(u.y)gl.uniform1i(u.y,1);P[k]={g,u}}
 function build(){for(const k in SRC)make(k,SRC[k]);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND)}
-const RAW={sway2:1,floor:1,m_body_m:1,m_head_m:1,m_arm_m:1,f_body_m:1,f_head_m:1,sway:1,glow:1,sh_p:1,sh_c:1}
+const RAW={sway2:1,floor:1,m_body_m:1,m_head_m:1,m_arm_m:1,f_body_m:1,f_head_m:1,sway:1,glow:1,sh_p:1}
 function put(k,im){const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!RAW[k]);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,RAW[k]?gl.NONE:gl.BROWSER_DEFAULT_WEBGL);const f=RAW[k]?gl.RGB:gl.RGBA;gl.texImage2D(gl.TEXTURE_2D,0,f,f,gl.UNSIGNED_BYTE,im);for(const [a,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,v);T[k]={x,w:im.naturalWidth,h:im.naturalHeight}}
 // one picture after another: unpacked, handed to the graphics chip, and let go before the next one comes
 const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
@@ -37,23 +37,12 @@ const over=()=>gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA),box=(u,x,y,w,h)=>quad
 // part of a sheet: r = [u0,v0,u1,v1]
 function pic(k,x,y,w,h,o={}){const u=use('pic');bind(k);const r=o.r||[0,0,1,1],r2=o.r2||r;gl.uniform4f(u.r,...r);gl.uniform4f(u.r2,...r2);gl.uniform4f(u.z,o.a??1,o.mix||0,o.air||0,0);if(o.turn!==undefined||o.sx!==undefined){const c=Math.cos(o.turn||0),s=Math.sin(o.turn||0),q=o.sx??1;quad(u,x+w/2,y+h/2,c*w*q,-s*h,s*w*q,c*h)}else quad(u,x+w/2,y+h/2,o.flip?-w:w,0,0,h)}
 const frac=v=>v-Math.floor(v),ss=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)}
-const EYE=865,LINE=1120,F0=1500,UP=1.05,D=2.95
-const CAT={x:-.045,z:.225,turn:.22,step:.271,speed:.42},PET=2.1,SIT=.36
+const REST=5 // the picture of his arm with the hand on his knee
 const CLOUDS=[['cA',1.02,1300,1000,-330,-10,1,0,3.2],['cA',.86,1300,1000,1210,60,1,1,2.6],['cB',.62,1200,620,669,-330,.95,0,5.5],['cC',.60,1040,420,108,-520,.9,0,7],['cC',.62,1040,420,1287,-640,.9,1,6]]
 const BALLOONS=[[1,980,-330,0],[2,560,150,.05],[3,1210,215,.05],[0,372,-150,0]],BIRDS=[[640,330,.42,0,9,13],[745,268,.36,0,9.6,11],[820,392,.30,0,8.6,12],[1090,150,.50,1,7.6,16],[1010,95,.36,1,8.3,15]]
 const LEAVES=[...Array(16)].map((_,i)=>{const r=k=>frac(Math.sin(i*127.1+k*311.7)*43758.5453);return {x:r(1),y:r(2),n:16+26*r(3)*(i%8===0?1.7:1),v:26+30*r(4),d:34+26*r(5),w:.6+1.3*r(6),p:r(7)*6.28,k:i%6,s:r(8)<.5?-1:1}})
 // the eyelids: open, half, shut, half
 const lid=(t,gap,off)=>{const q=(t+off)%gap,r=((Math.floor((t+off)/gap)*7)%3)*.5+q;return r>.9&&r<.95?1:r>=.95&&r<1.04?2:r>=1.04&&r<1.10?1:0}
-let walkFrom=2,arrive=4
-// how far the cat still has to go at a moment
-const left=t=>{const L=arrive-t,E=.9;return L<=0?0:CAT.speed*(L<E?.4*L+.6*L*L/(2*E):.7*E+(L-E))}
-function plan(){const x=(view[0]-EYE)/F0*(D-CAT.z);walkFrom=Math.max(.9,(CAT.x-x+.46)/Math.cos(CAT.turn));arrive=walkFrom/CAT.speed+.27+.15}
-function cat(t){const L=arrive-t;if(L>0){const r=left(t),x=CAT.x-r*Math.cos(CAT.turn),z=CAT.z-r*Math.sin(CAT.turn),d=D-z,f=Math.floor(frac(-r/CAT.step)*16+1e-6)%16;return {sheet:'cat_w',f,f2:f,mix:0,x:EYE+x*F0/d,y:LINE+UP*F0/d,k:(D-CAT.z)/d}}
- const s=-L,X={x:EYE+CAT.x*F0/(D-CAT.z),y:LINE+UP*F0/(D-CAT.z),k:1};if(s<SIT){const f=Math.min(3,Math.floor(s/SIT*4));return {sheet:'cat_w',f:16+f,f2:16+f,mix:0,...X}}
- const u=frac((s-SIT)/PET)*20,f=Math.floor(u)%20;return {sheet:'cat_p',f,f2:(f+1)%20,mix:u-Math.floor(u),pet:s-SIT,...X}}
-// both keep their eyes on it: how far each head has turned, 0 first sight .. 1 at his hand
-const soft=(f,t)=>{let s=0;for(let i=-3;i<=3;i++)s+=f(t+i*.075);return s/7},eyesM=t=>1-Math.pow(Math.min(1,left(t)/1.35),.75),eyesF=t=>{const r=left(t);return r>.8?Math.max(0,.5*(1.5-r)/.7):.5+.5*(.8-r)/.8}
-const cell=f=>{const x=f%5,y=Math.floor(f/5);return [x/5+.0004,y/4+.0004,(x+1)/5-.0004,(y+1)/4-.0004]}
 // k: which body part, at: place along its steps, w: weights of its other moves (wind, breath), dx,dy: moved as a whole, face: [sheet, box, picture, cover]
 function reel(k,at,w,dx,dy,face){const u=use('reel'),m=M[k],c=m.box,n=m.n,i=Math.min(n-1,Math.floor(at)),f=n>1?at-i:0,j=Math.min(n-1,i+1),st=n>1?2:0,K=m.k,pic=m.pic||null,A=[0,0,0,0],B=[0,0,0,0];for(let q=0;q<w.length;q++)A[st+q]=B[st+q]=w[q]*K[st+q];if(st){A[0]=f*K[0];B[1]=(1-f)*K[1]}
  let b=c,F=[pic?pic[i]:i,pic?pic[j]:j,f],G=[m.cols,m.rows,n,1],L=[i,j];if(face){b=face[1];F=[face[2],0,0];G=[face[4],1,n,face[3]];const last=i===n-1;L=[n-1,0];if(!last)for(let q=0;q<4;q++)A[q]=B[q]}
@@ -64,17 +53,15 @@ function draw(t){if(!ready)return;now=t;G=null;gl.viewport(0,0,canvas.width,canv
  {const [n,w,h]=M.birds;BIRDS.forEach(([x,y,s,fl,f,v],i)=>{const span=2300,X=-250+(((x+250)+(fl?-1:1)*v*3.2*t)%span+span)%span,g=frac(t*f*.17+i*.37),glide=frac(t*.11+i*.29)<.35?.22+.04*Math.sin(t*3+i):g,j=Math.floor(glide*n)%n;pic('birds',X,y+Math.sin(t*.8+i*2)*14,w*s*2,h*s*2,{r:[j/n,0,(j+1)/n,1],flip:fl})})}
  if(vy+vh>M.street[3]){const u=use('ground'),b=M.floor;bind('floor');gl.uniform4f(u.b,b[0],b[1],b[2]-b[0],b[3]-b[1]);gl.uniform1f(u.g,cam);box(u,b[0],b[1],b[2]-b[0],b[3]-b[1])}
  for(const [k,z] of [['side','sway2'],['street','sway']]){if(k==='side'&&vx+vw<M.street[2]-14)continue;const u=use('town'),b=M[k];bind(k,z);gl.uniform4f(u.b,b[0],b[1],b[2]-b[0],b[3]-b[1]);gl.uniform1f(u.g,cam);box(u,b[0],b[1],b[2]-b[0],b[3]-b[1])}
- const c=cat(t),X0=EYE+CAT.x*F0/(D-CAT.z),Y0=LINE+UP*F0/(D-CAT.z),place=b=>[c.x+(b[0]-X0)*c.k+cam*c.k*D/(D-CAT.z),c.y+(b[1]-Y0)*c.k,(b[2]-b[0])*c.k,(b[3]-b[1])*c.k]
- gl.blendFunc(gl.ZERO,gl.SRC_COLOR);{const u=use('dark');gl.uniform4f(u.z,1,0,0,0);bind('sh_p');const b=M.sh_p;box(u,b[0]+cam,b[1],b[2]-b[0],b[3]-b[1]);bind('sh_c');box(u,...place(M.sh_c))}over()
- const ph=t*1.9,wa=.95+.35*Math.sin(t*.43)+.15*Math.sin(t*1.1),pet=c.pet,N=M.m_arm.b0,touch=arrive+SIT
+ gl.blendFunc(gl.ZERO,gl.SRC_COLOR);{const u=use('dark');gl.uniform4f(u.z,1,0,0,0);bind('sh_p');const b=M.sh_p;box(u,b[0]+cam,b[1],b[2]-b[0],b[3]-b[1]);}over()
+ const ph=t*1.9,wa=.95+.35*Math.sin(t*.43)+.15*Math.sin(t*1.1)
  // she stands and looks on
- {const w=[Math.cos(ph)*wa,Math.sin(ph)*wa],br=.5-.5*Math.cos(t*1.35+1),h=M.f_head,q=soft(eyesF,t+.12),at=(h.n-1)*Math.min(1,q)-(pet!==undefined?.42*(.5-.5*Math.cos(pet*1.5)):0),dx=cam+br*h.breath[0],dy=br*h.breath[1];reel('f_body',0,[...w,br],cam,0);reel('f_head',at,w,dx,dy);const e=q>.995?lid(t,3.7,1.1):0;if(e)reel('f_head',at,w,dx,dy,['f_face',M.f_face,e-1,1,2])}
- // he calls it, then his hand goes from the forehead over the crown to the neck, again and again
- {const w=[Math.cos(ph+.8)*wa*1.9,Math.sin(ph+.8)*wa*1.9],br=.5-.5*Math.cos(t*1.7),h=M.m_head,q=soft(eyesM,t+.10),s=pet===undefined?0:pet,at=(h.n-1)*Math.min(1,q)-(pet!==undefined?.55*(.5-.5*Math.cos(2*Math.PI*pet/PET+.4))*ss(0,.5,pet):0),dx=cam+br*h.breath[0],dy=br*h.breath[1]
+ {const w=[Math.cos(ph)*wa,Math.sin(ph)*wa],br=.5-.5*Math.cos(t*1.35+1),h=M.f_head,at=h.n-1-.42*(.5-.5*Math.cos(t*.8)),dx=cam+br*h.breath[0],dy=br*h.breath[1];reel('f_body',0,[...w,br],cam,0);reel('f_head',at,w,dx,dy);const e=lid(t,3.7,1.1);if(e)reel('f_head',at,w,dx,dy,['f_face',M.f_face,e-1,1,2])}
+ // he kneels beside her, a hand on his knee; now and then he smiles with his eyes shut
+ {const w=[Math.cos(ph+.8)*wa*1.9,Math.sin(ph+.8)*wa*1.9],br=.5-.5*Math.cos(t*1.7),h=M.m_head,at=h.n-1-.45*(.5-.5*Math.cos(t*.62)),dx=cam+br*h.breath[0],dy=br*h.breath[1]
   reel('m_body',0,[w[0]*.6,w[1]*.6,br],cam,0);reel('m_head',at,w,dx,dy)
-  if(q>.995){const v=s%(PET*3),a=.42,z=PET*1.18;let e=v<a||v>z?0:v<a+.09||v>z-.09?3:4;if(!e){const b=lid(t,4.3,2.9);if(b&&(v>z+.3))e=b}if(e)reel('m_head',at,w,dx,dy,['m_face',M.m_face,e-1,1,4])}
-  const b=place(M.cat);pic(c.sheet,b[0],b[1],b[2],b[3],{r:cell(c.f),r2:cell(c.f2),mix:c.mix})
-  const L=touch-t,call=1+Math.cos(2*Math.PI*1.75*(L-1.15))*ss(0,.4,t),k=pet!==undefined?N+frac(pet/PET)*(M.m_arm.n-1-N):L>1.15?call:2+(N-2)*ss(1.15,0,L);reel('m_arm',Math.min(k,M.m_arm.n-1),[br],cam,0)}
+  {const v=t%11;let e=v>6.2&&v<8?(v<6.29||v>7.91?3:4):0;if(!e)e=lid(t,4.3,2.9);if(e)reel('m_head',at,w,dx,dy,['m_face',M.m_face,e-1,1,4])}
+  reel('m_arm',REST,[br],cam,0)}
  for(const l of LEAVES){const w=vw+160,h=vh*.80,x=vx-80+((l.x*w+l.v*t)%w),y=vy+vh*.18+((l.y*h+l.d*t)%h),k=ss(0,60,y-vy-vh*.18)*ss(vy+vh*.98,vy+vh*.9,y)*ss(125,190,Math.hypot(x+l.n/2-600,y+l.n/2-800))*ss(95,150,Math.hypot(x+l.n/2-965,y+l.n/2-1120));if(k<.01)continue;pic('leaves',x+Math.sin(t*l.w+l.p)*26,y+Math.cos(t*l.w*1.3+l.p)*9,l.n,l.n,{r:[l.k/6,0,(l.k+1)/6,1],turn:l.p+t*l.w*l.s*.8,sx:.35+.65*Math.abs(Math.cos(t*l.w*1.6+l.p)),a:k*.95})}
  // leaves over us at the upper corners, and round lights out of focus
  {const k=Math.min(vw,vh*1.1),g=Math.sin(t*.43)*.5+Math.sin(t*1.07)*.22;for(const [n,side,s,dx,dy,a] of [['bough',1,.44,-.05,-.055,.020],['bough',-1,.36,-.03,-.075,.024],['near',1,.27,-.13,.10,.034],['near',-1,.30,-.15,.12,.030]]){const [w,h]=M[n],W1=k*s,H1=W1*h/w,X=side>0?vx+dx*k:vx+vw-dx*k-W1;pic(n,X+g*k*.004*side,vy+dy*k,W1,H1,{turn:g*a*side,sx:side})}
@@ -83,9 +70,9 @@ function draw(t){if(!ready)return;now=t;G=null;gl.viewport(0,0,canvas.width,canv
 /* ---- framing: which part of the painting fills the screen ---- */
 let from=null,to=null,tv=0
 const mixv=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k)
-const api={view(r,ms=0,at=performance.now()){if(!ms||!to){to=from=r;view=r.slice();if(!t0||ms===-1)plan()}else{from=view.slice();to=r;tv=at;api.ms=ms}},
+const api={view(r,ms=0,at=performance.now()){if(!ms||!to){to=from=r;view=r.slice()}else{from=view.slice();to=r;tv=at;api.ms=ms}},
  size(w,h,dpr){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)},
- at(t){if(!ready)return;draw(t)},plan,get arrive(){return arrive},get ready(){return !!ready},
+ at(t){if(!ready)return;draw(t)},plan(){},get ready(){return !!ready},
  start(){if(dead||raf)return;t0=t0||performance.now();const loop=n=>{raf=dead?0:requestAnimationFrame(loop);if(to&&from!==to){const k=ss(0,1,(n-tv)/api.ms);view=mixv(from,to,k);if(k>=1)from=to}draw((n-t0)/1000)};raf=requestAnimationFrame(loop)},
  stop(){cancelAnimationFrame(raf);raf=0},end(){dead=true;ready=0;api.stop();for(const k in T){gl.deleteTexture(T[k].x);delete T[k]}for(const k in P){gl.deleteProgram(P[k].g);delete P[k]}canvas.width=canvas.height=1}}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=0});canvas.addEventListener('webglcontextrestored',()=>{if(!dead)bring().catch(()=>{})})
