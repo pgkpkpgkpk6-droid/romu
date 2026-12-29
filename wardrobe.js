@@ -50,6 +50,11 @@ function open_(){if(SHAPE)return SHAPE;const D=W.WARDROBE;W.WARDROBE=null;if(!D)
  for(const k in D.items){const o=D.items[k],m=o.n,q=new Uint16Array(m*3),r=new Uint8Array(m*4),c=new Uint8Array(m*4);for(let j=0;j<3;j++)p16(m,q,3,j);for(let j=0;j<3;j++)p8(m,r,4,j);for(let j=0;j<4;j++)p8(m,c,4,j);const g=new T.BufferGeometry();g.setAttribute('position',attr(spread(q,m,o.lo,o.rg),3));g.setAttribute('normal',attr(new Int8Array(r.buffer),4,true));g.setAttribute('paint',attr(c,4,true));g.setIndex(attr(tris(o.tri*3),1));items[k]={g,bone:o.bone,wing:o.wing,glow:o.glow}}
  // the bones of a skeleton are counted in its own order: his, then the ones that are only hers
  const order=[...got.ids,...got.van.bones.map(b=>b[0]).filter(i=>!got.ids.includes(i)),...D.extra.map(e=>e[0])],place=[];order.forEach((b,i)=>place[b]=i);for(let i=0;i<si.length;i++)si[i]=place[si[i]]||0
+ // A dedicated bow socket. Only remap vertices in the three bow groups, never her fingers.
+ for(const k of ['bow1','bow2','bow3']){
+  const [a,b]=D.group[k]
+  for(let i=a*3;i<b*3;i++)for(let j=ix[i]*4,h=j+4;j<h;j++)if(si[j]===place[2])si[j]=order.length
+ }
  const A={position:attr(spread(qp,n,D.lo,D.rg),3),normal:attr(new Int8Array(nr.buffer),4,true),uv:attr(uv,2,true),skinIndex:attr(si,4),skinWeight:attr(sw,4,true),tint:attr(ti,4,true),lock:attr(lk,4,true)},index=attr(ix,1),far={index:attr(lx,1),...D.lite}
  return SHAPE={A,index,far,order,items,group:D.group,nb:D.nb,tri:D.tri,extra:D.extra,bow:D.bow}}
 // two bodies more for whoever stands farther off: far fewer triangles on the same points. a from five metres on, b from sixteen; head: the same for his new head
@@ -78,6 +83,7 @@ function hang(bones,old,S){const inv=old.boneInverses.map(m=>m.clone()),list=old
  const at=id=>new V(...S.extra.find(e=>e[0]===id)[2]),sw=new Swing(),put=(id,tip,o)=>sw.add(bones[id],tip.sub(at(id)),o)
  put(88,at(89),{stiff:16,drag:.09,wind:.35});put(89,at(90),{stiff:9,drag:.07,wind:.6});put(90,at(91),{stiff:6.5,drag:.06,wind:.9});put(91,new V(-.250,1.170,-.105),{stiff:5.5,drag:.06,wind:1.3})
  for(const [a,b,s] of [[92,93,1],[94,95,-1]]){put(a,at(b),{stiff:20,drag:.11,wind:.25});put(b,new V(s*.085,1.400,.080),{stiff:12,drag:.10,wind:.55})}
+ const socket=new T.Bone();socket.name='ArcherBow';bones[2].add(socket);socket.add(bones[97]);list.push(socket);inv.push(inv[list.indexOf(bones[2])].clone());made.push(socket)
  put(96,new V(-.030,1.722,.036),{stiff:26,drag:.05,wind:1.1});return {swing:sw,made,skeleton:new T.Skeleton(list,inv)}}
 /* ---- cloth, hair and eyes that can be dyed ----
    The hero's own shader stays as it is. What is added: a second "look" with the same light, whose colours come from the dyes, and for her the places
@@ -744,6 +750,15 @@ const AIM={e:[.86,0,.28,0],i:.98,b:[-.70,.35,.05,.45],m:[.76,0,.10,0]} // her fa
 class Bowman{
  // bones, g: the space she stands in, skeleton: hers, soul: what moves her, mask and mat: how her arrow is drawn
  constructor(o){Object.assign(this,o);const b=this.bones,g=this.g,ax=got.van.axes,sk=this.skeleton,inv=this.inv=i=>sk.boneInverses[sk.bones.indexOf(b[i])],B=SHAPE.bow;this.L=makeArm(T,b,g,ax,true);this.R=makeArm(T,b,g,ax,false);if(got.AL.FACE&&!got.AL.FACE.aim)got.AL.FACE.aim=AIM
+  this.socket=sk.bones[sk.bones.length-1]
+  this.handAxes=[2,8].map(i=>new V(...ax[i][0]).transformDirection(inv(i)))
+  this.wristDelta=new Q();this.wristParent=new Q();this.fore=new V();this.forward=new V();this.tmpPos=new V()
+  const basis=new M4().makeBasis(new V(...B.x),new V(...B.y),new V(...B.z))
+  const back=new M4().makeBasis(new V(0,0,-1),new V(.64,.768375,0),new V(.768375,-.64,0))
+  this.sling=inv(12).clone().multiply(back.setPosition(.012,1.113,-.273)).multiply(basis.setPosition(...B.hold).invert()).multiply(inv(2).clone().invert())
+  this.slingQ=new Q().setFromRotationMatrix(this.sling).normalize()
+  this.slingP=new V(.012,1.113,-.273).applyMatrix4(inv(12))
+  this.returnTime=0;this.rackPos=new V();this.rackQ=new Q();
   this.grip=new V(...B.hold).applyMatrix4(inv(2));this.nock0=b[97].position.clone();const p8=new V().setFromMatrixPosition(inv(8).clone().invert()),[al,pl]=ax[8].map(v=>new V(...v));this.held=p8.addScaledVector(al,.092).addScaledVector(pl,.008).applyMatrix4(inv(8))
   g.updateMatrixWorld(true);const P=i=>at_(b[i],g);this.arm=P(4).distanceTo(P(3))+P(3).distanceTo(P(2));this.chest0=new Q().setFromRotationMatrix(inv(12));this.head0=new Q().setFromRotationMatrix(inv(0)) // from her space at rest into the chest, and into the head
   // the game describes a hand that holds a sword by the blade: which blade belongs to a hand that lies like this
@@ -754,19 +769,29 @@ class Bowman{
  bladeOf(al,pl){const a=al.clone().normalize(),p=pl.clone().addScaledVector(a,-pl.dot(a)).normalize(),t=new V().crossVectors(a,p),e=this.K.elements,c=i=>new V().addScaledVector(a,e[i*4]).addScaledVector(p,e[i*4+1]).addScaledVector(t,e[i*4+2]);return [c(1),c(0)]}
  // the game asks while it works out how she stands, walks or leaps. Given back: how to leave her alone again
  join(){const me=this,o=this.soul,P=Object.getPrototypeOf(o);let bad=0;const safe=f=>{if(bad<4)try{f()}catch(e){if(!bad++)oops(e)}}
-  o.idle=function(dt,I,c,tired){const f=P.idle.call(this,dt,I,c,tired);safe(()=>me.stand(this,dt,I,c));return f};const face=P.feelFace;if(face)o.feelFace=function(dt,I,ex,tired){return face.call(this,dt,I,me.look(this,ex),tired)};o.breathe=function(dt,B,tired){safe(()=>me.carry(this,dt,B,this.c));return P.breathe.call(this,dt,B,tired)};return()=>{delete o.idle;delete o.breathe;delete o.feelFace}}
+  o.frame=function(dt,I){
+   if(!I.act && this.sword==='hand' && !me.sword){this.sword='back';this.armedT=this.sheath=this.draw=0;this.guard.x=this.guard.v=0}
+   return P.frame.call(this,dt,I)
+  }
+  o.idle=function(dt,I,c,tired){const f=P.idle.call(this,dt,I,c,tired);safe(()=>me.stand(this,dt,I,c));return f};const face=P.feelFace;if(face)o.feelFace=function(dt,I,ex,tired){return face.call(this,dt,I,me.look(this,ex),tired)};o.breathe=function(dt,B,tired){safe(()=>me.carry(this,dt,B,this.c));return P.breathe.call(this,dt,B,tired)};return()=>{delete o.frame;delete o.idle;delete o.breathe;delete o.feelFace}}
  // she does not shout as he does with the sword: eyes on the mark, and only the last arrow takes a breath with it
  look(o,ex){const M=o===this.soul&&o.mode==='act'&&this.M;if(!M)return ex;const t=this.t,b=M.arrows.find(a=>a.big);return b&&t>b.loose&&t<b.loose+.30?'shout':b&&t>b.nock&&t<=b.loose?'grim':'aim'}
  // is the bow in her hand? Not while she dances, sits or lies there
  holds(o){const e=o.emote&&o.emote.id,m=o.mode;return !this.sword&&(m==='act'||(m==='stand'||m==='move'||m==='air')&&(!e||e==='wave'||e==='greet'))}
  stand(o,dt,I,c){const CH=got.AL.CH,S0=got.AL.STAND.archer,gu=clamp(o.guard.x),go=(v,to,r)=>v+(to-v)*(1-exp(-r*dt)),e=o.emote&&o.emote.id
-  if(o.weightTo>0)o.weightTo=-o.weightTo // the bow hangs on her left, so it is the right leg that carries her
+  if(!e&&!o.gest&&!o.sheath&&o.gw<.05&&o.weary.x<.1){
+   const relaxed=got.AL.STAND.sword
+   for(const n of ['L','Lp','La','Lb','Lc','Lw','Ls']){
+    const j=CH[n][0],src=S0[n]||[]
+    for(let i=0;i<src.length;i++)c[j+i]+=((relaxed[n]?.[i]||0)-src[i])*(1-gu)
+   }
+  }
   this.pose_=go(this.pose_===undefined?1:this.pose_,e&&e!=='wave'&&e!=='greet'||o.weary.x>.3?0:1,5)
   const k=this.pose_;for(const n in STANCE){const i=CH[n][0],a=STANCE[n],b=S0[n]||[],w=WATCH[n];for(let j=0;j<a.length;j++){c[i+j]+=(a[j]-(b[j]||0))*k*(1-gu);c[i+j]+=(w[j]-c[i+j])*gu}}if(gu)c[CH.hip[0]+1]+=.006*sin(o.time*6)*gu
   // now and then a hand on her hip
   const idle=!e&&!o.gest&&o.gw<.05&&!o.sheath&&gu<.05&&o.weary.x<.1&&!o.landing;this.wait_=(this.wait_===undefined?2.2:this.wait_)-dt;if(this.wait_<0){this.akimbo=!this.akimbo;this.wait_=this.akimbo?9+9*random():5+6*random()}
   const hip=this.hip=go(this.hip,idle&&this.akimbo?1:0,idle?3.4:8);if(hip>.004){const u=ease(hip);for(const n in AKIMBO){const i=CH[n][0];AKIMBO[n].forEach((v,j)=>c[i+j]+=(v-c[i+j])*(n==='R'||n==='Rw'||n==='Rc'||n==='Rs'||n==='Rp'?u:c[CH.Rw[0]]<.02||hip>.3?1:u))}}}
- carry(o,dt,B,c){const m=o.mode;if(!this.holds(o))return;const CH=got.AL.CH,iL=CH.L[0],iR=CH.R[0],X=B.X,gu=m==='stand'?clamp(o.guard.x):0
+ carry(o,dt,B,c){const m=o.mode;if(!this.holds(o)||m!=='act')return;const CH=got.AL.CH,iL=CH.L[0],iR=CH.R[0],X=B.X,gu=m==='stand'?clamp(o.guard.x):0
   let k=CARRY.rest;const W=[...k.w,...k.p,...k.a,...k.m,k.s],to=(q,u)=>{const v=[...q.w,...q.p,...q.a,...q.m,q.s];for(let i=0;i<13;i++)W[i]+=(v[i]-W[i])*u}
   if(m==='move'){const f=clamp(((o.gv||0)-1.9)/2.1),sw=cos(T2*((o.phase||0)-.042));to(CARRY.walk,1);to(CARRY.run,ease(f));W[2]+=sw*mix(.055,.075,f);W[1]+=mix(.006,.018,f)*sw*sw;W[8]+=sw*.10}
   else if(m==='air')to(CARRY.air,1)
@@ -810,7 +835,40 @@ class Bowman{
    this.hand=quick?ease((u-.05)/.3):all>.95?ease((u-.25)/.4):.22*ease((u-.50)/.08)+.78*ease((u-.72)/.20);this.dir.copy(this.turned(b0.set(.44,-.89,-.10),new V())).lerp(line.clone().multiplyScalar(.5).addScaledVector(R2,.8).addScaledVector(UPW,.35),quick||all>.95?1:ease((u-.58)/.14)).lerp(line,ease((u-.72)/.24)).normalize();const g_=quick?.8:u<near?mix(.86,.15,ease(u/near)):u<.44?.15:mix(.15,.86,ease((u-.44)/.08));this.grasp=[g_,g_*.95]}}
  // everything stands where it will be drawn: the string goes with her fingers, the arrow with the string. dt: how long since the last picture
  after(dt,A){const b=this.bones,g=this.g,o=this.soul;this.clock+=dt;this.sing+=dt;this.lean+=(this.leanTo-this.lean)*(1-exp(-dt*11));const M=o.mode==='act'?this.M:null;if(!M&&this.M)this.stop();g.updateMatrixWorld(true)
-  if(!this.holds(o)){b[97].position.copy(this.nock0);if(this.arrow)this.arrow.show(false);return}
+  const socket=this.socket,ch=b[12]
+  if(!M||!this.holds(o)){
+   if(socket.parent!==ch){
+    ch.attach(socket)
+    this.rackPos.copy(this.grip).applyQuaternion(socket.quaternion).add(socket.position)
+    this.rackQ.copy(socket.quaternion);this.returnTime=dt>0&&this.wasShot ? .24 : 0
+   }
+   this.wasShot=false
+   this.returnTime=dt>0?max(0,this.returnTime-dt):0
+   const u=ease(1-this.returnTime/.24)
+   socket.quaternion.copy(this.slingQ);socket.position.copy(this.slingP)
+   if(this.returnTime){
+    socket.quaternion.slerp(this.rackQ,1-u)
+    socket.position.lerp(this.rackPos,1-u).addScaledVector(b1.set(.36,.08,-.06).transformDirection(this.inv(12)),.36*sin(PI*u))
+   }
+   socket.position.sub(b0.copy(this.grip).applyQuaternion(socket.quaternion))
+   socket.scale.setScalar(1);b[97].position.copy(this.nock0);socket.updateMatrixWorld(true);this.ready=0
+   if(this.arrow)this.arrow.show(false);return
+  }
+  // Constrain wrist flex after animation blending. Preserve the roll and the hand position.
+  for(let j=0;j<2;j++){
+   const h=b[j?8:2],p=h.parent,fore=h.getWorldPosition(this.fore).sub(p.getWorldPosition(this.tmpPos)).normalize()
+   const forward=this.forward.copy(this.handAxes[j]).transformDirection(h.matrixWorld)
+   const angle=forward.angleTo(fore),limit=.94
+   if(angle>limit){
+    const parent=this.wristParent.copy(p.getWorldQuaternion(bq))
+    const delta=this.wristDelta.setFromUnitVectors(forward,fore)
+    delta.slerp(q0.identity(),limit/angle).multiply(parent).premultiply(parent.invert())
+    h.quaternion.premultiply(delta).normalize();h.updateMatrixWorld(true)
+   }
+  }
+  this.wasShot=true
+  if(socket.parent!==b[2]){b[2].add(socket);socket.position.set(0,0,0);socket.quaternion.identity();socket.scale.setScalar(1);socket.updateMatrixWorld(true)}
+
   const rest=this.rest.copy(g.worldToLocal(b[2].localToWorld(b0.copy(this.nock0)))),grip=this.gripAt.copy(g.worldToLocal(b[2].localToWorld(b0.copy(this.grip)))),back=b1.copy(rest).sub(grip).normalize(),held=g.worldToLocal(b[8].localToWorld(new V().copy(this.held)))
   const ready=!M&&o.mode==='stand'&&o.sword==='hand'&&!o.sheath&&this.ready>.55,on=M?this.on:ready,n=this.n
   if(M){let i=0;for(const a of M.arrows){if(this.t>=a.loose&&!(this.gone>>i&1)){this.gone|=1<<i;this.last=this.clock-(this.t-a.loose);this.sing=this.t-a.loose;if(this.onloose)this.onloose(this,a,i,rest,grip)}i++}}
@@ -1248,7 +1306,7 @@ const CSS=u_(`
 #dressBack i{position:absolute;inset:-5% -4%;background:center 62%/cover no-repeat;will-change:transform}
 #dressBack:after{content:"";position:absolute;inset:0;background:radial-gradient(60% 85% at 40% 46%,#fff6ec66,#fff0 70%),linear-gradient(180deg,#8fa8ff2e,#fff0 30%,#fff0 62%,#5a63b04d)}
 #dress .drFloor{position:absolute;inset:0;touch-action:none;cursor:grab}#dress .drFloor.drHeld{cursor:grabbing}
-#dress .drName{position:absolute;left:calc(14u + var(--dl));top:10u;height:38u;display:flex;align-items:center;gap:8u;color:#fff;font-size:22u;line-height:1.2;filter:drop-shadow(0 2u 3u #16306066)}
+#dress .drName{position:absolute;left:calc(14u + var(--dl));top:4u;height:32u;display:flex;align-items:center;gap:8u;color:#fff;font-size:22u;line-height:1.2;filter:drop-shadow(0 2u 3u #16306066)}
 #dress .drName b{font-weight:600;-webkit-text-stroke:5u #1c3f86;paint-order:stroke fill;letter-spacing:.2u}
 #dress .drName:before,#dress .drName:after{content:"";width:26u;height:2.5u;border-radius:2u;background:linear-gradient(90deg,#ffe7a600,#f6c75a)}#dress .drName:after{transform:scaleX(-1)}
 #dress .drWho{position:absolute;left:calc(14u + var(--dl));top:58u;bottom:16u;width:112u;display:flex;flex-direction:column;gap:12u;justify-content:center}
@@ -1261,7 +1319,7 @@ const CSS=u_(`
 #dress .drTools{position:absolute;left:var(--fl);right:calc(100% - var(--fr));bottom:20u;display:flex;justify-content:space-between;pointer-events:none}#dress .drTools button{pointer-events:auto}
 #dress .drRound{display:grid;place-items:center;position:relative;width:44u;height:44u;border-radius:50%;color:#fff;--under:#2a63c8;background:radial-gradient(circle at 50% 18%,#9fd0ff,#3f86ec 42%,#1f55bd 78%);box-shadow:0 0 0 2u #fff3c9,0 0 0 4u #dca63f,0 0 0 5u #8a5d16,0 4u 9u 3u #13285a59,inset 0 2u 1u #ffffff80;transition:transform .12s,filter .12s}
 #dress .drRound svg{width:24u;height:24u;filter:drop-shadow(0 1u 0 #143b86)}#dress .drRound:active,#dress .drGo:active,#dress .drSoft:active{transform:scale(.94);filter:brightness(.95)}
-#dress .drHint{position:absolute;left:calc(18u + var(--dl));top:45u;white-space:nowrap;color:#fff;font-size:12u;font-weight:400;text-shadow:0 1u 3u #17315fd9,0 0 7u #17315fb3;transition:opacity .5s}#dress .drHint.drOff{opacity:0}
+#dress .drHint{position:absolute;left:calc(18u + var(--dl));top:34u;line-height:15u;white-space:nowrap;color:#fff;font-size:12u;font-weight:400;text-shadow:0 1u 3u #17315fd9,0 0 7u #17315fb3;transition:opacity .5s}#dress .drHint.drOff{opacity:0}
 #dress .drPlate{position:absolute;left:var(--cx);bottom:14u;transform:translateX(-50%);width:var(--pw);height:42u;border-radius:21u;display:flex;align-items:center;background:linear-gradient(180deg,#fffef8,#fff0cf);box-shadow:0 0 0 2u #fff6d2,0 0 0 4u #dca63f,0 0 0 5u #8a5d16,0 5u 12u 3u #13285a59,inset 0 -2u 3u #e9c98266}
 #dress .drPlate>b{flex:1;min-width:0;padding:0 16u;text-align:center;font-size:17u;font-weight:600;color:#17315f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dress .drCall{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:7u;padding:0 6u 0 15u;font-size:16u;color:#8a6428;border-radius:21u}#dress .drCall svg{width:18u;height:18u;flex:none;color:#b8842b;--under:#fff6df}
@@ -1269,6 +1327,7 @@ const CSS=u_(`
 #dress .drPlate:not(.drHas):not(.drTold):after{content:"";position:absolute;inset:-5u;border-radius:26u;border:2u solid #ffd66f;pointer-events:none;animation:drCalls 1.6s ease-out infinite}@keyframes drCalls{0%{transform:scale(1);opacity:.95}70%,100%{transform:scale(1.07,1.32);opacity:0}}
 #dress .drDie{display:grid;place-items:center;flex:none;width:34u;height:34u;margin-right:4u;border-radius:50%;color:#fff;--under:#2a63c8;background:radial-gradient(circle at 50% 18%,#9fd0ff,#3f86ec 42%,#1f55bd 78%);box-shadow:0 0 0 1.5u #1c4aa3,0 2u 4u #13285a40,inset 0 1.5u 1u #ffffff80;transition:transform .12s}#dress .drDie svg{width:21u;height:21u}#dress .drDie:active{transform:scale(.92)}#dress .drDie.drRoll svg{animation:drRolls .42s ease-out}@keyframes drRolls{from{transform:rotate(-200deg) scale(.7)}}
 #dress .drSay{position:absolute;left:var(--cx);bottom:66u;transform:translateX(-50%);max-width:300u;margin:0;padding:6u 14u;border-radius:14u;background:#c8374d;color:#fff;font-size:13.5u;text-align:center;box-shadow:0 0 0 2u #ffe3e6,0 4u 12u #13285a66}#dress .drSay:empty{display:none}
+#dress :is(.drPlate,.drTools){transition:opacity .16s}#dress.drAsks :is(.drGo,.drPlate,.drTools){opacity:0}
 #dress .drDim{position:absolute;inset:0;background:#0b1a47a6;animation:drIn .16s both}@keyframes drIn{from{opacity:0}}
 #dress .drAsk{position:absolute;left:50%;top:14u;transform:translateX(-50%);width:372u;box-sizing:border-box;margin:0;padding:10u 14u 9u;border-radius:20u;background:linear-gradient(180deg,#fffef9,#fff3d9);box-shadow:0 0 0 2u #fff6d2,0 0 0 4u #dca63f,0 0 0 5u #8a5d16,0 10u 26u 6u #0b1a4780;animation:drIn .16s both}
 #dress .drAsk label{display:block;margin:0 3u 6u;font-size:15u;color:#17315f}#dress .drAsk div{display:flex;align-items:center;gap:8u}#dress .drAsk .drDie{width:40u;height:40u;margin:0}
@@ -1279,15 +1338,15 @@ const CSS=u_(`
 #dress .drBox:before{content:"";position:absolute;inset:4u;border:1.5u solid #e3bb62;border-radius:14u;pointer-events:none}
 #dress .drTabs{position:absolute;right:100%;top:12u;margin-right:4u;display:flex;flex-direction:column;gap:5u}
 #dress .drTabs button{width:42u;height:42u;border-radius:14u 0 0 14u;color:#2b5cae;--under:#f4f8ff;background:linear-gradient(90deg,#fff,#dce9fb);box-shadow:0 0 0 2u #2f6fd6,0 3u 8u #17356640;display:grid;place-items:center;transition:width .18s,margin .18s}#dress .drTabs button svg{width:25u;height:25u}
-#dress .drTabs button[aria-selected=true]{width:49u;margin-left:-7u;color:#fff;--under:#2c69d2;background:linear-gradient(180deg,#6db2ff,#2c69d2 55%,#1f55bd);box-shadow:0 0 0 2u #fff1bf,0 0 0 4u #dba53c,0 4u 10u #17356659}#dress .drTabs button[hidden]{display:none}
+#dress .drTabs button[aria-selected=true]{width:49u;margin-left:calc(var(--u)*-7);color:#fff;--under:#2c69d2;background:linear-gradient(180deg,#6db2ff,#2c69d2 55%,#1f55bd);box-shadow:0 0 0 2u #fff1bf,0 0 0 4u #dba53c,0 4u 10u #17356659}#dress .drTabs button[hidden]{display:none}
 #dress .drTop{position:relative;display:flex;align-items:center;gap:7u;height:44u;padding:6u 12u 0 17u;flex:none}#dress .drTop b{font-size:17u;font-weight:600;color:#17315f}#dress .drTop em{flex:1;min-width:0;font-style:normal;font-weight:400;font-size:13u;color:#4d6796;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dress .drSoft{width:32u;height:32u;border-radius:50%;color:#2459b2;--under:#fff;background:linear-gradient(180deg,#fff,#d5e5fb);box-shadow:0 0 0 1.5u #7fa9e6,0 2u 4u #17356633;display:grid;place-items:center;flex:none;transition:transform .12s}#dress .drSoft svg{width:19u;height:19u}
 #dress .drList{position:relative;flex:1;min-height:0;margin-bottom:6u;-webkit-mask-image:linear-gradient(#000 calc(100% - 14u),#0000);mask-image:linear-gradient(#000 calc(100% - 14u),#0000);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding:8u 15u 16u;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;gap:9u 9u;align-content:start}#dress .drList::-webkit-scrollbar{display:none}
-#dress .drList.drDots{grid-template-columns:repeat(4,1fr);gap:8u 6u;padding-top:10u}
+#dress .drList.drDots{grid-template-columns:repeat(4,1fr);gap:6u 6u;padding-top:10u}
 #dress .drList h3{grid-column:1/-1;margin:2u 0 -3u;font:600 13u/1.3 NineUI,system-ui,sans-serif;color:#4d6796}
 #dress .drList button{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
-#dress .drList small{font:400 11.5u/1.25 NineUI,system-ui,sans-serif;color:#2c4676;margin-top:4u;max-width:100%;text-align:center}
-#dress .drDots small{white-space:nowrap;max-width:none;margin-left:-5u;margin-right:-5u} /* a chosen name is bolder: it stays on one line */
+#dress .drList small{font:400 11.5u/1.25 NineUI,system-ui,sans-serif;color:#2c4676;margin-top:6u;max-width:100%;text-align:center}
+#dress .drDots small{white-space:nowrap;max-width:none;margin-top:9.5u} /* a chosen name is bolder: it stays on one line */
 #dress .drDot i{width:46u;height:46u;border-radius:50%;box-shadow:0 0 0 2.5u #fff,0 0 0 4u #a9c1e8,0 3u 6u 2u #1735662e;transition:transform .18s cubic-bezier(.2,1.5,.4,1)}
 #dress .drDot[aria-pressed=true] i{transform:scale(1.07);box-shadow:0 0 0 2.5u #fff,0 0 0 5.5u #f1b83f,0 0 0 6.5u #a9761f,0 3u 8u 3u #1735663d}
 #dress .drTile i{display:block;width:100%;height:75u;border-radius:13u;overflow:hidden;background:radial-gradient(70% 65% at 50% 42%,#fff,#fff0),linear-gradient(180deg,#cfe0fb,#eef5ff);box-shadow:0 0 0 1.5u #9dbbe9,inset 0 0 0 2u #fff;transition:transform .18s cubic-bezier(.2,1.5,.4,1);color:#8fa8d3}#dress .drTile i svg{width:34u;height:34u;margin:20u auto}#dress .drTile canvas{display:block;width:100%;height:100%}
@@ -1295,7 +1354,7 @@ const CSS=u_(`
 #dress .drList button[aria-pressed=true]:after{content:"";position:absolute;right:0;top:-3u;width:18u;height:18u;border-radius:50%;background:#2f9e62 center/11u no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 17l7 7L26 9' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");box-shadow:0 0 0 2u #fff}
 #dress .drDot[aria-pressed=true]:after{right:4u!important}
 #dress .drList button[aria-pressed=true] small{color:#17315f;font-weight:600}
-#dress .drGo{display:grid;place-items:center;position:absolute;right:calc(14u + var(--dr));bottom:14u;width:294u;height:46u;border-radius:23u;color:#fff;font-size:20u;letter-spacing:.3u;text-shadow:0 1.5u 0 #9b4a08,0 0 5u #a3510d99;background:linear-gradient(180deg,#ffe08a,#ffb63a 46%,#f58a1c 54%,#ee7a12);box-shadow:0 0 0 2u #fff6d2,0 0 0 4u #d99a2e,0 0 0 5.5u #8a5411,0 6u 14u 3u #17356659,inset 0 2u 2u #fffbe6;transition:transform .12s,filter .12s}
+#dress .drGo{display:grid;place-items:center;position:absolute;right:calc(14u + var(--dr));bottom:14u;width:294u;height:46u;border-radius:23u;color:#fff;font-size:20u;letter-spacing:.3u;text-shadow:0 1.5u 0 #9b4a08,0 0 5u #a3510d99;background:linear-gradient(180deg,#ffe08a,#ffb63a 46%,#f58a1c 54%,#ee7a12);box-shadow:0 0 0 2u #fff6d2,0 0 0 4u #d99a2e,0 0 0 5.5u #8a5411,0 6u 14u 3u #17356659,inset 0 2u 2u #fffbe6;transition:transform .12s,filter .12s,opacity .16s}
 #dress .drGo:before{content:"";position:absolute;left:14u;right:14u;top:4u;height:14u;border-radius:10u;background:linear-gradient(180deg,#ffffffa6,#ffffff1a)}
 #dress .drFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#dress,#dressBack,#dress *{transition:none!important;animation:none!important}}
@@ -1314,7 +1373,7 @@ class Page{
   const page=this.el=el('div',{id:'dress'});page.setAttribute('role','dialog');page.setAttribute('aria-label',this.new?'สร้างตัวละคร':'แต่งตัวละคร')
   const bt=(c,i,label,f)=>{const e=el('button',{type:'button',className:c,innerHTML:i?svg(ICON[i]):''});e.setAttribute('aria-label',label);e.title=label;e.onclick=f;return e}
   this.floor=el('div',{className:'drFloor'});this.who={};const who=el('div',{className:'drWho'});who.classList.add('drWho3');for(const k in CARD){const cv=el('canvas',{width:236,height:198}),e=el('button',{type:'button',className:CARD[k][0]},el('i',{},cv),el('span',{innerHTML:svg(ICON[CARD[k][1]])+WHO[k]}));e.onclick=()=>this.pick(k);this.who[k]={e,cv};who.append(e)}
-  this.tools=el('div',{className:'drTools'},bt('drRound','pose','โพสท่า',()=>this.pose()),bt('drRound','zoom','ซูมเข้าออก',()=>{this.near=!this.near;this.aim()}));this.hint=el('p',{className:'drHint',textContent:'ลากที่ตัวละครเพื่อหมุนดูรอบตัว'});this.hint.style.margin=0
+  this.tools=el('div',{className:'drTools'},bt('drRound','pose','โพสท่า',()=>this.pose()),bt('drRound','zoom','ซูมเข้าออก',()=>{this.near=!this.near;this.aim()}));this.hint=el('p',{className:'drHint',textContent:'ลากตัวละครเพื่อหมุนดู'});this.hint.style.margin=0
   this.head=el('b');this.now=el('em');this.list=el('div',{className:'drList'});this.tabs={};const tabs=el('div',{className:'drTabs'});tabs.setAttribute('role','tablist');for(const [k,t] of TABS){const e=this.tabs[k]=bt('',k,t,()=>this.open(k));e.setAttribute('role','tab');tabs.append(e)}
   this.box=el('section',{className:'drBox'},tabs,el('div',{className:'drTop'},this.head,this.now,bt('drSoft','dice','สุ่มชุด',()=>this.dice()),bt('drSoft','undo','คืนค่าเดิม',()=>this.fresh())),this.list)
   this.goB=el('button',{type:'button',className:'drGo',textContent:this.new?'เริ่มผจญภัย':'เสร็จแล้ว'});this.goB.onclick=()=>this.new?this.begin():this.done();this.flash=el('div',{className:'drFlash'})
@@ -1335,14 +1394,16 @@ class Page{
  call(v){this.name=v;this.said.textContent=v||'ตั้งชื่อตัวละคร';this.callB.setAttribute('aria-label',v?'ชื่อตัวละคร '+v+' แตะเพื่อเปลี่ยน':'ตั้งชื่อตัวละคร');this.plate.classList.toggle('drHas',!!v);this.tell('');this.trim()}
  tell(t){if(this.warn)this.warn.textContent=t}
  because(t){this.why.textContent=t||'ยาว 2-14 ตัวอักษร ใช้เว้นวรรคได้';this.askF.classList.toggle('drBad',!!t)}
- ask(t){if(this.sending||this.leaving)return;this.askIn.value=this.name;this.dim.hidden=this.askF.hidden=false;this.typing=true;this.tell('');this.because(t);this.spot();this.askIn.focus({preventScroll:true});const n=this.askIn.value.length;try{this.askIn.setSelectionRange(n,n)}catch{}for(const q of [80,300,600,1100])setTimeout(this.spots,q)}
+ ask(t){if(this.sending||this.leaving)return;this.askIn.value=this.name;this.dim.hidden=this.askF.hidden=false;this.typing=true;this.el.classList.add('drAsks');clearInterval(this.firmT);this.firm_(true);this.tell('');this.because(t);this.spot();this.askIn.focus({preventScroll:true});const n=this.askIn.value.length;try{this.askIn.setSelectionRange(n,n)}catch{}for(const q of [80,300,600,1100])setTimeout(this.spots,q)}
  written(){const v=tidy(this.askIn.value),t=fault(v);if(t){this.because(t);const c=this.askF.classList;c.remove('drNo');void this.askF.offsetWidth;c.add('drNo');this.askIn.focus({preventScroll:true});return}this.call(v);this.shut();if(this.s){const f=this.s.figs[look.who];if(!f.walk&&!f.move){f.gaze(3);f.play('wave')}f.soul.cheer(.6)}}
- shut(){this.askIn.blur();this.dim.hidden=this.askF.hidden=true;this.typing=false}
+ shut(){this.askIn.blur();this.dim.hidden=this.askF.hidden=true;this.typing=false;this.el.classList.remove('drAsks');const t0=performance.now();clearInterval(this.firmT);this.firmT=setInterval(()=>{if(innerWidth<this.w-1||innerHeight<this.h-1)if(performance.now()-t0<900)return;clearInterval(this.firmT);this.firm_(false)},60)}
+ // an Android phone makes the page shorter when its keyboard comes: nothing moves together, the keyboard simply lies over the lower half, as on an iPhone
+ firm_(on){this.firm=on;for(const e of [this.el,this.back]){e.style.height=on?this.h+'px':'';e.style.bottom=on?'auto':''}}
  // the middle of what the keyboard leaves free (turn.js answers for a phone that stands)
  spot(){if(!this.typing||this.over)return;const v=W.visualViewport,x=v?v.offsetLeft:0,y=v?v.offsetTop:0,w=v?v.width:innerWidth,h=v?v.height:innerHeight,f=this.askF,s=f.style,u=this.u||1;s.width=min(372*u,w-22)+'px';s.left=x+w/2+'px';s.top=y+max(7,min(h*.16,(h-f.offsetHeight)/2))+'px'}
  // the painted wall at once; what stands before it comes when it is ready
  cover(){document.head.append(this.css);document.body.append(this.back);void this.back.offsetWidth;this.back.classList.add('drOn')}
- fit(){const w=innerWidth,h=innerHeight;if(w===this.w&&h===this.h||this.typing&&this.w&&(w<this.w||h<this.h))return;this.w=w;this.h=h;const u=clamp(min(h/390,w/760),.72,2.4),s=this.el.style;s.setProperty('--u',u+'px');const a=getComputedStyle(this.probe),L=parseFloat(a.paddingLeft)||0,R=parseFloat(a.paddingRight)||0;s.setProperty('--dl',max(0,L-6)+'px');s.setProperty('--dr',max(0,R-6)+'px');const l=(14+112+10)*u+max(0,L-6),r=w-(14+294+54)*u-max(0,R-6);this.room=[l/w,r/w];s.setProperty('--cx',(l+r)/2+'px');{const p=clamp(r-l-118*u,140*u,224*u);s.setProperty('--pw',p+'px');this.el.classList.toggle('drSlim',p<196*u)}s.setProperty('--fl',l+10*u+'px');s.setProperty('--fr',r-10*u+'px');this.u=u;this.trim()}
+ fit(){const w=innerWidth,h=innerHeight;if(w===this.w&&h===this.h||(this.typing||this.firm)&&this.w&&(w<this.w||h<this.h))return;this.w=w;this.h=h;if(this.firm)this.firm_(true);const u=clamp(min(h/390,w/760),.72,2.4),s=this.el.style;s.setProperty('--u',u+'px');const a=getComputedStyle(this.probe),L=parseFloat(a.paddingLeft)||0,R=parseFloat(a.paddingRight)||0;s.setProperty('--dl',max(0,L-6)+'px');s.setProperty('--dr',max(0,R-6)+'px');const l=(14+112+10)*u+max(0,L-6),r=w-(14+294+54)*u-max(0,R-6);this.room=[l/w,r/w];s.setProperty('--cx',(l+r)/2+'px');{const p=clamp(r-l-118*u,140*u,224*u);s.setProperty('--pw',p+'px');this.el.classList.toggle('drSlim',p<196*u)}s.setProperty('--fl',l+6*u+'px');s.setProperty('--fr',r-6*u+'px');this.u=u;this.trim()}
  // a long name is written smaller, so that all of it is seen
  trim(){const s=this.said||this.plate&&this.plate.firstChild;if(!s||!s.isConnected)return;s.style.fontSize='';const w=s.clientWidth,n=s.scrollWidth;if(w>0&&n>w){const f=parseFloat(getComputedStyle(s).fontSize)||16;s.style.fontSize=max(f*.62,f*w/n*.985)+'px'}}
  async start(r){if(!this.back.isConnected)this.cover();this.probe=el('div');this.probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;width:0;height:0';const ps=this.probeCss=el('style',{textContent:'#dressProbe{padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}'});this.probe.id='dressProbe';document.head.append(ps);document.body.append(this.probe,this.el);await 0;this.fit();const c=r.domElement,k=this.kept={css:c.style.cssText,k:r.getPixelRatio()};this.r=r;c.style.position='fixed';c.style.left=c.style.top='0';c.style.zIndex=44;c.style.opacity=0;c.style.transition='opacity .45s';c.style.pointerEvents='none'
@@ -1390,7 +1451,7 @@ class Page{
  farewell(){const f=this.s.figs[look.who];this.near=false;this.aim();this.turnTo=0;if(!f.walk&&!f.move){f.gaze(4);f.play(look.who==='sword'?'pump':'wave');f.soul.cheer(1)}this.s.bloom([1,.86,.55])}
  portrait(){const w=look.who;if(w==='sword'&&plain_(look[w]))return '';try{const f=this.s.figs[w],tall=/crown|witch|horn|hare|halo/.test(look[w].head);f.calm=null;f.calmed=0;const c=el('canvas',{width:144,height:144}),o=el('canvas',{width:144,height:144}),g=o.getContext('2d');this.snap.person(c,f,tall?{y:1.555,h:.56,turn:.10}:{y:1.505,h:.46,turn:.10});g.fillStyle='#425579';g.fillRect(0,0,144,144);g.drawImage(c,0,0);return o.toDataURL('image/webp',.9)}catch(e){oops(e);return ''}}
  close(){if(this.shutting)return;this.shutting=this.leaving=true;if(this.typing)this.shut();this.el.classList.add('drBye');this.back.classList.remove('drOn');if(this.r)this.r.domElement.style.opacity=0;const bye=this.bye;this.bye=null;bye&&bye();setTimeout(()=>{this.free();const end=this.end;this.end=null;end&&end()},520)}
- free(){if(this.over)return;this.over=true;if(this.spots&&W.visualViewport)for(const k of ['resize','scroll'])W.visualViewport.removeEventListener(k,this.spots);const r=this.r,c=r&&r.domElement;try{this.snap&&this.snap.free();this.s&&this.s.free();spare_()}catch(e){oops(e)}if(c&&this.kept){c.style.cssText=this.kept.css;const w=innerWidth,h=innerHeight;r.setDrawingBufferSize(w,h,this.kept.k);c.style.width=w+'px';c.style.height=h+'px'}for(const e of [this.el,this.back,this.probe,this.css,this.probeCss])e&&e.remove();this.s=this.snap=null}}
+ free(){if(this.over)return;this.over=true;clearInterval(this.firmT);if(this.spots&&W.visualViewport)for(const k of ['resize','scroll'])W.visualViewport.removeEventListener(k,this.spots);const r=this.r,c=r&&r.domElement;try{this.snap&&this.snap.free();this.s&&this.s.free();spare_()}catch(e){oops(e)}if(c&&this.kept){c.style.cssText=this.kept.css;const w=innerWidth,h=innerHeight;r.setDrawingBufferSize(w,h,this.kept.k);c.style.width=w+'px';c.style.height=h+'px'}for(const e of [this.el,this.back,this.probe,this.css,this.probeCss])e&&e.remove();this.s=this.snap=null}}
 /* ---- what an arrow does out in the world: it flies as a line of light, finds the mark, and says so to the game, which counts it like a blow of the sword ----
    All the light is drawn with one call: little cards, told apart by their kind. 0 a star, 1 a line along its way, 2 a plume that curves, 3 a splinter, 4 a feather, 5 a leaf, 6 a crystal, 7 a piece of the thread behind an arrow,
    8 a ball of light, 9 a small cross that says somebody is healed, 10 a petal, 11 a puff of dust, 12 a column of light, 13 an arrow all of light, point, shaft and feathers, 14 light that falls through leaves or clouds: wide, soft, it comes and goes, 15 a feather of her wings, bent, with its shaft and barbs */

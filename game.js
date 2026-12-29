@@ -2294,7 +2294,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
  // ---- the others: the line to the living server, their bodies, one meadow for a party, the camp and its window
  if(window.makeLink&&window.realmCloud&&window.realmCloud.live){const W=CB.wild,hat=bones[0].children.find(c=>c.name==='Winter cap'),r2=v=>Math.round(v*100)/100,wrap=a=>Math.atan2(sin(a),cos(a))
   const me=()=>({lv:CB.levelNow(),look:[bag.weapon==='crystal'?1:0,S.refine.level(bag.weapon),bag.hat()?1:0,S.refine.level('santa'),S.refine.level('coat'),ascension.stage],hp:Math.max(0,CB.vital.hp),max:CB.vital.max,at:vista||gate&&gate.isOpen||document.body.classList.contains('loading')?'away':P.x<300?'field':P.x<900?'town':'isle',x:r2(P.x+S.offX),z:r2(P.z+S.offZ),yaw:r2(wrap(P.yaw)),mode:S.act||P.down?0:P.real>3?2:P.real>.12?1:0,rest:away()||menu.isOpen||bag.isOpen||hud.isOpen?1:0})
-  S.link=makeLink({url:window.realmCloud.live,token:()=>window.realmCloud.pass,me})
+  S.link=makeLink({url:window.realmCloud.live,token:()=>window.realmCloud.pass,me});window.realmChat.market(S.link,bag,pictures)
   // the crescents of the four skills, for friends: steel and embers, measured from the blade's own way like those of the plain blows
   for(const n in EDGE_ACT)EDGE_ACT[n].cuts.forEach((c,i)=>{const b=Math.max(c.b,c.a+.06),k=combo.trace(n,c.a,b);W.slash.define(n+'.'+i,k.knots,k.first,c.a,b,120,{deep:0x3a0a08,mid:0xff6a22,tip:0xfff0dc,wide:1.15,span:3.1,hold:.42,push:1.0,size:1.08,only:true})})
   if(!EDGE_ACT.burst.cuts.length){const k=combo.trace('burst',.60,.70);W.slash.define('burst.0',k.knots,k.first,.60,.70,120,{deep:0x3a0a08,mid:0xff6a22,tip:0xfff0dc,wide:1.3,span:3.4,hold:.5,push:1.5,size:1.15,only:true})}
