@@ -18,12 +18,14 @@ passing('makeVanguard',(r,[o])=>{if(got.van)return;const d=o.data;got.van={share
 passing('makeAlive',(r,[a])=>{if(!got.AL){got.AL=r;got.RIG=a.R;got.grip=a.grip}})
 // the player of the moves learns her shots beside the blows of the sword. Whoever asks it for a blow of the hero gets her shot instead, while she is the hero
 passing('makeCombo',r=>{if(got.combo)return;got.combo={...r};for(const k of ['begin','yaw','rise','go','pose']){const own=r[k];r[k]=function(n,...a){const w=field_,s=w&&LIKE[n];if(!s)return own.call(this,n,...a);const v=own.call(this,s,...a);if(k==='pose')w.pose(s,...a);else if(k==='begin')w.begin(n,s);return v}}},()=>{if(typeof COMBO==='object')Object.assign(COMBO,SHOTS)})
-passing('makeEdges',(r,[o])=>{if(!got.S)Object.assign(got,{S:o.S,P:o.P,H:o.H,hit:o.hit,scene:o.s,cam:o.cam})})
+passing('makeEdges',(r,[o])=>{if(!got.S)Object.assign(got,{S:o.S,P:o.P,H:o.H,hit:o.hit,scene:o.s,cam:o.cam,edge:r,power:o.power,field:o.field,safe:o.safe})})
 // the others are shown with the sword as before: they keep the blows as they were
 passing('makeMates',()=>{},([o])=>{if(got.acts||!o)return;got.acts=o.acts;got.SFX=o.SFX;o.acts={...o.acts};if(got.combo&&o.combo){const c=o.combo;o.combo=new Proxy(c,{get:(t,k)=>k in got.combo&&typeof got.combo[k]==='function'?got.combo[k]:t[k]})}})
 let field_=null // the archery out in the world, while the archer is the hero
 passing('makeBlade',r=>{if(!got.blade)got.blade=r})
 passing('fitSanta',r=>{if(!got.santa)got.santa=r})
+// does the hero hunt by himself just now?
+passing('makeHud',(r,[o])=>{if(!got.auto&&o&&typeof o.auto==='function')got.auto=()=>o.auto()})
 passing('makeShow',(r,[o])=>{if(!got.show)got.show=o})
 if(W.realmThrift&&W.realmThrift.watch){const own=W.realmThrift.watch;W.realmThrift.watch=function(r){got.r=r;return own.apply(this,arguments)}}
 /* ---- the file of shapes ---- */
@@ -524,8 +526,71 @@ const SHOTS={
   kB(.780,[-0.015,-0.18,-0.05],[0.04,-0.62,0],[0.01,-0.21,0.02],[-0.04,-0.23,0.06],[-0.02,1,0.024]),kB(.939,...N0)],
   feet:{L:[{a:0,b:.095,to:[.10,.40,-.22],h:.06},{a:.490,b:.640,to:[.09,.34,-.22],h:0},{a:.780,b:.900,to:[.08,.22,-.25],h:.03}],R:[{a:.02,b:.125,to:[-.12,-.42,-.95],h:.05},{a:.490,b:.640,to:[-.12,-.34,-.95],h:0},{a:.700,b:.820,to:[-.10,-.20,-.85],h:.04}]},go:[[0,0],[.488,0],[.620,-.32],[.939,-.32]],
   arrows:[{nock:.055,full:.320,loose:.488,big:1}],up:[[0,1],[.70,1],[.90,.45],[.939,.40]],tilt:[[0,.80],[.30,.44],[.60,.44],[.939,.70]],hit:[0]}}
+/* ---- the four skills, wide ones. plain: no sign stands before the bow. ways: where an arrow goes, seen from her, if not at the mark ---- */
+Object.assign(SHOTS,{
+ // พัดศร  a spring back off both feet; a fan of arrows from the air, and a wider one while she slides to a stand
+ k1:{dur:.96,plain:1,keys:[kB(0,...N0),
+  kB(.105,[-.010,-.330,.050],[.30,-.40,0],[.14,-.16,0],[.10,-.18,0],[-.42,.72,.02]),
+  kB(.180,[0,-.060,-.080],[-.10,-.52,0],[-.10,-.20,0],[-.14,-.22,.03],[.20,.94,.02]),
+  kB(.290,[0,0,-.040],[-.16,-.78,.03],[-.10,-.30,.04],[-.16,-.42,.12],[.24,1.46,-.02]),
+  kB(.350,[0,0,-.044],[-.16,-.79,.03],[-.10,-.30,.04],[-.17,-.43,.12],[.25,1.48,-.02]),
+  kB(.395,[0,0,-.080],[-.24,-.62,0],[-.14,-.22,.01],[-.20,-.24,.06],[.34,1.06,.03]),
+  kB(.520,[-.010,-.260,-.060],[.12,-.66,0],[.05,-.25,.02],[.02,-.28,.04],[-.16,1.14,.03]),
+  kB(.660,[-.030,-.330,-.100],[.08,-.84,.04],[.01,-.33,.05],[-.06,-.44,.13],[-.02,1.56,-.04]),
+  kB(.705,[-.034,-.335,-.106],[.08,-.85,.04],[.01,-.33,.05],[-.07,-.45,.13],[-.01,1.58,-.04]),
+  kB(.745,[0,-.280,-.010],[.06,-.66,0],[.02,-.24,.02],[-.03,-.26,.07],[-.05,1.10,.03]),
+  kB(.850,[-.012,-.170,-.012],[.06,-.60,0],[.03,-.20,0],[.00,-.22,.04],[-.07,.98,.02]),kB(.96,...N0)],
+  feet:{L:[{a:.012,b:.095,to:[.10,.20,-.30],h:.03},{a:.135,b:.300,to:[.09,.26,-.10,.24],h:0,air:1},{a:.300,b:.420,to:[.10,.30,-.10,.20],h:0,air:1},{a:.420,b:.520,to:[.10,.36,-.25,0],h:0},{a:.800,b:.920,to:[.08,.20,-.25],h:.03}],
+   R:[{a:.030,b:.110,to:[-.10,-.16,-.80],h:.03},{a:.150,b:.300,to:[-.11,-.30,-.40,.38],h:0,air:1},{a:.300,b:.420,to:[-.11,-.34,-.50,.26],h:0,air:1},{a:.420,b:.505,to:[-.11,-.42,-.95,0],h:0},{a:.770,b:.880,to:[-.09,-.19,-.85],h:.03}]},
+  rise:[[.130,0],[.300,.62],[.505,0]],go:[[0,0],[.130,0],[.300,-1.85],[.505,-2.95],[.700,-3.40],[.96,-3.40]],
+  arrows:[{nock:.060,full:.300,loose:.352,fan:0},{nock:.500,full:.665,loose:.708,quick:1,fan:1}],up:[[0,.50],[.09,.55],[.20,1],[.80,1],[.94,.45]],tilt:[[0,.80],[.28,1.02],[.50,.90],[.66,1.0],[.96,.70]],hit:[0,0]},
+ // เวียนทุ่ง  up on her toes and round, twice, and every beat of it lets arrows go; then low, both arms flung open
+ k2:{dur:1.10,plain:1,ways:t=>t<.70?SPINWAY:null,keys:[kB(0,...N0),
+  kB(.085,[-.010,-.250,-.010],[.16,-.30,0],[.08,-.06,0],[.05,-.04,0],[-.18,.40,0]),
+  kB(.165,[0,-.070,0],[.03,-.62,.02],[.00,-.24,.02],[-.04,-.30,.05],[-.02,1.16,.02]),
+  kB(.420,[0,-.045,0],[.02,-.64,.03],[-.01,-.24,.03],[-.05,-.31,.06],[-.01,1.19,.02]),
+  kB(.640,[0,-.060,0],[.04,-.62,.02],[.01,-.23,.02],[-.03,-.28,.05],[-.03,1.12,.02]),
+  kB(.745,[-.010,-.260,-.030],[.14,-.70,0],[.07,-.27,.01],[.04,-.32,.02],[-.18,1.26,.02]),
+  kB(.800,[-.014,-.300,-.040],[.14,-.78,.02],[.05,-.31,.03],[.00,-.40,.06],[-.14,1.46,-.01]),
+  kB(.850,[.000,-.330,.020],[.06,-.40,0],[-.02,-.12,0],[-.14,-.12,.02],[.06,.62,.02]),
+  kB(.970,[-.004,-.290,.010],[.08,-.44,0],[.00,-.13,0],[-.10,-.14,.02],[-.02,.68,.02]),kB(1.10,...N0)],
+  yaw:[[0,0],[.085,.30],[.120,.02],[.180,-1.00],[.600,-10.80],[.690,-12.42],[.730,-2*T2],[1.10,-2*T2]],rise:[[.095,0],[.300,.17],[.480,.17],[.700,0]],
+  feet:{L:[{a:0,b:.080,to:[.13,.10,.10],h:.03},{a:.100,b:.215,to:[.06,.05,.08,.13],h:0,air:1},{a:.215,b:.560,to:[.05,.03,.06,.15],h:0,air:1},{a:.560,b:.700,to:[.17,.36,-.10,0],h:0},{a:.960,b:1.070,to:[.08,.20,-.25],h:.04}],
+   R:[{a:.015,b:.085,to:[-.12,-.10,-.50],h:.03},{a:.105,b:.215,to:[-.07,-.18,-.30,.34],h:0,air:1},{a:.215,b:.560,to:[-.07,-.22,-.30,.40],h:0,air:1},{a:.560,b:.705,to:[-.20,-.30,-1.00,0],h:0},{a:.930,b:1.040,to:[-.09,-.19,-.85],h:.04}]},go:[[0,0],[1.10,0]],
+  arrows:[0,1,2,3,4,5].map(i=>({nock:.125+i*.093-.040,full:.125+i*.093+.012,loose:.125+i*.093+.024,quick:1,whirl:i})).concat([{nock:.700,full:.790,loose:.816,quick:1,last:1}]),up:[[0,.55],[.13,1],[.86,1],[1.04,.45]],tilt:[[0,.80],[.16,1.22],[.66,1.22],[.78,.70],[1.10,.70]],hit:[0]},
+ // ดิ่งฟ้า  over backwards into the sky, arrow upon arrow down on them, and the great one after
+ k3:{dur:1.58,plain:1,keys:[kB(0,...N0),
+  kB(.115,[-.010,-.380,.010],[.34,-.36,0],[.16,-.12,0],[.11,-.12,0],[-.40,.56,.02]),
+  kB(.190,[0,-.020,.020],[-.06,-.20,0],[-.10,-.06,0],[-.18,-.04,0],[.10,.30,0]),
+  kB(.300,[0,.010,0],[.10,-.14,0],[.08,-.06,0],[.06,-.04,0],[.00,.20,0]),
+  kB(.440,[0,0,0],[.12,-.40,.02],[.06,-.16,.02],[.02,-.20,.04],[-.10,.76,.02]),
+  kB(.560,[0,0,-.010],[.20,-.72,.05],[.09,-.28,.06],[.02,-.36,.12],[-.24,1.32,.04]),
+  kB(.980,[0,0,-.010],[.22,-.74,.05],[.10,-.28,.06],[.02,-.37,.12],[-.26,1.36,.04]),
+  kB(1.110,[0,0,-.030],[.16,-.88,.07],[.06,-.34,.08],[-.05,-.46,.17],[-.16,1.62,.00]),
+  kB(1.165,[0,0,-.034],[.16,-.89,.07],[.06,-.34,.08],[-.06,-.47,.17],[-.15,1.64,.00]),
+  kB(1.205,[0,.01,-.050],[.04,-.70,.02],[-.02,-.25,.03],[-.10,-.28,.08],[.00,1.18,.06]),
+  kB(1.330,[0,-.030,0],[.14,-.52,0],[.06,-.18,.01],[.02,-.20,.03],[-.16,.88,.02]),
+  kB(1.420,[-.010,-.400,.020],[.36,-.50,0],[.16,-.18,0],[.11,-.20,0],[-.42,.86,.02]),
+  kB(1.500,[-.010,-.300,.000],[.24,-.52,0],[.11,-.17,0],[.07,-.19,0],[-.28,.84,.01]),kB(1.58,...N0)],
+  tumble:[[0,0],[.185,0],[.235,-.55],[.315,-3.00],[.390,-5.45],[.440,-T2],[1.58,-T2]],
+  feet:{L:[{a:0,b:.085,to:[.11,.16,-.10],h:.03},{a:.170,b:.270,to:[.10,.12,.05,.44],h:0,air:1},{a:.270,b:.400,to:[.10,.12,.05,.46],h:0,air:1},{a:.400,b:.560,to:[.10,.24,.00,.34],h:0,air:1},{a:.560,b:1.150,to:[.10,.26,.00,.38],h:0,air:1},{a:1.150,b:1.300,to:[.11,.10,-.05,.16],h:0,air:1},{a:1.300,b:1.400,to:[.13,.26,-.15,0],h:0},{a:1.460,b:1.560,to:[.08,.20,-.25],h:.03}],
+   R:[{a:.015,b:.100,to:[-.12,-.14,-.70],h:.03},{a:.170,b:.270,to:[-.10,-.04,-.10,.42],h:0,air:1},{a:.270,b:.400,to:[-.10,.02,-.10,.46],h:0,air:1},{a:.400,b:.560,to:[-.11,-.34,-.30,.22],h:0,air:1},{a:.560,b:1.150,to:[-.11,-.42,-.35,.26],h:0,air:1},{a:1.150,b:1.300,to:[-.12,-.26,-.50,.14],h:0,air:1},{a:1.300,b:1.405,to:[-.14,-.24,-.80,0],h:0},{a:1.440,b:1.550,to:[-.09,-.19,-.85],h:.03}]},
+  rise:[[.160,0],[.440,1.70],[.760,1.95],[1.165,2.02],[1.225,2.05],[1.400,0]],go:[[0,0],[1.58,0]],
+  arrows:[...[0,1,2,3].map(i=>({nock:.500+i*.125-(i?.066:.03),full:.500+i*.125+.036,loose:.500+i*.125+.056,quick:1,dive:i})),{nock:.985,full:1.110,loose:1.168,quick:1,big:1,star:1}],up:[[0,.50],[.16,.10],[.38,.10],[.49,1],[1.24,1],[1.40,.45],[1.58,.40]],tilt:[[0,.80],[.48,1.0],[1.12,.86],[1.58,.70]],hit:[0]},
+ // ฝนศร  her feet apart, the bow up at the sky, everything into one arrow; then she lowers the bow and watches it rain
+ k4:{dur:1.34,plain:1,keys:[kB(0,...N0),
+  kB(.130,[-.012,-.190,.010],[.14,-.50,0],[.07,-.17,0],[.05,-.18,0],[-.18,.80,.02]),
+  kB(.300,[-.018,-.070,-.030],[-.08,-.62,0],[-.10,-.24,0],[-.18,-.28,.04],[-.06,1.12,.10]),
+  kB(.520,[-.036,-.110,-.060],[-.10,-.80,.03],[-.12,-.32,.04],[-.24,-.42,.09],[-.10,1.48,.14]),
+  kB(.660,[-.040,-.120,-.066],[-.10,-.82,.03],[-.12,-.33,.04],[-.26,-.44,.09],[-.10,1.52,.14]),
+  kB(.705,[-.010,-.230,.010],[-.02,-.68,0],[-.06,-.25,.01],[-.16,-.28,.05],[-.12,1.16,.10]),
+  kB(.840,[-.014,-.120,-.018],[.00,-.64,0],[-.03,-.23,0],[-.10,-.26,.04],[-.08,1.08,.05]),
+  kB(1.060,[-.014,-.090,-.020],[.02,-.52,0],[-.01,-.18,0],[-.06,-.20,.03],[-.04,.88,.01]),kB(1.34,...N0)],
+  feet:{L:[{a:.020,b:.140,to:[.12,.30,-.25],h:.05},{a:.980,b:1.120,to:[.08,.20,-.25],h:.03}],R:[{a:.060,b:.190,to:[-.12,-.30,-.95],h:.04},{a:1.090,b:1.230,to:[-.09,-.19,-.85],h:.03}]},go:[[0,0],[1.34,0]],
+  arrows:[{nock:.100,pull:.230,full:.530,loose:.668,big:1,sky:1}],up:[[0,.50],[.12,.45],[.28,1],[.90,1],[1.20,.40],[1.34,.40]],tilt:[[0,.70],[.30,.30],[.80,.30],[1.20,.60]],high:[[0,0],[.10,.20],[.34,1.08],[.72,1.08],[.98,.10],[1.10,0]],hit:[0]}})
+const SPINWAY=new V(0,-.05,1)
 for(const k in SHOTS){const M=SHOTS[k];M.cut=[[M.arrows[0].loose,M.arrows[0].loose+.05]];M.step=0}
-const LIKE={c1:'s1',c2:'s2',c3:'s3',c4:'s4',c5:'s5',c6:'s6',c7:'s7'}
+const LIKE={c1:'s1',c2:'s2',c3:'s3',c4:'s4',c5:'s5',c6:'s6',c7:'s7',rush:'k1',sweep:'k2',lift:'k3',burst:'k4'}
 const curve=(K,t)=>{if(!K)return 0;if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<=K[i][0])return mix(K[i-1][1],K[i][1],ease((t-K[i-1][0])/(K[i][0]-K[i-1][0])));return K[K.length-1][1]}
 // a smooth way through places: [when, where]
 function way(K,t,o){const n=K.length;if(t<=K[0][0])return o.copy(K[0][1]);if(t>=K[n-1][0])return o.copy(K[n-1][1]);let i=0;while(K[i+1][0]<=t)i++;const a=K[i],b=K[i+1],w=b[0]-a[0],u=(t-a[0])/w,p=K[i-1],q=K[i+2],u2=u*u,u3=u2*u,m=(k,j)=>j[k];
@@ -570,7 +635,7 @@ class Bowman{
    const put=(i,v)=>{mx(i,v.x,gu);mx(i+1,v.y,gu);mx(i+2,v.z,gu)};put(iL,w);put(iL+3,new V(.45,-.85,-.35));put(iL+6,D);put(iL+9,pm);mx(iL+15,0,gu)
    if(o.sword==='hand'&&!o.sheath){const al=D.clone().addScaledVector(R,.05).normalize(),pl=new V().crossVectors(UPW,al).normalize().addScaledVector(UPW,-.55).normalize().applyAxisAngle(D,tl*.7),n=G.clone().addScaledVector(D,-.112-.075),wr=n.addScaledVector(al,-.092).addScaledVector(pl,-.008),[a,b]=this.bladeOf(al,pl);put(iR,wr);put(iR+3,READYPOLE);for(const [i,v] of [[6,a],[9,b]]){c[iR+i]=v.x;c[iR+i+1]=v.y;c[iR+i+2]=v.z}c[iR+12]=1;c[iR+13]=c[iR+14]=.8;c[iR+15]=c[iR+16]=0;c[CH.Rd[0]]=c[CH.Rd[0]+1]=c[CH.Rd[0]+2]=0}}}
  // how far the great arrow is drawn, 0 if it is not on the string
- get charge(){const a=this.M&&this.on&&this.M.arrows.find(a=>a.big);return a?clamp((this.t-a.nock-.03)/(a.full-a.nock)):0}
+ get charge(){const a=this.M&&!this.M.plain&&this.on&&this.M.arrows.find(a=>a.big);return a?clamp((this.t-a.nock-.03)/(a.full-a.nock)):0}
  // how far to lean a bow that points along D, so that whoever looks sees it open and not from the edge. eye: where he is, seen from her
  open(D,want,eye=this.eye){if(!eye)return want;const R=new V().crossVectors(D,UPW).normalize(),r=eye.dot(R),u=eye.dot(new V().crossVectors(R,D));let best=want,top=-1;for(let q=.10;q<=1.25;q+=.05){const o=abs(r*cos(q)-u*sin(q))-.12*abs(q-want);if(o>top){top=o;best=q}}return best}
  // a shot begins
@@ -905,14 +970,22 @@ class Page{
  free(){if(this.over)return;this.over=true;if(this.spots&&W.visualViewport)for(const k of ['resize','scroll'])W.visualViewport.removeEventListener(k,this.spots);const r=this.r,c=r&&r.domElement;try{this.snap&&this.snap.free();this.s&&this.s.free()}catch(e){oops(e)}if(c&&this.kept){c.style.cssText=this.kept.css;const w=innerWidth,h=innerHeight;r.setDrawingBufferSize(w,h,this.kept.k);c.style.width=w+'px';c.style.height=h+'px'}for(const e of [this.el,this.back,this.probe,this.css,this.probeCss])e&&e.remove();this.s=this.snap=null}}
 /* ---- what an arrow does out in the world: it flies as a line of light, finds the mark, and says so to the game, which counts it like a blow of the sword ----
    All the light is drawn with one call: little cards, told apart by their kind. 0 a star, 1 a line along its way, 2 a ring across its way, 3 a splinter, 4 a feather, 5 a leaf, 6 a crystal, 7 a piece of the thread behind an arrow,
-   8 9 10 the sign of a bow, a circle across its way: that is what is seen of a shot from behind her, where the camera mostly is */
+   8 9 10 the sign of a bow, a circle across its way: that is what is seen of a plain shot from behind her, where the camera mostly is; the skills go without it.
+   11 a puff of dust, 12 a column of light, 13 an arrow all of light, point, shaft and feathers */
 const LUX_V=`attribute vec4 at,go,sz;attribute vec3 hue;varying vec2 p;varying vec4 k;varying vec3 c;
-void main(){p=position.xy;k=vec4(at.w,go.w,sz.z,sz.w);c=hue;if(sz.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+void main(){p=position.xy;k=vec4(at.w,go.w,sz.z,sz.w);c=hue;
+#ifdef GLOW
+ k.z*=smoothstep(1.8,4.6,length(cameraPosition-at.xyz+go.xyz*sz.x*.5));
+#endif
+if(sz.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec3 o=at.xyz,d=go.xyz;float t=at.w;vec3 w;
- if(t<.5||(t>3.5&&t<6.5)){vec4 v=viewMatrix*vec4(o,1.);float a=t<.5?sz.w*6.283:0.,s=sin(a),q=cos(a);v.xy+=mat2(q,s,-s,q)*p*sz.xy;gl_Position=projectionMatrix*v;return;}
- if((t>1.5&&t<2.5)||t>7.5){vec3 u=normalize(abs(d.y)>.9?cross(d,vec3(1.,0.,0.)):cross(d,vec3(0.,1.,0.))),b=cross(u,d);w=o+(u*p.x+b*p.y)*sz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
+ if(t<.5||(t>3.5&&t<6.5)||(t>10.5&&t<11.5)){vec4 v=viewMatrix*vec4(o,1.);float a=t<.5||t>10.?sz.w*6.283:0.,s=sin(a),q=cos(a);v.xy+=mat2(q,s,-s,q)*p*sz.xy;gl_Position=projectionMatrix*v;return;}
+ if((t>1.5&&t<2.5)||(t>7.5&&t<10.5)){vec3 u=normalize(abs(d.y)>.9?cross(d,vec3(1.,0.,0.)):cross(d,vec3(0.,1.,0.))),b=cross(u,d);w=o+(u*p.x+b*p.y)*sz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
  vec3 e=normalize(cameraPosition-o),n=cross(d,e);float l=length(n);n=l>.02?n/l:vec3(0.,1.,0.);w=o-d*(1.-p.x)*.5*sz.x+n*p.y*sz.y*mix(.55,1.,min(1.,l*2.));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`
-const LUX_F=`varying vec2 p;varying vec4 k;varying vec3 c;
+const LUX_F=`#ifdef GLOW
+uniform float range;
+#endif
+varying vec2 p;varying vec4 k;varying vec3 c;
 float soft(float x,float w){x/=w;return exp(-x*x);}
 float leaf(vec2 q,float w){float y=q.y*.5+.5;return abs(q.x)-w*sin(3.1416*pow(clamp(y,0.,1.),.72));}
 void main(){float a=0.,u=k.y,h=0.,solid=.60;
@@ -920,6 +993,9 @@ void main(){float a=0.,u=k.y,h=0.,solid=.60;
  else if(k.x<1.5){float x=p.x*.5+.5,y=abs(p.y),n=smoothstep(1.,.975,x);float w=mix(.16,1.,pow(x,1.4));float g=exp(-y*y*5.5/(w*w)),l=exp(-y*y*95./w);a=(g*.50+l*.95)*pow(x,1.25)*n*(1.-u);h=l*smoothstep(.15,.95,x)*.92;}
  else if(k.x<2.5){float d=length(p),q=1.-u,w=mix(.20,.055,u);a=smoothstep(w,0.,abs(d-.82))*q*(.62+.38*sin(atan(p.y,p.x)*3.+k.w*20.))+exp(-d*d*7.)*q*q*q*.30;h=.30*q*smoothstep(w*.5,0.,abs(d-.82));solid=.70;}
  else if(k.x<3.5){float x=p.x*.5+.5,y=abs(p.y);a=exp(-y*y*13.)*x*smoothstep(1.,.90,x)*(1.-u*u);h=exp(-y*y*60.)*x*.9;}
+ else if(k.x>12.5){float x=p.x*.5+.5,y=abs(p.y),q=1.-u*u,w=.92*(1.-x)/.34,hd=min(w-y,(x-(.76-.17*y))*3.2),sh=min(.13-y,min(x-.10,.82-x)*3.),fe=min(.52-y,min(x-.13+y*.20,.27-y*.20-x)*4.),d=max(hd,max(sh,fe));float g=exp(-pow(max(0.,-d)*3.4,1.3))*smoothstep(0.,.06,x)*smoothstep(1.,.985,x);a=max(smoothstep(-.03,.05,d),g*.62)*q;h=smoothstep(.02,.16,d)*.96+smoothstep(-.04,.03,d)*.10;solid=.92;}
+ else if(k.x>11.5){float x=p.x*.5+.5,y=abs(p.y),q=1.-u;a=(soft(y,.40)*.55+soft(y,.13)*.95)*smoothstep(1.,.20,x)*smoothstep(0.,.03,x)*q*(2.-q);h=soft(y,.14)*.85;solid=.55;}
+ else if(k.x>10.5){float d=length(p),w=atan(p.y,p.x),q=1.-u;a=smoothstep(1.,.12,d+.10*sin(w*3.+k.w*40.)+.06*sin(w*7.-k.w*25.))*.50*smoothstep(0.,.10,u)*q*sqrt(q);h=.10*smoothstep(.2,1.,p.y+.4);solid=1.;}
  else if(k.x>7.5){float d=length(p),q=1.-u,s=atan(p.y,p.x)+k.w*6.283+u*1.5,m=soft(d-.90,.034)+.60*soft(d-.76,.020)+.75*step(.78,d)*step(d,.88)*smoothstep(.72,.90,cos(s*12.));
   if(k.x<8.5){float e=.68*pow(abs(cos(s*2.5)),.62);m+=soft(d-e,.046)+.16*step(d,e);}
   else if(k.x<9.5){float e=.20+.50*pow(.5+.5*cos(s*6.),2.6),b=.14+.30*pow(.5-.5*cos(s*6.),2.6);m+=soft(d-e,.044)+.8*soft(d-b,.036)+.14*step(d,e);}
@@ -927,9 +1003,16 @@ void main(){float a=0.,u=k.y,h=0.,solid=.60;
   a=(m+.26*exp(-abs(d-.83)*8.)*smoothstep(1.,.95,d))*smoothstep(0.,.07,u)*q*(2.-q);h=.42*min(1.,m)*q;solid=.80;}
  else if(k.x>6.5){float y=abs(p.y)/mix(1.,.30,u),q=1.-u;a=(soft(y,.42)*.50+soft(y,.13)*.95)*q*sqrt(q);h=soft(y,.11)*.80*q;solid=.70;}
  else{float t=k.w*6.283+u*3.,f=k.x<4.5?.34:k.x<5.5?.42:.40;vec2 q=mat2(cos(t),sin(t),-sin(t),cos(t))*p;q.x/=max(.18,abs(cos(u*5.+k.w*9.)));float d=k.x<5.5?leaf(q,f):abs(q.x)*1.6+abs(q.y)-.86;a=smoothstep(.07,-.05,d)*smoothstep(0.,.10,u)*smoothstep(1.,.55,u);h=k.x<4.5?.62-.5*smoothstep(.05,.0,abs(q.x)):k.x<5.5?.22-.2*smoothstep(.05,.0,abs(q.x)):.45+.4*step(0.,q.x);solid=.94;}
- a*=k.z;if(a<.004)discard;a=min(a,1.);gl_FragColor=vec4(mix(c,vec3(1.),clamp(h,0.,1.))*a,a*solid);}`
-class Lux{constructor(scene,n=110){this.n=n;this.L=[];this.now=0;const g=this.geo=new T.InstancedBufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);const at=(k,s)=>{const a=new T.InstancedBufferAttribute(new Float32Array(n*s),s);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a};this.a=at('at',4);this.g=at('go',4);this.s=at('sz',4);this.h=at('hue',3)
-  this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,vertexShader:LUX_V,fragmentShader:LUX_F}));this.mesh.frustumCulled=false;this.mesh.visible=false;this.mesh.renderOrder=7;this.mesh.name='arrow light';scene.add(this.mesh)}
+ a*=k.z;if(a<.004)discard;a=min(a,1.);
+#ifdef GLOW
+ gl_FragColor=vec4(mix(c*1.45,vec3(1.50)+c*1.15,clamp(h,0.,1.))*a*range,a*solid);
+#else
+ gl_FragColor=vec4(mix(c,vec3(1.),clamp(h,0.,1.))*a,a*solid);
+#endif
+}`
+// fx: the game's effects engine, if these cards belong to its layer, where light is brighter than white
+class Lux{constructor(scene,n=260,fx=null){this.n=n;this.L=[];this.now=0;const g=this.geo=new T.InstancedBufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);const at=(k,s)=>{const a=new T.InstancedBufferAttribute(new Float32Array(n*s),s);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a};this.a=at('at',4);this.g=at('go',4);this.s=at('sz',4);this.h=at('hue',3)
+  this.mesh=new T.Mesh(g,new T.ShaderMaterial({...(fx?{defines:{GLOW:1},uniforms:{range:fx.uniforms.range}}:{}),transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,vertexShader:LUX_V,fragmentShader:LUX_F}));this.mesh.frustumCulled=false;this.mesh.visible=false;this.mesh.renderOrder=7;this.mesh.name='arrow light';scene.add(this.mesh)}
  // kind, place, way, how wide and high, how long it lasts. f(u,o,dt) moves it
  add(kind,p,d,w,h,life,hue,k=1,f=null){if(this.L.length>=this.n)this.L.shift();const o={kind,p:p.clone(),d:d.clone(),w,h,life,t:0,hue,k,f,u:0,r:random()};this.L.push(o);return o}
  frame(dt){this.now+=dt;const L=this.L;for(const o of L){o.t+=dt;o.u=o.life?min(1,o.t/o.life):o.u;if(o.f)o.f(o.u,o,dt)}this.L=L.filter(o=>!o.gone&&(o.life===0||o.t<o.life));const n=this.L.length;this.mesh.visible=n>0;if(!n)return;this.L.forEach((o,i)=>{this.a.setXYZW(i,o.p.x,o.p.y,o.p.z,o.kind);this.g.setXYZW(i,o.d.x,o.d.y,o.d.z,o.u);this.s.setXYZW(i,o.w,o.h,o.k,o.r);this.h.setXYZ(i,o.hue[0],o.hue[1],o.hue[2])});this.geo.instanceCount=n;for(const a of [this.a,this.g,this.s,this.h]){a.updateRange.count=n*a.itemSize;a.needsUpdate=true}}
@@ -940,12 +1023,12 @@ const tools_=()=>got.SFX&&got.SFX.tools
 const PLUCK={loose(big){const s=tools_();if(!s)return;const t=s.now(),k=.94+random()*.12;s.tone(t,.10,{type:'triangle',f0:(big?250:360)*k,f1:(big?120:190)*k,gain:big?.30:.34,attack:.001});s.noise(t,.035,{type:'highpass',f0:4200,f1:1900,q:.8,gain:.42,attack:.001});s.noise(t+.006,big?.30:.17,{type:'bandpass',f0:(big?4200:3000)*k,f1:big?520:900,q:.9,gain:big?.60:.70,attack:.006});if(big){s.tone(t,.30,{f0:150,f1:44,gain:.55,attack:.002});for(const [f,g] of [[1568,.05],[2349,.035],[3136,.02]])s.tone(t+.01,.5,{type:'triangle',f0:f,f1:f*.99,gain:g,attack:.003})}},
  gather(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.40,{type:'bandpass',f0:700,f1:4200,q:1.6,gain:.11,attack:.30});for(const [f,g] of [[784,.030],[1175,.024],[1568,.018]])s.tone(t,.42,{type:'triangle',f0:f*.75,f1:f,gain:g,attack:.32})}}
 // the air an arrow leaves behind: a ring, a flash at the bow, threads of wind that go with it; and what falls from the bow after the great one
-function gust(X,p,D,big,{hue,bit,sign},limb){p=p.clone();D=D.clone();const side=new V().crossVectors(D,UPW).normalize(),top=new V().crossVectors(side,D),out=(a,r)=>side.clone().multiplyScalar(cos(a)*r).addScaledVector(top,sin(a)*r)
- X.add(sign,p.clone().addScaledVector(D,.12),D,.1,0,big?.66:.36,hue,1,(u,o)=>{const q=1-(1-u)*(1-u)*(1-u);o.w=big?.62+.62*q:.34+.24*q}).r=X.now*.32%1;X.add(2,p.clone().addScaledVector(D,.10),D,.1,0,big?.46:.24,hue,.9,(u,o)=>{o.w=(big?.40:.30)+(big?1.15:.52)*(1-(1-u)*(1-u))});X.add(0,p.clone().addScaledVector(D,.16),D,big?.50:.24,big?.50:.24,big?.22:.12,hue,big?.95:.75)
+function gust(X,p,D,big,{hue,bit,sign},limb,plain){p=p.clone();D=D.clone();const side=new V().crossVectors(D,UPW).normalize(),top=new V().crossVectors(side,D),out=(a,r)=>side.clone().multiplyScalar(cos(a)*r).addScaledVector(top,sin(a)*r)
+ if(!plain){X.add(sign,p.clone().addScaledVector(D,.12),D,.1,0,big?.66:.36,hue,1,(u,o)=>{const q=1-(1-u)*(1-u)*(1-u);o.w=big?.62+.62*q:.34+.24*q}).r=X.now*.32%1;X.add(2,p.clone().addScaledVector(D,.10),D,.1,0,big?.46:.24,hue,.9,(u,o)=>{o.w=(big?.40:.30)+(big?1.15:.52)*(1-(1-u)*(1-u))})}X.add(0,p.clone().addScaledVector(D,.16),D,big?.50:.24,big?.50:.24,big?.22:.12,hue,big?.95:.75)
  for(let i=0,n=big?10:4;i<n;i++){const a=random()*T2,r=(big?.14:.08)+random()*(big?.30:.16),v=(big?9:7)+random()*5;X.add(3,p.clone().add(out(a,r)).addScaledVector(D,random()*.3),D,.24+.22*random(),big?.022:.014,.14+.10*random(),hue,.8,(u,o,dt)=>o.p.addScaledVector(D,v*dt*(1-u*.6)))}
  // both arms of the bow throw light: feathers that open to the sides, so that the shot is seen from behind her too
  if(limb)for(const s of [1,-1])for(let i=0,n=big?5:3;i<n;i++){const a=(i-(n-1)/2)*(big?.30:.26),d=limb.clone().multiplyScalar(s*cos(a)).addScaledVector(new V().crossVectors(D,limb),sin(a)).addScaledVector(D,-.10+.10*random()).normalize(),l=(big?.95:.72)*(1-.45*abs(a)/.6)*(.85+.3*random());X.add(3,p.clone().addScaledVector(d,.12),d,l*.5,big?.080:.066,big?.32:.24,hue,1,(u,o,dt)=>{const q=1-(1-u)*(1-u)*(1-u);o.p.copy(p).addScaledVector(D,.05).addScaledVector(d,.12+l*q);o.w=l*(.35+.65*q)*(1-.5*u)})}
- if(!big)return;X.add(2,p.clone().addScaledVector(D,.55),D,.1,0,.52,hue,.85,(u,o,dt)=>{o.w=.16+.74*(1-(1-u)*(1-u));o.p.addScaledVector(D,dt*3)});X.add(2,p.clone().addScaledVector(D,1.05),D,.1,0,.58,hue,.65,(u,o,dt)=>{o.w=.10+.50*(1-(1-u)*(1-u));o.p.addScaledVector(D,dt*4)})
+ if(!big)return;if(!plain){X.add(2,p.clone().addScaledVector(D,.55),D,.1,0,.52,hue,.85,(u,o,dt)=>{o.w=.16+.74*(1-(1-u)*(1-u));o.p.addScaledVector(D,dt*3)});X.add(2,p.clone().addScaledVector(D,1.05),D,.1,0,.58,hue,.65,(u,o,dt)=>{o.w=.10+.50*(1-(1-u)*(1-u));o.p.addScaledVector(D,dt*4)})}
  for(let i=0;i<7;i++){const a=random()*T2,v=out(a,.7+random()*.9).addScaledVector(D,.4+random()*1.2).add(b0.set(0,.7,0)),z=.034+.022*random();X.add(bit,p.clone().add(out(a,.10+.25*random())),D,z*.8,z*1.5,.9+.5*random(),hue,1,(u,o,dt)=>{v.multiplyScalar(exp(-dt*2.6));v.y-=dt*1.5;o.p.addScaledVector(v,dt);o.p.x+=sin(u*9+i)*dt*.12})}}
 // the sign that stands before the bow while she holds the great one: it grows with the draw. k: how far, 0 to 1
 function seal(X,me,p,D,k,{hue,sign}){let c=me.seal;if(k<=0){if(c){c.life=.10;c.t=0;c.f=(u,o)=>{o.k=1-u};me.seal=null}return}if(!c||c.gone)c=me.seal=X.add(sign,p,D,.1,0,0,hue,0);c.p.copy(p).addScaledVector(D,.14);c.d.copy(D);const q=ease(k);c.w=.34+.34*q;c.k=.95*min(1,k*2.2);c.r=X.now*.32%1;c.u=.12}
@@ -978,7 +1061,7 @@ function her(f,d,g,drop){const {out,bones}=f,rest=()=>{got.nodes.forEach((n,i)=>
  const bow=new Bowman({bones,g,skeleton:h.skeleton,soul,mask:f.layers,mat:quillMat}),leave=bow.join();drop.push(()=>{leave();bow.free();quillMat.dispose()})
  // under the bear's hood only her head is seen, as it is with him, and the bow in the paw
  let seen=true;const under=[null,null],suit=standIn(out,()=>seen?full:bare,()=>{const i=seen?1:0;return under[i]||(under[i]=hood(i?full:bare,i?open_().far.group[d.bow]:null))},drop);drop.push(()=>{for(const q of under)if(q)q.dispose()})
- const range=got.S&&got.acts&&got.combo&&got.hit?new Range(bow,g,d.bow,drop):null
+ const range=got.S&&got.acts&&got.combo&&got.hit?new Range(bow,g,d.bow,drop):null;if(range)buttons(drop)
  const blade=got.blade&&got.blade.parent;const balls=[{b:0,o:[0,1.545,0],r:.115},{b:12,o:[0,1.30,-.055],r:.115},{b:12,o:[0,1.16,-.06],r:.120}].map(o=>({b:o.b,r:o.r,at:new V(),l:new V(...o.o).applyMatrix4(h.skeleton.boneInverses[h.skeleton.bones.indexOf(bones[o.b])])})),was=new V(1e9,0,0)
  drop.push(()=>{for(const b of h.made)b.parent&&b.parent.remove(b);for(const q of [full,bare])q.dispose();h.skeleton.dispose&&h.skeleton.dispose();if(blade)blade.visible=true})
  const look=new V(),eye=()=>got.cam?g.worldToLocal(got.cam.getWorldPosition(look)).setY(look.y-1.25).normalize():null
@@ -988,21 +1071,21 @@ function her(f,d,g,drop){const {out,bones}=f,rest=()=>{got.nodes.forEach((n,i)=>
    for(let i=A.events.length;i--;)if(/^(twirl|sheathe|draw|clink)$/.test(A.events[i].type))A.events.splice(i,1)},
   after(A,dt){g.updateMatrixWorld(true);bones[0].getWorldPosition(v0);if(v0.distanceToSquared(was)>1.4)h.swing.new=true;was.copy(v0);for(const q of balls){q.at.copy(q.l);bones[q.b].localToWorld(q.at)}h.swing.step(dt,balls)}}}
 /* ---- the plain attack of the archer. The seven blows keep their time and their numbers; what was a cut within three metres is an arrow that flies ---- */
-class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,...(LIGHT[kind]||LIGHT.bow2),L:[],n:0,k:0});const acts=got.acts,own={};this.own=own;const nobody=()=>false
-  for(const c in LIKE){const A=acts[c],{arcs,...o}=own[c]=A;acts[c]={...o,step:0,far:REACH,sw:[],hits:A.hits.map(h=>({...h,pass:nobody,fin:0,heavy:0}))}}
-  this.lux=new Lux(got.scene);this.quills=[];field_=this;bow.onloose=(w,a,i)=>this.loose(a,i)
-  drop.push(()=>{field_=null;for(const c in own)acts[c]=own[c];this.lux.free();for(const q of this.quills)q.parent&&q.parent.remove(q);const S=got.S;if(S.act&&LIKE[S.name])S.act=own[S.name]})}
- begin(c,s){this.name=c;this.turn();this.bow.start(s);this.hum=false;this.face(SHOTS[s])}
+class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,kind:LIGHT[kind]?kind:'bow2',...(LIGHT[kind]||LIGHT.bow2),L:[],n:0,k:0});const acts=got.acts,own={};this.own=own;const nobody=()=>false
+  for(const c in LIKE){if(SKILL[c])continue;const A=acts[c],{arcs,...o}=own[c]=A;acts[c]={...o,step:0,far:REACH,sw:[],hits:A.hits.map(h=>({...h,pass:nobody,fin:0,heavy:0}))}}
+  this.lux=new Lux(got.scene);this.quills=[];field_=this;this.skills(drop);bow.onloose=(w,a,i)=>w.M&&w.M.plain?this.cast(a,i):this.loose(a,i)
+  drop.push(()=>{field_=null;for(const c in own)acts[c]=own[c];this.lux.free();for(const q of this.quills)q.parent&&q.parent.remove(q);const S=got.S;if(S.act&&SKILL[S.name])quit_();else if(S.act&&LIKE[S.name])S.act=own[S.name]})}
+ begin(c,s){this.name=c;this.turn();this.bow.start(s);this.hum=false;this.face(SHOTS[s]);if(SKILL[c])this.ready(c)}
  // nobody before her: she turns to whoever is near behind her, unless the player himself steers
  turn(){const S=got.S,P=got.P;if(S.tgt||S.edgeMoving)return;let t=null,far=REACH;for(const q of S.targets){if(q.respawn>0||!q.g.visible||abs(P.y-q.y)>2.35)continue;const d=hypot(q.x-P.x,q.z-P.z);if(d<far){far=d;t=q}}if(!t)return
   const y=atan2(t.x-P.x,t.z-P.z);S.tgt=t;S.yawLag=wrap(S.yawLag-wrap(y-P.yaw));P.yaw=S.yaw0=y}
  // seen exactly from behind, or from the front, a bow is a mere line: she leans it over so far that the player sees it open
- face(M){const S=got.S,g=this.g.position,c=got.cam&&got.cam.position;if(!c)return;const D=b0.set(sin(S.yaw0),0,cos(S.yaw0)),e=b1.set(c.x-g.x,c.y-g.y-1.25,c.z-g.z).normalize(),td=curve(M.tilt,M.arrows[0].loose);this.bow.leanTo=this.bow.open(D,td,e)-td;this.lie=ease((abs(e.dot(D))-.70)/.25)}
+ face(M){const S=got.S,g=this.g.position,c=got.cam&&got.cam.position;this.bow.leanTo=0;if(!c||M.ways)return;const up=curve(M.high,M.arrows[0].loose),D=b0.set(sin(S.yaw0)*cos(up),sin(up),cos(S.yaw0)*cos(up)),e=b1.set(c.x-g.x,c.y-g.y-1.25,c.z-g.z).normalize(),td=curve(M.tilt,M.arrows[0].loose);this.bow.leanTo=this.bow.open(D,td,e)-td;this.lie=ease((abs(e.dot(D))-.70)/.25)}
  // where the mark is, seen by her while she looks towards yaw
- aim(x,z,yaw){const S=got.S,t=S.tgt,y=this.g.position.y+1.36;let X,Y,Z;if(t&&!(t.respawn>0)&&t.g.visible){X=t.x-x;Z=t.z-z;Y=this.heart(t)-y;const l=hypot(X,Z);if(l<1.1){X*=1.1/max(.05,l);Z*=1.1/max(.05,l)}}else{X=sin(S.yaw0)*9;Z=cos(S.yaw0)*9;Y=-.55}
-  const c=cos(yaw),s=sin(yaw),l=hypot(X,Z);Y=clamp(Y,-l*.60,l*.55);return b2.set(X*c-Z*s,Y,X*s+Z*c).normalize()}
+ aim(x,z,yaw,low=.60){const S=got.S,t=S.tgt,y=this.g.position.y+1.36;let X,Y,Z;if(t&&!(t.respawn>0)&&t.g.visible){X=t.x-x;Z=t.z-z;Y=this.heart(t)-y;const l=hypot(X,Z);if(l<1.1){X*=1.1/max(.05,l);Z*=1.1/max(.05,l)}}else if(low>1){X=sin(S.yaw0)*5;Z=cos(S.yaw0)*5;Y=got.H(x+X,z+Z)+.3-y}else{X=sin(S.yaw0)*9;Z=cos(S.yaw0)*9;Y=-.55}
+  const c=cos(yaw),s=sin(yaw),l=hypot(X,Z);Y=clamp(Y,-l*low,l*.55);return b2.set(X*c-Z*s,Y,X*s+Z*c).normalize()}
  heart(t){return t.y+(t.air||0)+.47*(t.size||1)}
- pose(s,t,x,z,yaw){this.bow.shot(t,this.aim(x,z,yaw));const a=SHOTS[s].arrows[0];if(a.big&&!this.hum&&t>a.nock+.03){this.hum=true;PLUCK.gather()}}
+ pose(s,t,x,z,yaw){const M=SHOTS[s];this.bow.shot(t,M.ways&&M.ways(t)||this.aim(x,z,yaw,M.plain?1.35:.60));const a=M.arrows[0];if(a.big&&!this.hum&&t>a.nock+.03){this.hum=true;PLUCK.gather()}}
  loose(a,i){const S=got.S,w=this.bow,g=this.g,p=g.localToWorld(w.gripAt.clone()),h=this.own[this.name].hits[SHOTS[LIKE[this.name]].hit[i]],t=S.tgt&&!(S.tgt.respawn>0)?S.tgt:null,D=w.D.clone().transformDirection(g.matrixWorld);let q=this.quills.find(m=>!m.visible);if(!q){q=new T.Mesh(arrow_(),w.mat);q.frustumCulled=false;this.quills.push(q);got.scene.add(q)}q.visible=true
   const big=!!a.big,hue=this.hue,lie=this.lie===undefined?1:this.lie,gap=t?hypot(t.x-p.x,t.z-p.z):6,[ax,ay]=a.arc||[0,0],o={p,D,t,h,a,big,v:big?46:38,far:0,u:0,mark:!!t,q,id:'arrow'+this.n++,at:p.clone(),way:D.clone(),out:new V().crossVectors(D,UPW).normalize().multiplyScalar(ax*(.3+.7*lie)).addScaledVector(UPW,ay*(.5+.5*lie)).multiplyScalar(clamp(gap/6.5,.25,1.15))};this.L.push(o)
   o.line=this.lux.add(1,p,D,.2,big?.27:.16,0,hue,big?1.1:1);PLUCK.loose(big)
@@ -1013,7 +1096,7 @@ class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,...(LIGHT[kin
   // the last one goes through everybody who stands in its line
   const pass=q=>q===t||hypot(q.x-at.x,q.z-at.z)-(q.big||0)<wide||big&&(()=>{const u=((q.x-x0)*dx+(q.z-z0)*dz)/L;return u>.3&&u<L+2&&abs((q.x-x0)*dz-(q.z-z0)*dx)/L<.75+(q.big||0)})(),stop=S.hitStop,shake=S.shake,slow=S.slow
   got.hit({...h,t:0,type:'circle',r:0,at:undefined,pass},o.id);S.hitStop=max(stop,big?.035:0);S.shake=max(shake,big?.20:h.heavy?.09:.05);S.slow=max(slow,big?.12:0);this.burst(at,D,o)}
- burst(at,D,o){at=at.clone().addScaledVector(D,-.22);const big=o.big,hue=this.hue,k=big?1.7:o.h.heavy?1.2:.9,X=this.lux;X.add(0,at,D,.95*k,.95*k,big?.28:.21,hue,1);X.add(2,at,D,.1,0,big?.44:.32,hue,1,(u,o)=>{o.w=(.22+.78*(1-(1-u)*(1-u)))*k});if(big)X.add(this.sign,at,D,.1,0,.62,hue,1,(u,o)=>{o.w=.55+.75*(1-(1-u)*(1-u)*(1-u))});if(big)X.add(2,at,UPW,.1,0,.5,hue,.7,(u,o)=>{o.w=.3+1.5*(1-(1-u)*(1-u))})
+ burst(at,D,o){at=at.clone().addScaledVector(D,-.22);const big=o.big,hue=this.hue,k=big?1.7:o.h.heavy?1.2:.9,X=this.lux;X.add(0,at,D,.95*k,.95*k,big?.28:.21,hue,1);if(!o.plain){X.add(2,at,D,.1,0,big?.44:.32,hue,1,(u,o)=>{o.w=(.22+.78*(1-(1-u)*(1-u)))*k});if(big)X.add(this.sign,at,D,.1,0,.62,hue,1,(u,o)=>{o.w=.55+.75*(1-(1-u)*(1-u)*(1-u))});if(big)X.add(2,at,UPW,.1,0,.5,hue,.7,(u,o)=>{o.w=.3+1.5*(1-(1-u)*(1-u))})}
   const n=big?12:o.h.heavy?7:5;for(let i=0;i<n;i++){const d=new V(random()-.5,random()*.8-.1,random()-.5).multiplyScalar(1.7).addScaledVector(D,.35).normalize(),v=(2.2+3.2*random())*k;X.add(3,at,d,.34*k,.030*k,.20+.16*random(),hue,1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u));o.p.y-=u*dt*.8})}}
  frame(dt){for(const o of this.L){const t=o.t&&!(o.t.respawn>0)?o.t:null;o.t=t;if(t){b0.set(t.x,this.heart(t),t.z).sub(o.p);if(b0.lengthSq()>.04)o.D.copy(b0).normalize()}else o.D.y-=dt*.10
    const s=o.v*dt,left=t?hypot(t.x-o.p.x,this.heart(t)-o.p.y,t.z-o.p.z)-(.20+(t.big||0)*.8):1e9,from=b1.copy(o.p);if(left<=s){o.p.addScaledVector(o.D,max(0,left));this.strike(o,o.p.clone(),t);o.gone=true}
@@ -1021,11 +1104,234 @@ class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,...(LIGHT[kin
    // it swings out a little on its way, and a thread of light stays behind it
    if(t)o.u=o.far/max(.1,o.far+max(0,left-s));else if(o.mark)o.out.multiplyScalar(exp(-dt*7));else o.u=o.far/FAR;const at=b2.copy(o.p).addScaledVector(o.out,o.gone&&t?0:sin(PI*clamp(o.u))),go=b0.copy(at).sub(o.at),n=go.length();if(n>.002){o.way.copy(go).divideScalar(n);this.lux.add(7,at,o.way,n*1.02,o.big?.150:.095,o.big?.44:.30,this.hue,1);o.at.copy(at)}
    o.q.position.copy(at).addScaledVector(o.way,-.70);o.q.quaternion.setFromUnitVectors(UPW,o.way);const l=o.line;l.p.copy(at);l.d.copy(o.way);l.w=min(o.big?6.5:1.5,o.far+.3);if(o.gone){o.q.visible=false;l.life=o.big?.22:.15;l.t=0;l.u=0;l.f=(u,q)=>{q.h=(o.big?.27:.16)*(1-.7*u)}}}
-  this.L=this.L.filter(o=>!o.gone)
+  this.L=this.L.filter(o=>!o.gone);this.wide(dt)
   // the light that runs together on the last arrow while she holds it
   const w=this.bow,a=w.M&&w.on&&w.M.arrows.find(a=>a.big);let c=this.core;seal(this.lux,this,b0.copy(w.gripAt).applyMatrix4(this.g.matrixWorld),b1.copy(w.D).transformDirection(this.g.matrixWorld),w.charge,this);if(a){const k=ease((w.t-a.nock-.05)/(a.full-a.nock)),p=this.g.localToWorld(b0.copy(w.gripAt).addScaledVector(w.D,.17));if(!c)c=this.core=this.lux.add(0,p,w.D,.1,.1,0,this.hue,0);c.p.copy(p);c.w=c.h=.08+.27*k+.025*sin(w.clock*46)*k;c.k=.85*k;c.r+=dt*.35;if((this.k-=dt)<0&&k<.98){this.k=.022;const d=new V(random()-.5,random()-.5,random()-.5).normalize(),f=.34+.30*random(),q=this.lux.add(3,p.clone().addScaledVector(d,f),d.clone().negate(),.16,.012,.16,this.hue,.8,(u,o)=>{o.p.copy(p).addScaledVector(d,f*(1-u))})}}
   else if(c){c.life=.05;c.t=0;this.core=null}
   this.lux.frame(dt)}}
+/* ---- the light of her four skills. The game has an engine of its own for such things (nrvfx.js); it draws the sword's skills, and it draws these: it glows, throws light
+   on the ground, and hides behind trees and monsters. What it is told is ours, written down here the way that engine wants it. No circles with signs, no rings ---- */
+const LAMP={bow1:{main:'#5fd012',hot:'#f4ffb8',deep:'#0c2c06',alt:'#ffd84a',ember:'#d9ff5c'},bow2:{main:'#7430ff',hot:'#f0e4ff',deep:'#160838',alt:'#ff8df2',ember:'#c49aff'},bow3:{main:'#0f9bff',hot:'#e2fbff',deep:'#04203f',alt:'#9ff4ff',ember:'#7fe0ff'}},EARTH={rock:'#6d5c4a',smoke:'#e8dfc8',soot:'#3a3230'}
+const BITS={bow1:'leaf',bow2:'feather',bow3:'splinter'}
+const SHOWS=(()=>{
+ const dust=(at,on,n,r,speed,size,o={})=>({type:'emit',at,on,sprite:'smoke',n,shape:'ring',r,h:[.02,.25],up:.3,speed,drag:2.6,life:[.6,1.2],size,roll:[-.8,.8],em:1,alpha:.17,add:0,color:'smoke',...o})
+ const stones=(at,on,copies,speed,up,size,o={})=>({type:'mesh',mode:'solid',mesh:'stone',at,dur:1.05,on,copies,throw:{speed,up,g:19,r:.6,fwd:0,spin:11},size,dissolve:[[.72,0],[1,1]],e:[.55,0,2.4,0],em:1.35,color:'rock',hot:'hot',...o})
+ const shards=(at,on,copies,speed,up,size)=>({type:'mesh',mode:'solid',mesh:'shard',at,dur:.85,on,copies,throw:{speed,up,g:17,r:.4,fwd:0,spin:16,long:1.3},size,dissolve:[[.55,0],[1,1]],e:[1,.6,2.4,.15],em:2.0,color:'main',hot:'hot',lod:1})
+ const sparks=(at,on,n,speed,o={})=>({type:'emit',at,on,sprite:'needle',n,shape:'sphere',r:[.1,.5],speed,drag:2.4,g:-9,life:[.28,.62],size:[.052,.008],stretch:.048,em:2.3,color:'hot',color2:'main',...o})
+ const star=(on,size,dur,o={})=>({type:'mesh',mode:'flare',at:0,dur,on,cell:'star',size:[[0,size*.3],[.30,size,'o'],[1,size*.25]],alpha:[[0,1],[.45,.95],[1,0]],em:2.8,color:'main',hot:'hot',turn:18,...o})
+ const glow=(on,size,dur,o={})=>({type:'mesh',mode:'flare',at:0,dur,on,cell:'glow',size:[[0,size*.5],[.25,size,'o'],[1,size*1.1]],alpha:[[0,.85],[.3,.6],[1,0]],em:1.5,color:'main',hot:'ember',...o})
+ const lamp=(at,dur,on,power,radius,pos,o={})=>({type:'light',at,dur,on,pos,power:[[0,power],[.3,power*.6],[1,0]],radius,color:'main',...o})
+ const bend=(at,dur,on,a,b,power,pos)=>({type:'bend',at,dur,on,pos,size:[[0,a],[1,b,'o']],sweep:[[0,.2],[1,.85]],alpha:[[0,1],[1,0]],kind:0,power})
+ // a blade of wind that lies flat and runs outwards
+ const wave=(at,dur,on,mesh,a,b,o={})=>({type:'mesh',mode:'slash',mesh,at,dur,on,size:[[0,a],[.60,a+(b-a)*.86,'o'],[1,b]],sweep:1.04,dissolve:[[0,.20],[.40,.34],[1,1.05]],alpha:[[0,0],[.05,1],[.62,1],[1,0]],e:[6,.075,1,.35],tile:[3.2,1.3],scroll:1.6,em:2.0,color:'main',hot:'hot',...o})
+ const spikes=(at,on,copies,ring,tall,lean,o={})=>({type:'mesh',mode:'solid',mesh:'shard',at,dur:.72,on,copies,ring,stagger:.006,rot:[lean,0,0],size:{xyz:[[[0,.5],[.12,1,'o'],[1,.75]],[[0,.1],[.13,tall,'o'],[.7,tall*.96],[1,tall*.6]],[[0,.5],[.12,1,'o'],[1,.75]]]},dissolve:[[0,0],[.42,.02],[1,1.05]],e:[1.1,.9,2.8,.25],em:2.0,color:'main',hot:'hot',...o})
+ const ribbon=(at,to,on,o={})=>({type:'trail',at,to,on,follow:1,width:.070,life:.135,em:1.7,color:'main',hot:'ember',streak:2,add:.45,...o})
+ const S={
+  // พัดศร: the leap, the landing
+  hop:[dust(.135,'root',9,[.2,.8],[1.8,4.6],[.30,.95]),stones(.14,'root',5,[1.2,3],[2.4,4.6],.07),sparks(.14,'root',14,[3,8],{pos:[0,.2,0],up:1}),dust(.500,'root',9,[.2,.8],[1.8,4.4],[.35,1.0]),{type:'emit',at:.50,to:.72,on:'root',follow:1,sprite:'smoke',rate:70,shape:'ring',r:[.1,.45],h:[.02,.12],up:.3,speed:[.8,2.4],drag:2.5,life:[.35,.75],size:[.25,.85],roll:[-.8,.8],em:1,alpha:.28,add:0,color:'smoke'}],
+  // the fan leaves the bow
+  fan:[wave(0,.42,'root','sickle60',1.6,9.4,{pos:[0,.95,0]}),wave(.03,.40,'root','sickle60',1.2,7.6,{pos:[0,.45,0],hot:'alt',alpha:[[0,0],[.05,.85],[.55,.8],[1,0]],seed:.37}),wave(.07,.36,'root','sickle60',1.0,6.2,{pos:[0,1.35,0],alpha:[[0,0],[.05,.6],[.55,.5],[1,0]],seed:.71,e:[6,.05,1,.6]}),
+   star('bow',1.9,.20),glow('bow',2.4,.26),{type:'emit',at:0,on:'arrow',sprite:'needle',n:54,shape:'cone',spread:58,r:[.3,1.6],speed:[12,30],drag:2.6,life:[.22,.46],size:[.060,.010],stretch:.052,em:2.4,color:'hot',color2:'main'},
+   {type:'emit',at:.02,on:'root',sprite:'smoke',n:16,shape:'cone',spread:62,r:[.6,2.4],h:[-.1,.1],speed:[5,12],drag:2.8,life:[.5,1.0],size:[.5,1.7],roll:[-.8,.8],em:1,alpha:.24,add:0,color:'smoke'},
+   {type:'emit',at:.02,on:'arrow',sprite:'BIT',n:16,shape:'cone',spread:60,r:[.4,1.8],speed:[4,12],drag:2.2,g:-2.4,life:[.7,1.3],size:[.10,.07],roll:[-7,7],em:1.35,color:'hot',color2:'main',add:.25},
+   lamp(0,.40,'root',.60,8,[0,1.2,2.0]),bend(0,.30,'bow',.5,3.6,.7),{type:'shake',at:0,power:.34}],
+  // เวียนทุ่ง: along the clock of the move itself
+  whirl:[ribbon(.10,.735,'bowA'),ribbon(.10,.735,'bowB'),...[.150,.290,.430,.570].map((t,i)=>wave(t,.40,'root','sickle75',1.3,7.4-.5*(i%2),{pos:[0,.35+.45*(i%3),0],rot:[0,[90,250,40,190][i],0],spin:-520,seed:.13+.21*i,hot:i%2?'alt':'hot'})),
+   {type:'emit',at:.12,to:.74,on:'root',follow:1,sprite:'BIT',rate:95,shape:'ring',r:[.8,3.6],h:[.1,2.0],up:.25,speed:[1.2,3.6],swirl:-5.2,drag:1.3,life:[.5,1.0],size:[.10,.07],roll:[-7,7],em:1.35,color:'hot',color2:'main',add:.25},{type:'emit',at:.12,to:.74,on:'root',follow:1,sprite:'wisp',rate:55,shape:'ring',r:[1.0,4.2],h:[.1,1.6],up:.1,speed:[1.5,4],swirl:-5.6,drag:1.4,life:[.35,.7],size:[.5,1.3],roll:[-2,2],em:1.5,alpha:.55,color:'main',color2:'main',add:.6},
+   {type:'emit',at:.12,to:.70,on:'root',follow:1,sprite:'smoke',rate:70,shape:'ring',r:[.6,2.4],h:[.02,.14],up:.25,speed:[2,5],swirl:-3.4,drag:2.4,life:[.45,.9],size:[.35,1.1],roll:[-.8,.8],em:1,alpha:.17,add:0,color:'smoke'},
+   {type:'light',at:.12,to:.80,on:'root',follow:1,pos:[0,1.1,0],power:[[0,.15],[.3,.42],[.8,.42],[1,0]],radius:7,color:'main'},{type:'shake',at:.20,power:.16},{type:'shake',at:.44,power:.18}],
+  // and the last of it
+  ring:[wave(0,.46,'root','sickle45',1.2,9.2,{pos:[0,.45,0],copies:3,stagger:.035,orbit:-190}),wave(.03,.44,'root','sickle45',1.0,7.2,{pos:[0,1.0,0],copies:3,stagger:.03,rot:[0,62,0],orbit:-240,hot:'alt',seed:.55}),wave(.07,.38,'root','sickle45',.9,5.4,{pos:[0,1.55,0],copies:2,stagger:.03,rot:[0,20,0],orbit:-280,alpha:[[0,0],[.05,.7],[.55,.6],[1,0]],seed:.81}),spikes(.01,'root',8,2.3,1.5,46),
+   star('hip',2.4,.22),glow('hip',3.6,.30),sparks(0,'root',64,[8,20],{pos:[0,.7,0],dome:1,r:[.3,1.0]}),dust(0,'root',24,[.6,2.0],[5,12],[.7,2.1]),stones(0,'root',14,[2.4,6.4],[3.4,7.2],.12),shards(0,'root',10,[4,9],[2.4,6],.085),{type:'emit',at:0,on:'root',sprite:'BIT',n:26,shape:'ring',r:[.5,1.6],h:[.3,1.3],up:.35,speed:[5,12],drag:2.0,g:-2.2,life:[.8,1.5],size:[.11,.08],roll:[-7,7],em:1.35,color:'hot',color2:'main',add:.25},
+   lamp(0,.50,'root',.70,9.5,[0,1.2,0]),bend(0,.40,'root',.8,6.5,.9,[0,.8,0]),{type:'shake',at:0,power:.62}],
+  // ดิ่งฟ้า: off the ground and over, along the clock of the move
+  leap:[dust(.170,'root',12,[.3,1.1],[2.4,6.4],[.45,1.25],{up:.45}),stones(.175,'root',9,[1.0,2.8],[4.2,8.0],.10),sparks(.170,'root',30,[5,13],{pos:[0,.3,0],up:1,dome:1}),{type:'emit',at:.175,on:'root',sprite:'needle',n:20,shape:'column',r:[.2,1.1],h:[.1,.8],speed:[7,15],drag:2.8,life:[.25,.5],size:[.05,.01],stretch:.06,em:2.2,color:'hot',color2:'main'},ribbon(.170,.50,'bowA',{life:.17,width:.046,em:1.15,alpha:.8}),ribbon(.170,.50,'bowB',{life:.17,width:.046,em:1.15,alpha:.8}),
+   {type:'light',at:.17,to:.6,on:'root',pos:[0,1.2,0],power:[[0,.42],[1,0]],radius:6,color:'main'},{type:'shake',at:.175,power:.34},bend(.175,.32,'root',.6,3.4,.7,[0,.6,0]),dust(1.395,'root',11,[.2,.9],[2.0,5.2],[.45,1.3]),stones(1.40,'root',4,[1.2,3],[2.2,4.4],.07),{type:'shake',at:1.40,power:.18}],
+  dive:[star('bow',1.35,.16),glow('bow',1.7,.20),{type:'emit',at:0,on:'bow',sprite:'needle',n:26,shape:'cone',spread:34,r:[.2,1.0],speed:[12,26],drag:2.8,life:[.16,.34],size:[.050,.010],stretch:.050,em:2.3,color:'hot',color2:'main'},{type:'light',at:.10,dur:.26,on:'site',pos:[0,1.0,0],power:[[0,.10],[.2,.34],[1,0]],radius:7,color:'main'},dust(.11,'site',8,[.3,3.6],[1.4,3.6],[.5,1.5],{alpha:.24}),{type:'shake',at:.11,power:.16}],
+  // the great arrow strikes
+  crash:[star('mid',4.6,.26,{em:3.2}),glow('mid',7.0,.36),{type:'mesh',mode:'column',mesh:'tube',at:0,dur:.55,on:'site',size:{xyz:[[[0,1.5],[.2,.95,'o'],[1,.10]],[[0,5],[.25,11,'o'],[1,12]],[[0,1.5],[.2,.95,'o'],[1,.10]]]},alpha:[[0,1],[.5,.8],[1,0]],e:[.02,.75,.55,.7],tile:[2,3],scroll:3.0,em:2.6,color:'main',hot:'hot'},{type:'mesh',mode:'column',mesh:'tube',at:0,dur:.36,on:'site',size:{xyz:[[[0,.6],[1,.05]],[[0,7],[.3,15,'o'],[1,15]],[[0,.6],[1,.05]]]},alpha:[[0,1],[1,0]],e:[.02,.8,0,1],em:3.4,color:'hot',hot:'white'},
+   {type:'mesh',mode:'crack',mesh:'decal',flat:1,at:0,dur:2.3,on:'site',size:[[0,2.6],[.06,4.4,'o'],[1,4.5]],cell:'crack',sweep:[[0,.10],[.08,1.1,'o']],dissolve:[[0,0],[.25,.05],[1,1]],alpha:[[0,1],[.7,.9],[1,0]],e:[4,.6,.9,.5],em:2.2,color:'main',hot:'hot'},
+   spikes(0,'site',7,2.1,2.7,34),spikes(.03,'site',9,3.5,1.7,48,{orbit:0,seed:.4}),wave(0,.46,'site','sickle45',1.6,8.6,{pos:[0,.45,0],copies:3,stagger:.03,rot:[0,20,0],orbit:150}),wave(.06,.42,'site','sickle45',1.2,6.2,{pos:[0,1.1,0],copies:2,stagger:.05,rot:[0,75,0],orbit:-170,hot:'alt',seed:.42}),
+   sparks(0,'site',90,[9,24],{pos:[0,.4,0],dome:1,r:[.2,.9],size:[.066,.010]}),{type:'emit',at:0,on:'site',sprite:'needle',n:34,shape:'column',r:[.2,1.6],h:[.1,1.2],speed:[9,22],drag:2.2,life:[.35,.75],size:[.062,.010],stretch:.065,em:2.4,color:'hot',color2:'main'},dust(0,'site',30,[.6,2.4],[6,14],[.7,2.1]),dust(.03,'site',12,[.2,1.4],[1.6,4.6],[.8,2.0],{up:1.6,alpha:.24,life:[.8,1.5]}),stones(0,'site',20,[2.6,7.4],[4.6,10],.14),shards(0,'site',16,[4,10],[4,10],.10),
+   {type:'emit',at:.04,on:'site',sprite:'BIT',n:34,shape:'sphere',dome:1,r:[.4,1.6],speed:[4,11],push:[0,2.4,0],drag:1.9,g:-2.6,life:[1.0,1.9],size:[.12,.09],roll:[-6,6],em:1.4,color:'hot',color2:'main',add:.25},{type:'emit',at:.08,to:1.1,on:'site',sprite:'glow',rate:46,shape:'ring',r:[.3,4.6],h:[0,.6],speed:[0,.4],push:[0,1.6,0],wander:.9,life:[.7,1.4],size:[.055,.010],em:2.1,color:'ember',color2:'main'},
+   lamp(0,.75,'site',1.0,13,[0,1.8,0]),bend(0,.50,'site',1.2,10,1,[0,.9,0]),{type:'flash',at:0,power:.13,dur:.09,color:'hot'},{type:'shake',at:0,power:1.05}],
+  // ฝนศร: up it goes
+  sky:[star('bow',2.6,.24,{em:3.2}),glow('bow',3.4,.32),{type:'mesh',mode:'beam',at:0,dur:.50,beam:['bow','top'],size:[[0,.60],[.25,.44,'o'],[1,.02]],sweep:[[0,.2],[.22,1.05,'l'],[1,1.05]],alpha:[[0,1],[.5,1],[1,0]],e:[.16,.9,0,.6],tile:[2.2,1.2],scroll:2.2,noise:1,em:2.5,color:'main',hot:'hot'},{type:'emit',at:0,on:'bow',sprite:'needle',n:46,shape:'cone',spread:26,r:[.3,1.6],speed:[14,34],drag:2.2,life:[.25,.55],size:[.060,.010],stretch:.055,em:2.4,color:'hot',color2:'main'},
+   dust(0,'root',16,[.3,1.0],[3.4,8.5],[.40,1.25]),stones(0,'root',7,[1.4,3.6],[2.6,5.4],.08),{type:'emit',at:0,on:'root',sprite:'BIT',n:18,shape:'ring',r:[.3,1.2],h:[.2,1.4],up:.8,speed:[3,7],drag:2.0,g:-2.0,life:[.8,1.5],size:[.11,.08],roll:[-7,7],em:1.35,color:'hot',color2:'main',add:.25},lamp(0,.45,'root',.62,8,[0,1.8,.6]),bend(0,.34,'bow',.6,4.4,.9),{type:'shake',at:0,power:.46}],
+  // and down it comes, all over the place, for a while
+  rain:[{type:'dim',at:0,dur:2.62,power:[[0,0],[.10,.46],[.80,.46],[1,0]],on:'root'},
+   {type:'emit',at:.05,on:'cloud',follow:1,sprite:'smoke',n:20,shape:'ring',r:[.2,6.0],h:[-.6,.6],up:0,speed:[.2,.8],life:[1.5,2.1],size:[2.4,4.6],roll:[-.3,.3],em:1.5,alpha:.34,add:.35,color:'main',color2:'deep'},{type:'emit',at:.20,to:1.75,on:'cloud',follow:1,sprite:'glow',rate:26,shape:'ring',r:[0,6.4],h:[-.3,.3],up:0,speed:[0,.3],life:[.18,.34],size:[.9,1.6],em:1.9,alpha:.8,color:'hot',color2:'main'},{type:'mesh',mode:'flare',at:.20,dur:.40,on:'cloud',follow:1,cell:'star',size:[[0,1.2],[.3,6.4,'o'],[1,2.4]],alpha:[[0,1],[.4,.8],[1,0]],em:3.0,color:'main',hot:'hot',turn:8},
+   {type:'emit',at:.28,to:1.86,on:'cloud',follow:1,sprite:'needle',rate:170,shape:'column',r:[0,8.6],h:[-.8,.4],speed:0,push:[0,-33,8.6],life:[.27,.29],size:[.050,.055],stretch:.085,em:2.2,alpha:.95,fade:.9,color:'hot',color2:'main'},
+   {type:'emit',at:.56,to:2.0,on:'site',follow:1,sprite:'needle',rate:150,shape:'column',r:[0,8.6],h:[.05,.12],speed:[2.0,5.4],push:[0,0,1.2],g:-13,life:[.18,.38],size:[.040,.008],stretch:.045,em:2.2,color:'hot',color2:'main'},{type:'emit',at:.56,to:2.0,on:'site',follow:1,sprite:'smoke',rate:38,shape:'ring',r:[.3,8.2],h:[.05,.2],up:.6,speed:[.6,1.8],drag:1.6,life:[.5,1.0],size:[.5,1.7],roll:[-.8,.8],em:1,alpha:.24,add:0,color:'smoke'},{type:'emit',at:.56,to:2.0,on:'site',follow:1,sprite:'glow',rate:46,shape:'ring',r:[0,8.4],h:[.08,.16],up:0,speed:0,life:[.10,.20],size:[.34,.10],em:2.2,color:'hot',color2:'main'},
+   ...[[-3.4,2.2],[3.2,-1.4],[.2,4.4]].map(([x,z],i)=>({type:'light',at:.50,to:2.05,on:'site',follow:1,pos:[x,1.0,z],power:[[0,0],[.08,.30],[.2+.03*i,.16],[.36,.34],[.5+.04*i,.18],[.68,.32],[.86,.24],[1,0]],radius:7.5,color:'main'})),...[.62,.85,1.08,1.31,1.54,1.77].map(at=>({type:'shake',at,power:.15}))],
+  // one arrow in the ground, or in a slime
+  prick:[star('bow',.80,.15,{em:2.4}),{type:'emit',at:0,dur:.02,on:'root',sprite:'needle',n:8,shape:'sphere',dome:1,r:[.02,.12],speed:[2.4,7],drag:2.6,g:-10,life:[.18,.40],size:[.042,.008],stretch:.045,em:2.2,color:'hot',color2:'main'},dust(0,'root',2,[.05,.2],[.6,1.8],[.25,.85],{dur:.02,alpha:.26,life:[.4,.8]})],
+  hit:[star('bow',1.30,.17,{em:2.6}),glow('bow',1.3,.20),{type:'emit',at:0,dur:.02,on:'bow',sprite:'needle',n:16,shape:'sphere',r:[.05,.25],speed:[4,12],drag:2.6,g:-8,life:[.18,.42],size:[.050,.008],stretch:.050,em:2.3,color:'hot',color2:'main'}]}
+ return S})()
+/* a sickle that lies flat, open to the front, its edge one metre from the middle: the shape of a blade of wind */
+function sickle(half,thick,n=44){const P=[],N=[],U=[],X=[],E=9/11;for(let i=0;i<=n;i++){const s=i/n,a=(s*2-1)*half,w=thick*Math.pow(max(0,sin(PI*s)),.75)+.012;for(let j=0;j<=5;j++){const v=j/5,r=1-w*(1-v/E);P.push(sin(a)*r,0,cos(a)*r);N.push(0,1,0);U.push(s,v)}}for(let i=0;i<n;i++)for(let j=0;j<5;j++){const o=i*6+j;X.push(o,o+1,o+6,o+1,o+7,o+6)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(X);return g}
+// they are taught to the engine once, for the bow she has: whoever comes later finds them there
+function teach(fx,kind){const D=PI/180;for(const [k,h,t] of [['sickle45',40*D,.25],['sickle60',60*D,.31],['sickle75',76*D,.29]])if(!fx.geo[k])fx.geo[k]=sickle(h,t);const pal={...EARTH,...LAMP[kind]},bit=BITS[kind];for(const k in SHOWS)fx.register({format:'nrvfx/2',id:'bow.'+k,name:k,class:'archer',phases:{prep:.01,charge:0,release:0,impact:0,fade:.01},palette:pal,tracks:JSON.parse(JSON.stringify(SHOWS[k]).replaceAll('"BIT"','"'+bit+'"'))})}
+/* ---- the four skills of the archer. Every one of them falls on a whole stretch of ground, and none of them draws a sign or a ring on it: what is seen is arrows,
+   a great many of them, the wind they bring, dust, and light where they strike.
+   How long the player waits for each, and how hard the whole of it hits, are the sword's own numbers; far: how near a monster has to be for her to turn to it ---- */
+const SKILL=(()=>{const A=(name,s,cd,link,free)=>({name,cd,segs:[['Sword_Regular_Combo',0,SHOTS[s].dur]],rate:1,own:1,bow:1,far:10,step:0,sw:[],free,hits:[{t:link,type:'circle',r:0,dmg:0,pass:()=>false}]})
+ return {rush:A('พัดศร','k1',5,.74,.82),sweep:A('เวียนทุ่ง','k2',7,.88,.96),lift:A('ดิ่งฟ้า','k3',9,1.26,1.42),burst:A('ฝนศร','k4',11,.90,.96)}})()
+// how far each of them reaches, metres from its middle
+const WIDE={rush:9.8,sweep:8.4,lift:6.6,burst:8.6}
+/* ---- many arrows, one call: each is told by where its point is and which way it looks ---- */
+const FLOCK_V='attribute vec4 paint,at,go;attribute vec2 sz;varying vec3 wN,wW;varying vec4 wC;varying float gl;void main(){wC=paint;gl=go.w;vec3 d=go.xyz,u=normalize(abs(d.y)>.95?cross(d,vec3(1.,0.,0.)):cross(d,vec3(0.,1.,0.))),b=cross(u,d);wW=at.xyz+u*position.x*sz.y+d*(position.y-.70)*sz.x+b*position.z*sz.y;wN=u*normal.x+d*normal.y+b*normal.z;gl_Position=projectionMatrix*viewMatrix*vec4(wW,1.);}'
+const FLOCK_F=WEAR_F.replace('varying vec4 wC;','varying vec4 wC;varying float gl;uniform vec3 hue;').replace('gl_FragColor=vec4(o,al);','gl_FragColor=vec4(mix(o,mix(hue,vec3(1.),.30+.45*gl)*1.05,gl),al);')
+class Flock{constructor(scene,mat,hue,n=170){this.n=n;this.L=[];const s=arrow_(),g=this.geo=new T.InstancedBufferGeometry();for(const k of ['position','normal','paint'])g.setAttribute(k,s.attributes[k]);g.setIndex(s.index)
+  const at=(k,z)=>{const a=new T.InstancedBufferAttribute(new Float32Array(n*z),z);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a};this.a=at('at',4);this.g=at('go',4);this.s=at('sz',2)
+  this.mesh=new T.Mesh(g,new T.ShaderMaterial({uniforms:{...mat.uniforms,hue:{value:new V(...hue)}},vertexShader:FLOCK_V,fragmentShader:FLOCK_F,side:T.DoubleSide}));this.mesh.frustumCulled=false;this.mesh.visible=false;this.mesh.name='arrows';scene.add(this.mesh)}
+ // from p to a place, or to whoever stands there. v: metres a second, end: what happens where it strikes, stay: how long it stands in the ground
+ add(o){if(this.L.length>=this.n)this.L.shift();o={size:1.15,fat:1.7,stay:.75,glow:.75,u:0,...o};o.d=o.to.clone().sub(o.p).normalize();this.L.push(o);return o}
+ frame(dt,X,hue){for(const o of this.L){if(o.stuck===undefined){const m=o.mark;if(m&&!(m.respawn>0)&&m.g.visible)o.to.set(m.x,o.heart(m),m.z);const go=b0.copy(o.to).sub(o.p),left=go.length(),s=o.v*dt
+     if(!o.line){o.line=X.add(1,o.p,o.d,.2,o.big?.42:.19,0,hue,o.big?1.15:o.k||.95);o.dart=X.add(13,o.p,o.d,.4,o.size*(o.big?.30:.25),0,hue,1);o.from=o.p.clone()}
+     if(left<=s||left<.02){o.p.copy(o.to);if(!o.mark||left>.02)o.d.copy(go.lengthSq()>1e-6?go.normalize():o.d);o.stuck=0;const l=o.line;l.p.copy(o.p);l.d.copy(o.d);l.life=o.big?.22:.15;l.t=0;l.u=0;const a=o.dart;a.p.copy(o.p);a.d.copy(o.d);a.life=.09;a.t=0;a.u=0;o.line=o.dart=null;if(o.end)o.end(o);if(o.mark&&!o.keep)o.gone=true}
+     else{o.d.copy(go.divideScalar(left));o.p.addScaledVector(o.d,s);const l=o.line;l.p.copy(o.p);l.d.copy(o.d);l.w=min(o.tail||(o.big?7:3.4),o.p.distanceTo(o.from)+.25);const a=o.dart;a.p.copy(o.p).addScaledVector(o.d,.06);a.d.copy(o.d);a.w=min(o.size*1.45,o.p.distanceTo(o.from)+.45)}}
+   else if((o.stuck+=dt)>o.stay+.28)o.gone=true}
+  this.L=this.L.filter(o=>!o.gone);let n=0;for(const o of this.L){const s=o.stuck,k=s===undefined?1:1-clamp((s-o.stay)/.28),q=s===undefined?0:.13*o.size,g=s===undefined?o.glow:o.glow*exp(-s*5)+(1-k)*.9,j=s===undefined||s>.3?0:.05*sin(s*70)*(1-s/.3)
+   this.a.setXYZW(n,o.p.x+o.d.x*q,o.p.y+o.d.y*q,o.p.z+o.d.z*q,0);this.g.setXYZW(n,o.d.x+j,o.d.y,o.d.z-j*.6,g);this.s.setXY(n,o.size*(.35+.65*k),o.fat*k);n++}
+  this.mesh.visible=n>0;this.geo.instanceCount=n;if(n)for(const a of [this.a,this.g,this.s]){a.updateRange.count=n*a.itemSize;a.needsUpdate=true}}
+ free(){this.L=[];this.mesh.parent&&this.mesh.parent.remove(this.mesh);this.geo.dispose();this.mesh.material.dispose()}}
+/* ---- what is heard ---- */
+const HEAR={
+ fan(n){const s=tools_();if(!s)return;const t=s.now();for(let i=0;i<3;i++){const k=.92+.10*i+random()*.06;s.tone(t+i*.016,.09,{type:'triangle',f0:340*k,f1:170*k,gain:.32,attack:.001});s.noise(t+i*.014,.04,{type:'highpass',f0:4600,f1:2100,q:.8,gain:.34,attack:.001})}s.noise(t+.01,.34,{type:'bandpass',f0:5200,f1:760,q:.8,gain:.92,attack:.010});s.noise(t+.03,.30,{type:'highpass',f0:3200,f1:7600,q:.6,gain:.16,attack:.06});if(n)s.tone(t,.20,{f0:170,f1:58,gain:.34,attack:.002})},
+ leap(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.24,{type:'bandpass',f0:480,f1:2600,q:.9,gain:.60,attack:.05});s.tone(t,.13,{f0:120,f1:210,gain:.16,attack:.02})},
+ land(){const s=tools_();if(!s)return;const t=s.now();s.tone(t,.14,{f0:120,f1:46,gain:.55,attack:.002});s.noise(t,.22,{type:'lowpass',f0:1500,f1:220,q:.6,gain:.44,attack:.003})},
+ whirl(i){const s=tools_();if(!s)return;const t=s.now(),k=.9+.05*i;s.noise(t,.15,{type:'bandpass',f0:2600*k,f1:900*k,q:1.0,gain:.90,attack:.012});s.tone(t,.07,{type:'triangle',f0:400*k,f1:220*k,gain:.36,attack:.001});s.noise(t,.22,{type:'bandpass',f0:560,f1:1500*k,q:.8,gain:.50,attack:.08})},
+ dive(i){const s=tools_();if(!s)return;const t=s.now(),k=.94+.05*i;s.tone(t,.08,{type:'triangle',f0:420*k,f1:200*k,gain:.26,attack:.001});s.noise(t,.17,{type:'bandpass',f0:5600*k,f1:1100,q:.9,gain:.52,attack:.006});s.tone(t+.13,.16,{f0:150,f1:52,gain:.30,attack:.002});s.noise(t+.13,.16,{type:'lowpass',f0:2400,f1:260,q:.6,gain:.34,attack:.002})},
+ up(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.75,{type:'bandpass',f0:1300,f1:6400,q:1.2,gain:.44,attack:.03});s.tone(t,.70,{type:'sine',f0:700,f1:2300,gain:.055,attack:.03});for(const [f,d] of [[1568,.30],[2093,.36],[2637,.42]])s.tone(t+d,.9,{type:'triangle',f0:f,f1:f*.995,gain:.040,attack:.006})},
+ rain(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.42,{type:'bandpass',f0:3400,f1:1500,q:.7,gain:.34,attack:.10});for(let i=0;i<5;i++){const d=random()*.24;s.noise(t+d,.045,{type:'bandpass',f0:1500+random()*2300,f1:700,q:1.6,gain:.24+.16*random(),attack:.001})}s.tone(t+.04,.12,{f0:130,f1:50,gain:.18,attack:.002})},
+ crash(k=1){const s=tools_();if(!s)return;const t=s.now();s.tone(t,.95,{f0:138,f1:27,gain:1.0*k,attack:.002});s.tone(t,.26,{type:'triangle',f0:280,f1:56,gain:.36*k,attack:.002});s.noise(t,.05,{type:'highpass',f0:8600,f1:4200,q:.7,gain:.44*k,attack:.001});s.noise(t,.60,{type:'lowpass',f0:5600,f1:150,q:.5,gain:.80*k,attack:.002});s.noise(t+.08,1.1,{type:'lowpass',f0:640,f1:80,q:.7,gain:.34*k,attack:.06});for(const [f,g] of [[1568,.050],[2349,.036],[3136,.022]])s.tone(t+.02,.9,{type:'triangle',f0:f,f1:f*.994,gain:g*k,attack:.003});for(let i=0;i<8;i++)s.noise(t+.10+random()*.5,.04,{type:'bandpass',f0:800+random()*2600,f1:500,q:1.6,gain:.09+.10*random(),attack:.001})}}
+// whoever changes in the middle of a skill starts afresh: the move that runs is over with the next picture
+function quit_(){const S=got.S;if(!S||!S.act)return;if(S.act.edge&&got.edge&&got.edge.done)got.edge.done();S.act={segs:[['Sword_Regular_Combo',0,.001]],rate:1,still:1,hits:[],sw:[]};S.segs=S.act.segs.slice();S.si=0;S.st0=0;S.t=max(S.t,.01);S.queued=false}
+const FELL=w=>{if(w)w.on=w.m.visible=false} // the mark on the ground of a blow that will not come
+Object.defineProperties(Range.prototype,Object.getOwnPropertyDescriptors({
+ skills(drop){const me=this,acts=got.acts,E=got.edge,F=got.power,S=got.S,own=this.own;Object.assign(this,{flock:new Flock(got.scene,this.bow.mat,this.hue),due:[],past:0,gale:null,storm:null,view:0,tips:null,site:null});if(S.act&&S.act.edge)quit_()
+  for(const c in SKILL){own[c]=acts[c];acts[c]={...SKILL[c],cd:own[c].cd||SKILL[c].cd}}
+  // the light of the sword's four skills stays away
+  if(F&&F.has){const has=F.has;F.has=function(n){return !SKILL[n]&&has.call(this,n)};drop.push(()=>{F.has=has})}
+  // the grass bends for her too; and when the hero hunts by himself he does not forget the fourth one, which with the sword waits for cuts in the air
+  if(E&&E.frame){const f=E.frame;E.frame=function(...a){const r=f.apply(this,a);try{me.wind()}catch(e){oops(e)}return r};drop.push(()=>{E.frame=f})}
+  if(E&&E.next){const f=E.next;E.next=function(dt,ok,free,first,IN){if(ok&&IN&&IN.atk&&S.cd.burst<=0&&got.auto&&got.auto()&&S.tgt!==null){IN.atk=false;IN.burst=true}return f.call(this,dt,ok,free,first,IN)};drop.push(()=>{E.next=f})}
+  // where the engine does not draw for the sword it draws for her, as long as her light is there
+  if(F&&F.draw){const f=F.draw;F.draw=function(old){if(f.call(this,old))return true;const X=me.glow;if(!X||!X.L.length||!this.ready)return false;this.fx.post.keepDepth=!!old;this.fx.render(got.scene,got.cam);return true};drop.push(()=>{F.draw=f})}
+  this.hers=this.actor();drop.push(()=>{for(const c of this.casts||[])c.alive&&c.stop();this.flock.free();if(this.glow)this.glow.free()})},
+ // the engine, once it is there: it learns her shows, and gets cards of light of its own for the arrows
+ get fx(){const F=got.power,fx=F&&F.ready&&F.fx||null;if(fx&&!this.glow&&!this.dull){try{teach(fx,this.kind);this.glow=new Lux(fx.scene,200,fx);this.glow.mesh.matrixAutoUpdate=false;this.glow.mesh.renderOrder=13;this.casts=[];this.glow.add(1,new V(0,-60,0),UPW,.1,.1,.3,this.hue,.01);this.flock.add({p:new V(0,-60,0),to:new V(0,-61,0),v:9,stay:0})}catch(e){this.dull=true;oops(e)}}return this.dull?null:fx},
+ get cards(){return this.fx?this.glow:this.lux},
+ show(id,actor,o={}){const fx=this.fx;if(!fx)return null;const c=fx.play('bow.'+id,actor||this.hers,{local:true,target:new V(),...o});if(c){this.casts=this.casts.filter(q=>q.alive);this.casts.push(c)}return c},
+ // the places a show may ask for. Hers: feet, hips, bow and its two ends, the way the arrow looks; and the spot where it all comes down
+ actor(){const me=this,W3=new V(),D=new V(),U=new V(),R=new V();return {socket(n,m){const S=got.S,P=got.P,w=me.bow,g=me.g,x=P.x+S.offX,z=P.z+S.offZ,s=me.site;
+   if(n==='bow'||n==='arrow'||n==='bowA'||n==='bowB'||n==='top'){g.localToWorld(W3.copy(w.gripAt).addScaledVector(w.D,n==='bow'||n==='arrow'?.16:0));D.copy(w.D).transformDirection(g.matrixWorld);U.copy(w.top).transformDirection(g.matrixWorld);if(n==='bowA'||n==='bowB')W3.addScaledVector(U,n==='bowA'?.60:-.60);if(n==='top')W3.addScaledVector(D,15);R.crossVectors(U,D).normalize();m.makeBasis(R,U,D).setPosition(W3);return true}
+   if(s&&(n==='site'||n==='mid'||n==='cloud')){m.makeRotationY(S.act?S.yaw0:P.yaw).setPosition(s.x-(n==='cloud'?s.lx||0:0),me.ground(s.x,s.z)+(n==='mid'?.7:n==='cloud'?9.2:0),s.z-(n==='cloud'?s.lz||0:0));return true}
+   if(n==='chest'){m.copy(got.bones[12].matrixWorld);return true}
+   if(n==='root'||n==='hip'){m.makeRotationY(S.act?S.yaw0:P.yaw).setPosition(x,n==='hip'?g.position.y+.95:me.ground(x,z),z);return true}return false}}},
+ // a spot in the world with a way: where an arrow has struck
+ spot(p,d){const g=this.ground(p.x,p.z),yaw=atan2(d.x,d.z),q=new Q().setFromUnitVectors(new V(0,0,1),d),at=p.clone();return {socket(n,m){if(n==='bow')m.makeRotationFromQuaternion(q).setPosition(at);else m.makeRotationY(yaw).setPosition(at.x,g,at.z);return true}}},
+ wind(){const g=this.gale;if(g&&got.field&&got.field.blast)got.field.blast(g.x,g.z,g.r,g.k)},
+ blow(x,z,k=1,r0=.4){this.gale={x,z,r:r0,k,k0:k,t:0,r0}},
+ /* ---- helpers ---- */
+ ground:(x,z)=>got.H(x,z),
+ from(k=.10){const w=this.bow;return this.g.localToWorld(w.gripAt.clone().addScaledVector(w.D,k))},
+ foes(x,z,r){const L=[];for(const t of got.S.targets){if(t.respawn>0||!t.g.visible||t.hp<=0||abs(got.P.y-t.y)>2.35)continue;const d=hypot(t.x-x,t.z-z)-(t.big||0);if(d<r)L.push({t,d,a:atan2(t.x-x,t.z-z)})}return L.sort((a,b)=>a.d-b.d)},
+ tone(c){const a=this.bow.mat.uniforms.tB.value;return [c[0]*min(1,a.x),c[1]*min(1,a.y),c[2]*min(1,a.z)]},
+ // one blow on many: h as the game wants it, c where it comes from (they are thrown away from there). Whoever is hit stops what he was doing, as with the sword's skills.
+ // The arrows of one volley arrive one after the other, and yet it is one blow: the meter of the game's own changes of form grows once by it, as with the sword
+ deal(h,c,id,who,{stop=0,shake=0,slow=0,loft=0}={}){const S=got.S,k=[S.zx,S.zz,S.hitStop,S.shake,S.slow],L=[],paid=this.paid||(this.paid=new Set());S.zx=c.x;S.zz=c.z;got.hit({type:'circle',at:1,r:0,t:0,...h,demon:paid.has(id),pass:q=>{const ok=who(q);if(ok&&q.hp>0)L.push(q);return ok}},id);[S.zx,S.zz]=k;if(!L.length)return 0;if(paid.size>60)paid.clear();paid.add(id)
+  S.hitStop=max(k[2],stop);S.shake=max(k[3],shake);S.slow=max(k[4],slow);for(const q of L)got.edge.lift(q,loft?{loft}:{},FELL);return L.length},
+ later(h,c,id,t,o){this.due.push({h,c,id,t,o})},
+ // she begins one of them: where it will fall
+ ready(c){const S=got.S,P=got.P,R=WIDE[c],t=S.tgt,d=t?min(9.5,hypot(t.x-P.x,t.z-P.z)):c==='burst'?6.8:5.2;this.past=-1;this.tips=null;const o=this.site={c,R,who:t,x:P.x+sin(S.yaw0)*d,z:P.z+cos(S.yaw0)*d,r:random()*T2}
+  // a little towards the middle of all who stand about there
+  if(t){let n=2,x=t.x*2,z=t.z*2;for(const f of this.foes(t.x,t.z,R*.8))if(f.t!==t){n++;x+=f.t.x;z+=f.t.z}x=x/n-o.x;z=z/n-o.z;const l=hypot(x,z),k=min(1,R*.42/max(.01,l));o.x+=x*k;o.z+=z*k}},
+ // the king rolls and leaps: the place goes after the one it was meant for, so far
+ chase(s,most){const t=s.who;if(!t||t.respawn>0||!t.g.visible||t.hp<=0)return;const x=t.x-s.x,z=t.z-s.z,l=hypot(x,z),far=l-s.R*.30;if(far>0){const k=min(most,far)/l;s.x+=x*k;s.z+=z*k}},
+ // an arrow for a monster, or for a place on the ground
+ send(p,q,o={}){const m=q.t||null,to=m?new V(m.x,this.heart(m),m.z):new V(q.x,this.ground(q.x,q.z)+.02,q.z);return this.flock.add({p:p.clone(),to,mark:m,heart:t=>this.heart(t),v:38,end:a=>this.prick(a),...o})},
+ prick(a){if(this.show(a.mark?'hit':'prick',this.spot(a.p,a.d),{size:(a.k_||1)*(a.mark?.9:.95)})){return}const X=this.lux,m=a.mark,hue=this.hue,k=a.k_||1;if(m){X.add(0,a.p,a.d,.70*k,.70*k,.18,hue,1);for(let i=0;i<3;i++){const d=new V(random()-.5,random()*.9,random()-.5).addScaledVector(a.d,-.4).normalize(),v=3+3*random();X.add(3,a.p,d,.30,.026,.16+.10*random(),hue,1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u))})}return}
+  X.add(0,b1.copy(a.p).setY(a.p.y+.05),a.d,.40*k,.40*k,.16,hue,.95);this.dust(a.p.x,a.p.z,1,.3*k,.34,.62*k,.42);for(let i=0;i<2;i++){const g=random()*T2,d=new V(sin(g)*.55+a.d.x*.4,.75,cos(g)*.55+a.d.z*.4).normalize(),v=2.6+2*random();X.add(3,a.p,d,.24,.020,.18+.08*random(),hue,.9,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u))})}},
+ // puffs of dust that go outwards; v: how fast, s0 to s1: how large
+ dust(x,z,n,v,life,s1,k=.6,r0=0){const X=this.lux,c=this.tone([.90,.88,.80]),y=this.ground(x,z);for(let i=0;i<n;i++){const g=(i+random()*.7)/n*T2,dx=sin(g),dz=cos(g),w=v*(.7+.6*random()),s=s1*(.7+.6*random());X.add(11,b1.set(x+dx*r0,y+s*.32,z+dz*r0),UPW,.1,.1,life*(.8+.4*random()),c,k,(u,o,dt)=>{const q=1-(1-u)*(1-u);o.w=s*(.35+.65*q);o.h=o.w*.72;o.p.x+=dx*w*dt*(1-u);o.p.z+=dz*w*dt*(1-u);o.p.y+=dt*.35*s1})}},
+ // bits of grass and of light, thrown up
+ bits(x,y,z,n,v,s=1){const X=this.lux,green=got.P.x<300;for(let i=0;i<n;i++){const g=random()*T2,w=new V(sin(g)*(1+2*random()),2.2+2.6*random(),cos(g)*(1+2*random())).multiplyScalar(v),leaf=green&&i%2,z0=(leaf?.030:.036)*s*(1+random()*.6);X.add(leaf?5:this.bit,b1.set(x+w.x*.05,y+.1,z+w.z*.05),UPW,z0*.8,z0*1.6,.8+.6*random(),leaf?this.tone([.44,.74,.22]):this.hue,1,(u,o,dt)=>{w.multiplyScalar(exp(-dt*1.9));w.y-=dt*4.2;o.p.addScaledVector(w,dt);o.p.x+=sin(u*8+i)*dt*.2})}},
+ // a blade of wind: a stretch of an arc round a place that runs outwards, and turns on its way if it is told to
+ blade(c,a0,a1,r0,r1,{y=.9,rise=0,life=.32,w=.13,turn=0,n=12,k=1,hue=this.hue,pow:pw=2.2}={}){const X=this.lux,y0=c.y!==undefined?c.y:this.ground(c.x,c.z)+y,at=(b,r,h,o)=>o.set(c.x+sin(b)*r,h,c.z+cos(b)*r);for(let i=0;i<n;i++){const s=(i+.5)/n,e=Math.pow(sin(PI*s),.55),p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n,end=this.ground(c.x+sin((p+q)/2+turn)*r1,c.z+cos((p+q)/2+turn)*r1)+y+rise
+   X.add(7,c.isVector3?c:b1.set(c.x,y0,c.z),UPW,.1,0,life,hue,k*e,(u,o)=>{const f=1-Math.pow(1-u,pw),r=mix(r0,r1,f),t=turn*f,h=mix(y0,end,f);at(q+t,r,h,o.p);at(p+t,r,h,b2);o.d.copy(o.p).sub(b2);const l=o.d.length();o.d.divideScalar(l||1);o.w=l*1.05;o.h=w*e*(.55+.75*f)})}},
+ // the great one strikes: light that stands up, streaks along the ground, earth and dust, and everything bends away
+ crash(at,R,k=1){this.blow(at.x,at.z,1.05*k);HEAR.crash(min(1,.55+.4*k));if(this.show('crash',this.over({x:at.x,z:at.z,lx:0,lz:0},got.S.yaw0),{size:R/7.4*Math.sqrt(k)}))return;const X=this.lux,hue=this.hue,x=at.x,z=at.z,y=this.ground(x,z),c=new V(x,y,z);X.add(0,b1.set(x,y+.35,z),UPW,2.6*k,2.6*k,.30,hue,1);X.add(0,b1.set(x,y+.30,z),UPW,1.5*k,1.5*k,.22,[1,1,1],.9).r=.12;const tall=6.5*k;X.add(12,b1.set(x,y+tall,z),UPW,tall,.95*k,.42,hue,.95,(u,o)=>{o.h=.95*k*(1-.75*u)});X.add(12,b1.set(x,y+tall*.7,z),UPW,tall*.7,.40*k,.30,[1,1,1],.7)
+  for(let i=0,n=18;i<n;i++){const g=(i+random()*.8)/n*T2,l=(.9+1.5*random())*k,v=R*(2.6+1.7*random()),d=new V(sin(g),.02,cos(g)),far=this.ground(x+d.x*R*.7,z+d.z*R*.7)-y;d.y+=far/(R*.7);d.normalize();const life=.26+.20*random();X.add(3,b1.copy(c).addScaledVector(d,.5).setY(y+.12),d,l,.075*k,life,i%4?hue:[1,1,1],1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u)*(1-u*.5));o.w=l*(1-.55*u)})}
+  for(let i=0;i<10;i++){const g=random()*T2,d=new V(sin(g)*(.35+.5*random()),1,cos(g)*(.35+.5*random())).normalize(),v=(7+7*random())*k;X.add(3,b1.set(x,y+.2,z),d,.75*k,.045*k,.30+.18*random(),hue,1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u))})}
+  this.dust(x,z,13,R*1.35,.95,1.55*k,.62,.5);this.dust(x,z,7,R*.45,.80,1.25*k,.55,.2);this.bits(x,y,z,14,1.25*k,1.25)},
+ /* ---- an arrow, or a handful, leaves the bow ---- */
+ cast(a){const S=got.S,w=this.bow,p=this.from(),D=w.D.clone().transformDirection(this.g.matrixWorld),limb=w.top.clone().transformDirection(this.g.matrixWorld),big=!!(a.big||a.fan!==undefined);if(!this.fx)gust(this.lux,p,D,big,this,limb,true)
+  if(a.fan!==undefined)this.fan(a.fan,p);else if(a.whirl!==undefined)this.whirl(a.whirl,p,atan2(D.x,D.z));else if(a.last)this.ring(p);else if(a.dive!==undefined)this.dive(a.dive,p);else if(a.star)this.star(p);else if(a.sky)this.sky(p,D)},
+ // พัดศร
+ fan(j,p){const S=got.S,yaw=S.yaw0,half=j?1.06:.90,n=j?11:9,R=WIDE.rush,c={x:p.x,z:p.z},id='fan'+this.n++,h={dmg:16,lv:.5,heavy:j?1:0},foes=this.foes(p.x,p.z,R).filter(f=>f.d<1.2||abs(wrap(f.a-yaw))<half+.12),L=[];for(let k=0;k<n;k++)L.push({a:yaw-half+2*half*k/(n-1)+(random()-.5)*.05})
+  for(const f of foes){let b=null,bd=.30;for(const s of L)if(!s.t){const d=abs(wrap(s.a-f.a));if(d<bd){bd=d;b=s}}if(b)b.t=f.t;else if(L.length<n+9)L.push({a:f.a,t:f.t});this.later(h,c,id,max(.03,f.d/40),{who:f.t,stop:j?.045:.02,shake:j?.16:.09})}
+  for(const s of L){const r=R*(.74+.24*random());this.send(p,s.t?{t:s.t}:{x:p.x+sin(s.a)*r,z:p.z+cos(s.a)*r},{v:40,stay:.55+.35*random()})}
+  S.shake=max(S.shake,j?.20:.12);this.blow(p.x+sin(yaw)*1.2,p.z+cos(yaw)*1.2,j?.75:.45);HEAR.fan(j);if(this.show('fan',null,{size:j?1.05:.92}))return
+  // the wind goes with them, low and high
+  for(const [y,w,k,l,r] of [[.55,.17,.75,.30,R*.92],[1.15,.10,.55,.26,R*.78]])this.blade({x:p.x,z:p.z},yaw-half*1.02,yaw+half*1.02,1.0,r,{y,w,k,life:l,n:16,pow:1.5})
+  for(let i=0;i<9;i++){const g=yaw+(random()*2-1)*half,d=new V(sin(g),-.05+.10*random(),cos(g)),v=24+12*random();this.lux.add(3,b1.copy(p).addScaledVector(d,.5+random()),d,1.0+.9*random(),.022,.20+.10*random(),this.hue,.7,(u,o,dt)=>o.p.addScaledVector(d,v*dt*(1-.4*u)))}},
+ // เวียนทุ่ง
+ whirl(i,p,a0){const S=got.S,P=got.P,g=i/3|0,j=i%3,R=WIDE.sweep,c={x:p.x,z:p.z},s=this.site;if(!j)s.left=this.foes(p.x,p.z,R).map(f=>f.t),s.id='whirl'+this.n++;const L=[0,1,2,3].map(k=>({a:a0+k*PI/2+(random()-.5)*.10}));const take=(b,t)=>{b.t=t;s.left.splice(s.left.indexOf(t),1);const d=hypot(t.x-p.x,t.z-p.z);this.later({dmg:16,lv:.4,heavy:0},c,s.id,max(.03,d/38),{who:t,stop:.012,shake:.08})}
+  for(const b of L){let q=null,bd=.62;for(const t of s.left){const d=abs(wrap(atan2(t.x-p.x,t.z-p.z)-b.a));if(d<bd){bd=d;q=t}}if(q)take(b,q)}if(j===2)for(const t of s.left.slice(0,8)){const b={};L.push(b);take(b,t)}
+  // each from beside her, on its own side
+  const hx=P.x+S.offX,hz=P.z+S.offZ;for(const b of L){const r=R*(.70+.28*random());if(b.t)b.a=atan2(b.t.x-hx,b.t.z-hz);const q=b2.set(hx+sin(b.a)*.85,p.y-.05,hz+cos(b.a)*.85);this.send(q,b.t?{t:b.t}:{x:hx+sin(b.a)*r,z:hz+cos(b.a)*r},{v:38,stay:.40+.4*random()})}
+  HEAR.whirl(i);S.shake=max(S.shake,.05);if(this.fx)return;for(const k of [0,1])this.blade({x:P.x+S.offX,z:P.z+S.offZ},a0+k*PI-.75,a0+k*PI+.75,.9,R*(.55+.2*random()),{y:.45+.55*k+.25*random(),w:.15,k:.8,life:.34,turn:-1.05,n:10,pow:1.7})},
+ // and the last of it: down on one knee, all round her at once
+ ring(p){const S=got.S,R=WIDE.sweep,x=got.P.x+S.offX,z=got.P.z+S.offZ,c={x,z},id='ring'+this.n++,foes=this.foes(x,z,R+.4),n=20,L=[];for(let k=0;k<n;k++)L.push({a:k/n*T2+(random()-.5)*.12});for(const f of foes.slice(0,14)){let b=null,bd=9;for(const s of L)if(!s.t){const d=abs(wrap(s.a-f.a));if(d<bd){bd=d;b=s}}if(b){b.t=f.t;b.a=f.a}}
+  for(const f of foes)this.later({dmg:26,lv:.7,heavy:1},c,id,max(.03,f.d/42),{who:f.t,stop:.05,shake:.22,slow:.06,loft:2.4})
+  for(const s of L){const r=R*(.80+.20*random()),q=b2.set(x+sin(s.a)*.55,p.y-.15,z+cos(s.a)*.55);this.send(q,s.t?{t:s.t}:{x:x+sin(s.a)*r,z:z+cos(s.a)*r},{v:42,stay:.70+.35*random(),k_:1.25})}
+  this.blow(x,z,1.0);S.shake=max(S.shake,.26);HEAR.fan(1);HEAR.land();if(this.show('ring'))return;for(let k=0;k<5;k++){const a=k/5*T2+random()*.5;this.blade({x,z},a,a+1.25+.4*random(),.9,R*(.72+.3*random()),{y:.35+.7*random(),w:.20,k:.85,life:.40,turn:.75,n:12,pow:1.9})}
+  this.dust(x,z,14,R*1.15,.80,1.25,.55,.7);this.bits(x,this.ground(x,z),z,10,1.0);this.lux.add(0,b1.set(x,p.y-.2,z),UPW,1.5,1.5,.22,this.hue,.9)},
+ // ดิ่งฟ้า
+ dive(i,p){const s=this.site,R=s.R;this.chase(s,i?1.2:9);const id='dive'+this.n++,foes=this.foes(s.x,s.z,R),L=foes.slice(0,8).map(f=>({t:f.t}));let far=0;for(let k=0,m=max(5,7-L.length);k<m;k++){const q=(i*7+k*3)%28,r=Math.sqrt((q+.5)/28)*R*.96,a=q*2.39996+s.r;L.push({x:s.x+sin(a)*r,z:s.z+cos(a)*r})}
+  for(const o of L){const a=this.send(p,o,{v:44,stay:.45+.5*random(),size:1.25,fat:1.9,k_:1.35});far=max(far,a.to.distanceTo(p)/44)}for(const f of foes)this.later({dmg:14,lv:.325,heavy:0},{x:s.x,z:s.z},id,max(.05,hypot(f.t.x-p.x,p.y-f.t.y,f.t.z-p.z)/44),{who:f.t,stop:.015,shake:.10})
+  const on=!!this.show('dive');this.due.push({t:.12,f:()=>{const g=random()*T2,r=R*.35*random();if(!on)this.dust(s.x+sin(g)*r,s.z+cos(g)*r,5,3.6,.55,1.0,.45,.5);this.blow(s.x,s.z,.45,2)}});HEAR.dive(i)},
+ star(p){const s=this.site;this.chase(s,4);const to=b2.set(s.x,this.ground(s.x,s.z)+.05,s.z),id='star'+this.n++;PLUCK.loose(true);got.S.shake=max(got.S.shake,.16);this.flock.add({p:p.clone(),to:to.clone(),mark:null,v:58,size:2.3,fat:3.4,big:1,glow:.9,tail:8,stay:.95,end:()=>{this.crash(s,s.R,1.05);this.deal({dmg:34,lv:.7,heavy:1},s,id,q=>hypot(q.x-s.x,q.z-s.z)-(q.big||0)<s.R,{stop:.065,shake:.34,slow:.16,loft:4.2});got.S.shake=max(got.S.shake,.34)}})},
+ // ฝนศร  one goes up; a moment later the sky answers
+ sky(p,D){const X=this.lux,s=this.site;this.chase(s,9);const hue=this.hue,top=new V(p.x+D.x*5,p.y+13,p.z+D.z*5);PLUCK.loose(true);HEAR.up();got.S.shake=max(got.S.shake,.18);this.flock.add({p:p.clone(),to:p.clone().addScaledVector(D,17),mark:null,v:46,size:2.1,fat:3.2,big:1,glow:.95,tail:9,stay:0})
+  const x=got.P.x+got.S.offX,z=got.P.z+got.S.offZ;this.blow(x,z,.7);if(!this.show('sky')){X.add(12,p.clone().addScaledVector(D,8),D,8,.42,.40,hue,.95,(u,o)=>{o.h=.42*(1-.8*u)});this.dust(x,z,9,4.2,.60,.95,.50,.35);this.bits(x,this.ground(x,z),z,8,.9)}this.storm={t:0,x:s.x,z:s.z,R:s.R,r:s.r,who:s.who,id:'rain'+this.n++,n:0,tick:0,top,lean:new V(sin(got.S.yaw0)*.26,-1,cos(got.S.yaw0)*.26).normalize()};const w=this.storm;w.lx=sin(got.S.yaw0)*2.4;w.lz=cos(got.S.yaw0)*2.4;w.on=this.show('rain',this.over(w,got.S.yaw0))},
+ over(s,yaw){const y=this.ground(s.x,s.z);return {socket(n,m){m.makeRotationY(yaw).setPosition(s.x-(n==='cloud'?s.lx:0),y+(n==='mid'?.7:n==='cloud'?9.2:0),s.z-(n==='cloud'?s.lz:0));return true}}},
+ rain(dt){const s=this.storm;if(hypot(got.P.x-s.x,got.P.z-s.z)>45){if(s.on)s.on.stop();this.storm=null;return} // she has gone to another place
+  this.chase(s,7.5*dt);const X=this.lux,hue=this.hue,N=78,A=.30,B=1.66,FALL=.30,V0=34,t0=s.t;s.t+=dt;const t=s.t
+  if(!s.on&&t0<.26&&t>=.26){const c=b1.set(s.x-s.lean.x*9,this.ground(s.x,s.z)+9.4,s.z-s.lean.z*9).clone();X.add(0,c,UPW,3.4,3.4,.42,hue,.9);X.add(0,c,UPW,1.9,1.9,.30,[1,1,1],.8).r=.12;for(let i=0;i<14;i++){const g=(i+random()*.6)/14*T2,d=new V(sin(g),-.10-.12*random(),cos(g)).normalize(),v=17+9*random();X.add(3,c,d,2.2+1.4*random(),.055,.34+.14*random(),hue,.95,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u))})}}
+  const fall=(x,z,o={})=>{const y=this.ground(x,z),l=FALL*V0,p=new V(x-s.lean.x*l,y-s.lean.y*l,z-s.lean.z*l);return this.send(p,o.t?{t:o.t}:{x,z},{v:V0,stay:.60+.5*random(),size:1.38,fat:2.2,k:.90,tail:3.4,k_:1.15,...o.a})}
+  // they come down all over the place, evenly, and yet one never knows where the next will be
+  while(s.n<N&&t>=A+(B-A)*s.n/N){const q=(s.n*31+7)%N,r=Math.sqrt((q+.5)/N)*s.R*.98,a=q*2.39996+s.r,x=s.x+sin(a)*r,z=s.z+cos(a)*r;if(!this.hides(x,z))fall(x,z);s.n++}
+  // six times everybody under it is hit, and for each of them an arrow comes that knows him
+  while(s.tick<6&&t>=A+.06+s.tick*.23){const i=s.tick++,id=s.id+'.'+i;for(const f of this.foes(s.x,s.z,s.R).slice(0,9))fall(f.t.x,f.t.z,{t:f.t});this.due.push({t:FALL,f:()=>{this.deal({dmg:12,lv:.10,heavy:0},s,id,q=>hypot(q.x-s.x,q.z-s.z)-(q.big||0)<s.R,{shake:.09});HEAR.rain();this.blow(s.x,s.z,.42,3+i)}})}
+  if(!s.last&&t>=B+.20){s.last=1;const y=this.ground(s.x,s.z),l=17,p=new V(s.x-s.lean.x*l*.8,y+l,s.z-s.lean.z*l*.8);this.flock.add({p,to:new V(s.x,y+.05,s.z),mark:null,v:56,size:2.9,fat:4.4,big:1,glow:.95,tail:11,stay:1.1,end:()=>{const c={x:s.x,z:s.z};this.crash(c,s.R,1.30);this.deal({dmg:42,lv:.76,heavy:1},c,s.id+'.end',q=>hypot(q.x-c.x,q.z-c.z)-(q.big||0)<s.R,{stop:.075,shake:.42,slow:.20,loft:4.6});got.S.shake=max(got.S.shake,.40);this.storm=null}})}},
+ // nothing comes down between her and the player's eye
+ hides(x,z){const P=got.P,S=got.S,c=got.cam&&got.cam.position,hx=P.x+S.offX,hz=P.z+S.offZ;if(!c)return false;const dx=c.x-hx,dz=c.z-hz,u=clamp(((x-hx)*dx+(z-hz)*dz)/(dx*dx+dz*dz||1),0,1.3);return hypot(x-hx-dx*u,z-hz-dz*u)<1.15+.5*u},
+ /* ---- every picture ---- */
+ wide(dt){const S=got.S,P=got.P,c=S.act&&S.act.bow?S.name:null,t=c?S.t:-1,was=this.past;this.past=t;const at=k=>was<k&&t>=k,x=P.x+S.offX,z=P.z+S.offZ
+  if(c&&t<S.act.free&&got.safe)got.safe(.10)
+  if(c&&was<0){const s={rush:'hop',sweep:'whirl',lift:'leap'}[c];this.act=s?this.show(s):null}if(this.act&&(!c||!this.act.alive)){if(!c)this.act.stop();this.act=null}const on=!!this.fx
+  if(c==='rush'){if(at(.135))HEAR.leap();if(at(.500))HEAR.land();if(on);else if(at(.135)){this.dust(x,z,8,3.4,.55,.85,.50,.25);this.bits(x,this.ground(x,z),z,6,.7)}else if(at(.500))this.dust(x,z,8,3.0,.60,.90,.55,.3);else if(t>.50&&t<.70&&random()<dt*34)this.dust(x+sin(S.yaw0)*.35,z+cos(S.yaw0)*.35,1,1.2,.50,.75,.45,.15)}
+  else if(c==='sweep'){if(at(.42))this.blow(x,z,.5,1);if(!on){if(at(.100))this.dust(x,z,8,2.6,.55,.75,.45,.3);if(t>.12&&t<.80)this.spin(dt);else this.tips=null;if(at(.42))this.dust(x,z,8,4.6,.55,.8,.40,.6)}}
+  else if(c==='lift'){if(at(.175)){this.blow(x,z,.6);HEAR.leap()}if(at(1.395))HEAR.land();if(!on){if(at(.175)){this.dust(x,z,11,4.2,.65,1.05,.55,.3);this.bits(x,this.ground(x,z),z,9,.95)}if(t>.18&&t<.50)this.spin(dt);else this.tips=null;if(at(1.395))this.dust(x,z,9,3.2,.60,.95,.55,.3)}}
+  else if(c==='burst'){if(at(.12))PLUCK.gather();if(t>.16&&t<.66)this.gather(dt)}
+  if(!c)this.tips=null
+  // what is on its way arrives
+  if(this.due.length){const now=[];this.due=this.due.filter(d=>{if((d.t-=dt)>0)return true;now.push(d);return false});const by=new Map();for(const d of now){if(d.f){d.f();continue}const k=by.get(d.id);if(k)k.who.add(d.o.who);else by.set(d.id,{...d,who:new Set([d.o.who])})}for(const d of by.values())this.deal(d.h,d.c,d.id,q=>d.who.has(q),d.o)}
+  if(this.storm)this.rain(dt);this.flock.frame(dt,this.cards,this.hue);if(this.glow)this.glow.frame(dt)
+  // the grass lies flat for a moment and comes up again
+  const g=this.gale;if(g){g.t+=dt;g.r=min(9,g.r0+g.t*24);g.k=g.k0*exp(-g.t*2.6)*(1+.3*sin(g.t*15));if(g.t>1.5){g.k=0;this.gale=null}}
+  // the player sees a little more of the place while it happens
+  const v=c==='lift'&&t>.15?1:c==='burst'&&t>.30||this.storm?1:c==='sweep'&&t>.1?.7:c==='rush'&&t>.1?.5:0;this.view+=(v-this.view)*(1-exp(-dt*(v>this.view?7:3.2)));if(this.view>.004)S.lens=(S.lens||0)+6*this.view},
+ // two ribbons of wind from the ends of the bow while she turns
+ spin(){const w=this.bow,g=this.g,S=got.S,L=[1,-1].map(s=>g.localToWorld(w.gripAt.clone().addScaledVector(w.top,s*.60))),old=this.tips,x=g.position.x,z=g.position.z;this.tips=L;if(!old)return;L.forEach((p,i)=>{const q=old[i],r0=hypot(q.x-x,q.z-z),r1=hypot(p.x-x,p.z-z);let a=atan2(q.x-x,q.z-z),d=wrap(atan2(p.x-x,p.z-z)-a),b=q;if(p.distanceTo(q)>3)return;const n=max(1,Math.ceil(abs(d)/.22));for(let k=1;k<=n;k++){const u=k/n,r=mix(r0,r1,u),e=new V(x+sin(a+d*u)*r,mix(q.y,p.y,u),z+cos(a+d*u)*r),f=e.clone().sub(b),l=f.length();if(l>.004)this.lux.add(7,e,f.divideScalar(l),l*1.06,.10,.26,this.hue,.95);b=e}})},
+ // light runs together on the arrow that will go up
+ gather(dt){if((this.k-=dt)>0)return;this.k=.020;const w=this.bow,p=this.from(.55),d=new V(random()-.5,random()-.5,random()-.5).normalize(),f=.5+.5*random();this.cards.add(3,p.clone().addScaledVector(d,f),d.clone().negate(),.24,.015,.18,this.hue,.85,(u,o)=>{o.p.copy(p).addScaledVector(d,f*(1-u))})}}))
+/* ---- the buttons under the thumb: while the archer is played they show a bow; the sword is back with the swordsman ---- */
+const PADS=W.WARDROBE_PAD||null,SAY={hit:'ยิงธนู',rush:'พัดศร กระโดดถอยแล้วยิงเป็นพัด',sweep:'เวียนทุ่ง หมุนยิงรอบตัว',lift:'ดิ่งฟ้า ตีลังกาขึ้นไปยิงลงพื้น',burst:'ฝนศร ธนูตกจากฟ้าทั่วบริเวณ'};W.WARDROBE_PAD=null
+function buttons(drop){const P=W.PAD;if(!PADS||!P||!P.button)return;for(const k in PADS){const b=P.button(k),i=b&&b.querySelector('.face img');if(!i)continue;const src=i.src,say=b.getAttribute('aria-label');i.src=PADS[k];b.setAttribute('aria-label',SAY[k]);drop.push(()=>{i.src=src;say===null?b.removeAttribute('aria-label'):b.setAttribute('aria-label',say)})}}
 /* ---- where the room opens. The front door (gate.js) keeps its steps: sign up, the code to keep, the name, the servers. When it asks for the name this room
    stands before its form and hands the name on to it; on the page with the servers there is a small button that opens the room again ---- */
 const door=W.realmDoor,TRY='romu.dress.try',mark=v=>{try{v?localStorage.setItem(TRY,String(Date.now())):localStorage.removeItem(TRY)}catch{}},wait=ms=>new Promise(q=>setTimeout(q,ms)),$=id=>document.getElementById(id)
