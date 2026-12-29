@@ -19,8 +19,9 @@ passing('makeAlive',(r,[a])=>{if(!got.AL){got.AL=r;got.RIG=a.R;got.grip=a.grip}}
 // the player of the moves learns her shots beside the blows of the sword. Whoever asks it for a blow of the hero gets her shot instead, while she is the hero
 passing('makeCombo',r=>{if(got.combo)return;got.combo={...r};for(const k of ['begin','yaw','rise','go','pose']){const own=r[k];r[k]=function(n,...a){const w=field_,s=w&&LIKE[n];if(!s)return own.call(this,n,...a);const v=own.call(this,s,...a);if(k==='pose')w.pose(s,...a);else if(k==='begin')w.begin(n,s);return v}}},()=>{if(typeof COMBO==='object')Object.assign(COMBO,SHOTS)})
 passing('makeEdges',(r,[o])=>{if(!got.S)Object.assign(got,{S:o.S,P:o.P,H:o.H,hit:o.hit,scene:o.s,cam:o.cam,edge:r,power:o.power,field:o.field,safe:o.safe})})
-// the others are shown with the sword as before: they keep the blows as they were
-passing('makeMates',()=>{},([o])=>{if(got.acts||!o)return;got.acts=o.acts;got.SFX=o.SFX;o.acts={...o.acts};if(got.combo&&o.combo){const c=o.combo;o.combo=new Proxy(c,{get:(t,k)=>k in got.combo&&typeof got.combo[k]==='function'?got.combo[k]:t[k]})}})
+// the others have the blows as they were: what the hero's bow changes in them is his own affair. How others look and shoot: see 96
+let farMan=null
+passing('makeMates',r=>others(r),([o])=>{if(got.acts||!o)return;farMan=W.MATEFORM;got.acts=o.acts;got.SFX=o.SFX;o.acts=got.acts0={...o.acts};if(got.combo&&o.combo){const c=o.combo;o.combo=new Proxy(c,{get:(t,k)=>k in got.combo&&typeof got.combo[k]==='function'?got.combo[k]:t[k]})}})
 let field_=null // the archery out in the world, while the archer is the hero
 passing('makeBlade',r=>{if(!got.blade)got.blade=r})
 passing('fitSanta',r=>{if(!got.santa)got.santa=r})
@@ -48,8 +49,13 @@ function open_(){if(SHAPE)return SHAPE;const D=W.WARDROBE;W.WARDROBE=null;if(!D)
  const order=[...got.ids,...got.van.bones.map(b=>b[0]).filter(i=>!got.ids.includes(i)),...D.extra.map(e=>e[0])],place=[];order.forEach((b,i)=>place[b]=i);for(let i=0;i<si.length;i++)si[i]=place[si[i]]||0
  const A={position:attr(spread(qp,n,D.lo,D.rg),3),normal:attr(new Int8Array(nr.buffer),4,true),uv:attr(uv,2,true),skinIndex:attr(si,4),skinWeight:attr(sw,4,true),tint:attr(ti,4,true),lock:attr(lk,4,true)},index=attr(ix,1),far={index:attr(lx,1),...D.lite}
  return SHAPE={A,index,far,order,items,group:D.group,nb:D.nb,tri:D.tri,extra:D.extra,bow:D.bow}}
+// two bodies more for whoever stands farther off: far fewer triangles on the same points. a from five metres on, b from sixteen; head: the same for his new head
+let FARS_=null
+function fars(){if(FARS_)return FARS_;const D=W.WARDROBE_FAR;W.WARDROBE_FAR=null;if(!D)throw Error('no lighter bodies');const b=W.unpackDeflate(Uint8Array.from(atob(D.z),c=>c.charCodeAt(0)),D.size);let at=0
+ const read=m=>{const o=new Uint16Array(m*3),v=(j,i)=>b[at+j*2*m+i]|b[at+(j*2+1)*m+i]<<8;let a=0;for(let i=0;i<m;i++){a+=v(0,i);o[i*3]=a;o[i*3+1]=a+v(1,i);o[i*3+2]=a+v(2,i)}at+=m*6;return o}
+ const her=q=>{const o=new Uint16Array(q.tri*3);let n=0;for(const m of q.list){o.set(read(m),n);n+=m*3}return {index:new T.BufferAttribute(o,1),group:q.group,nb:q.nb,tri:q.tri}};return FARS_={a:her(D.a),b:her(D.b),head:{a:read(D.head.a),b:read(D.head.b)}}}
 // her body with the pieces she has on: the same points, only other stretches of the list of triangles
-function body(parts,G,far){const S=open_(),K=far?S.far:S,g=G||new T.BufferGeometry();if(!G){for(const k in S.A)g.setAttribute(k,S.A[k]);g.setIndex(K.index)}g.clearGroups();const L=[[0,Math.min(...Object.values(K.group).map(v=>v[0]))]];for(const [k,[a,b]] of Object.entries(K.group).sort((x,y)=>x[1][0]-y[1][0]))if(parts[k]){const e=L[L.length-1];if(e[1]===a)e[1]=b;else L.push([a,b])}for(const [a,b] of L)g.addGroup(a*3,(b-a)*3,0);g.addGroup(K.nb*3,(K.tri-K.nb)*3,1);return g}
+function body(parts,G,far){const S=open_(),K=far?far===true?S.far:far:S,g=G||new T.BufferGeometry();if(!G){for(const k in S.A)g.setAttribute(k,S.A[k]);g.setIndex(K.index)}g.clearGroups();const L=[[0,Math.min(...Object.values(K.group).map(v=>v[0]))]];for(const [k,[a,b]] of Object.entries(K.group).sort((x,y)=>x[1][0]-y[1][0]))if(parts[k]){const e=L[L.length-1];if(e[1]===a)e[1]=b;else L.push([a,b])}for(const [a,b] of L)g.addGroup(a*3,(b-a)*3,0);g.addGroup(K.nb*3,(K.tri-K.nb)*3,1);return g}
 /* ---- hair and cloth that swing: one weight at the end of every bone ---- */
 class Swing{constructor(){this.L=[];this.t=0;this.new=true}
  add(b,tip,o={}){this.L.push({b,ax:tip.clone().normalize(),len:tip.length(),rest:b.quaternion.clone(),p:new V(),q:new V(),stiff:9,drag:.10,wind:.5,fall:0,ph:this.L.length*1.7,...o})}
@@ -312,7 +318,14 @@ function graft(base,man,at){const a=base.attributes,n=a.position.count,m=man.n,g
  grow('position',3,Float32Array,false,(o,i)=>o.set(man.P,i));grow('normal',4,Int8Array,true,(o,i)=>o.set(man.N,i));grow('uv',2,Uint16Array,true,(o,i)=>{for(let j=0;j<m;j++){o[i+j*2]=37183;o[i+j*2+1]=40927}});grow('skinIndex',4,Uint8Array,false,(o,i)=>o.fill(at,i));grow('skinWeight',4,Uint8Array,true,(o,i)=>{for(let j=0;j<m;j++)o[i+j*4]=255})
  grow('tint',4,Uint8Array,true,(o,i)=>{for(let j=0;j<m;j++)o.set(man.skin,i+j*4)});grow('lock',4,Uint16Array,true,(o,i)=>o.set(man.K,i))
  const ix=base.index.array,nb=base.groups[0].count,out=new Uint8Array(nb/3);for(const k of man.cut)out[k]=1;const o=[];for(let i=0;i<nb;i+=3)if(!out[i/3])o.push(ix[i],ix[i+1],ix[i+2]);const k=o.length;for(const v of man.T)o.push(v+n);g.setIndex(new T.BufferAttribute(new Uint16Array(o),1));g.addGroup(0,k,0);g.addGroup(k,o.length-k,1);return g}
-function his(out,ids,U){const g=graft(got.shape[0],man_(),ids.indexOf(0));dye(out.model.material[0],'dress-body',U,false,false);dye(out.model.material[1],'dress-face',U,false,true);inked(out.ink.material[1],'dress-ink');return g}
+let him=null
+const him_=()=>him||(him=graft(got.shape[0],man_(),got.heroIds.indexOf(0)))
+// and the two lighter ones: the game's own (mates.data.js) without the old face, and the new head on it
+let hims=null
+function hims_(){if(hims)return hims;const g=him_(),n=got.shape[0].attributes.position.count,ix=got.shape[0].index.array,old=new Set(),F=farMan;for(const k of man_().cut)for(let j=0;j<3;j++)old.add(ix[k*3+j])
+ const open=t=>{const b=Uint8Array.from(atob(t),c=>c.charCodeAt(0)),o=[];let p=0,i=0;while(i<b.length){let v=0,s=0,c;do{c=b[i++];v|=(c&127)<<s;s+=7}while(c&128);p+=v&1?-(v+1)/2:v/2;o.push(p)}return o}
+ const make=k=>{if(!F||!F[k])return g;const a=open(F[k]),o=[];for(let i=0;i<a.length;i+=3)if(!(old.has(a[i])&&old.has(a[i+1])&&old.has(a[i+2])))o.push(a[i],a[i+1],a[i+2]);const m=o.length;for(const v of fars().head[k])o.push(v+n);const q=new T.BufferGeometry();for(const w in g.attributes)q.setAttribute(w,g.attributes[w]);q.setIndex(new T.BufferAttribute(new Uint16Array(o),1));q.addGroup(0,m,0);q.addGroup(m,o.length-m,1);return q};return hims=[g,make('a'),make('b')]}
+function his(out,U){const g=him_();dye(out.model.material[0],'dress-body',U,false,false);dye(out.model.material[1],'dress-face',U,false,true);inked(out.ink.material[1],'dress-ink');return g}
 /* ---- in the world the game may give its hero another body (the bear, the winter coat): then only the head of ours is shown in it. -> is he in such a suit? ---- */
 function hood(g,keep){const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);const p=g.attributes.position,ix=g.index.array,a=[];for(const q of g.groups){const n=a.length;for(let i=q.start;i<q.start+q.count;i+=3)if(q.materialIndex||keep&&i>=keep[0]*3&&i<keep[1]*3||min(p.getY(ix[i]),p.getY(ix[i+1]),p.getY(ix[i+2]))>1.37)a.push(ix[i],ix[i+1],ix[i+2]);h.addGroup(n,a.length-n,q.materialIndex)}h.setIndex(new T.BufferAttribute(new Uint16Array(a),1));return h}
 function standIn(out,mine,under,drop){let worn=out.model.geometry;[out.model,out.ink].forEach((m,i)=>{let given=m.geometry;Object.defineProperty(m,'geometry',{configurable:true,enumerable:true,get:()=>given===got.shape[i]?mine():under(),set(v){given=v;if(!i)worn=v}});drop.push(()=>{delete m.geometry;m.geometry=given})});return ()=>worn!==got.shape[0]}
@@ -394,8 +407,8 @@ class Wear{constructor(f){this.f=f;this.on={};this.t=random()*9;this.beat=0;this
    else if(o.k==='halo'){m0.makeTranslation(0,.006*sin(t*1.5),0);o.m[0].matrix.copy(o.inv).multiply(o.fit).multiply(m0);o.m[0].matrixWorldNeedsUpdate=true}}}
  free(){for(const s in this.on)this.set(s,'');this.mat.solid.dispose();this.mat.glass.dispose()}}
 const M4=T.Matrix4,m0=new M4(),m1=new M4(),m2=new M4()
-/* ---- her clothes over his bones: called for the figure on the dais and for the one in the world ---- */
-function change(out,bones,U,parts,far){const S=open_(),g=body(parts,null,far),h=hang(bones,out.model.skeleton,S),sk=h.skeleton,m=out.model.material,ink=out.ink.material
+/* ---- her clothes over his bones: called for the figure on the dais, for the one in the world, and for others there. g: her body, if there is one already ---- */
+function change(out,bones,U,parts,far,g=body(parts,null,far)){const S=open_(),h=hang(bones,out.model.skeleton,S),sk=h.skeleton,m=out.model.material,ink=out.ink.material
  dye(m[0],'girl-body',U,true,false);dye(m[1],'girl-face',U,true,true)
  inked(ink[0],'girl-ink');inked(ink[1],'girl-ink1')
  if(!far)out.model.geometry=out.ink.geometry=g;const B=out.model.bindMatrix.clone();out.model.bind(sk,B);out.ink.bind(sk,B);return {geo:g,swing:h.swing,made:h.made,skeleton:sk}}
@@ -404,7 +417,7 @@ class Figure{constructor(who,sun){const N=got.nodes;this.who=who;this.layers=1<<
   const ids=this.ids=got.ids.slice(),out=this.out=VAN({T,data:got.van,bones,ids,light:got.light,drop:got.drop,sun});this.tA={value:new V(1,1,1)};this.tB={value:new V(1,1,1)};this.U=dyes(T)
   this.g=new T.Group();this.g.rotation.order='YXZ';this.g.add(out.model,out.ink);this.stand=new T.Group();this.stand.add(this.g)
   if(who==='archer'){this.parts={ribbon:1,wing:1,quiver:1,bow2:1};Object.assign(this,change(out,bones,this.U,this.parts))}
-  else{this.geo=out.model.geometry=out.ink.geometry=his(out,ids,this.U);if(got.blade){const s=this.sword=new T.Group();s.scale.set(.93,1.10,.95);s.add(got.blade.clone());s.children[0].visible=true;s.traverse(m=>{m.layers.mask=this.layers});this.g.add(s)}}
+  else{this.geo=out.model.geometry=out.ink.geometry=his(out,this.U);if(got.blade){const s=this.sword=new T.Group();s.scale.set(.93,1.10,.95);s.add(got.blade.clone());s.children[0].visible=true;s.traverse(m=>{m.layers.mask=this.layers});this.g.add(s)}}
   bones[0].scale.setScalar(got.bones[0].scale.x||1.22);for(const m of [out.model,out.ink])m.layers.mask=this.layers
   this.soul=new got.AL.Alive({cls:who});this.wear=new Wear(this);if(who==='archer'){this.bow=new Bowman({bones,g:this.g,skeleton:out.model.skeleton,soul:this.soul,mask:this.layers,mat:this.wear.mat.solid});this.bow.join();this.bow.onloose=(w,a,i,at)=>this.onshot&&this.onshot(this,at.clone(),w.D.clone(),a)}this.move=null;this.spin=0;this.eye={x:0,y:1.4,z:4,w:2.4,far:14,face:'smile'};this.bladeQ=[0,0,0,1]
   this.I={x:0,y:0,z:0,yaw:0,speed:0,air:0,vy:0,act:false,down:false,hp:1,see:[this.eye],danger:null,friend:false,talking:false,strong:false,beat:9,wind:[.9,.35],windy:.8,blade:this.bladeQ,eye:null,ground:()=>0,pose:(L,hip)=>{for(let i=0;i<got.RIG.length;i++){const q=bones[got.RIG[i]].quaternion;L[i*4]=q.x;L[i*4+1]=q.y;L[i*4+2]=q.z;L[i*4+3]=q.w}const p=bones[32].position;hip[0]=p.x;hip[1]=p.y;hip[2]=p.z}}
@@ -429,13 +442,14 @@ const EM=[['greet'],['wave'],['dance'],['laugh'],['clap'],['joy'],['stretch']]
    The seven plain blows of the sword become seven shots: how long each lasts, what follows on what and how hard it hits stay the game's own numbers.
    w: the left wrist, p: which way the elbow looks, a: along the hand (that is where an arrow would go), m: out of the palm; metres, her own space (+x her left, +z ahead). s: how much it goes with the chest */
 const CARRY={
- rest:{w:[.340,.835,.070],p:[.45,-.25,-.90],a:[.52,-.66,.54],m:[-.73,.02,.68],s:.5},
+ // the bow stands upright beside her, clear of her legs, its string towards her; the arm is bent and at ease
+ rest:{w:[.305,1.020,.185],p:[.35,-.75,-.55],a:[.799,-.050,.599],m:[-.601,-.078,.795],s:.5},
  walk:{w:[.318,.852,.020],p:[.50,-.10,-1.0],a:[.36,-.82,.44],m:[-.86,-.12,.50],s:.4},
  run:{w:[.325,.860,-.105],p:[.62,.10,-1.0],a:[.22,-.93,.30],m:[-.95,-.17,.17],s:.35},
  air:{w:[.420,1.020,.050],p:[.50,-.50,-.70],a:[.74,-.52,.42],m:[-.60,-.10,.79],s:.6}}
-// how she stands: the weight on her right leg, the left one free and a little ahead; and with danger near, side on to it as for a shot
-const STANCE={hip:[-.024,-.020,-.034],pel:[.055,-.10,-.060],sp:[.015,-.01,.035],ch:[-.060,.09,.050],hd:[-.030,.02,-.030],fR:[-.074,0,-.040,-.20,0],fL:[.112,0,.070,.30,.05],kR:[-.12,0,1],kL:[-.06,0,1]},
- WATCH={hip:[-.012,-.095,-.012],pel:[.05,-.52,0],sp:[.03,-.16,0],ch:[.00,-.18,0],hd:[-.06,.80,0],fR:[-.090,0,-.190,-.85,0],fL:[.080,0,.190,-.20,0],kR:[-.70,0,.70],kL:[-.10,0,1]},
+// how she stands: tall, over her feet, the weight on her right leg, the left one free and a little ahead; and with danger near, side on to it as for a shot
+const STANCE={hip:[-.020,-.010,.006],pel:[.010,-.05,-.050],sp:[0,-.02,.034],ch:[-.012,.05,.034],hd:[0,.02,-.028],fR:[-.072,0,-.036,-.16,0],fL:[.098,0,.036,.30,.03],kR:[-.12,0,1],kL:[-.06,0,1]},
+ WATCH={hip:[-.010,-.044,0],pel:[.02,-.38,-.015],sp:[.01,-.12,.01],ch:[-.028,-.14,.01],hd:[-.02,.60,0],fR:[-.086,0,-.135,-.72,0],fL:[.080,0,.135,-.07,0],kR:[-.62,0,.78],kL:[-.06,0,1]},
  AKIMBO={R:[-.172,1.020,.000],Rp:[-1,.05,-.55],Ra:[.50,-.62,.42],Rb:[.62,.42,-.30],Rw:[.9],Rc:[.42,.30],Rs:[.6,0]}
 const CLOSE={w:[.215,1.105,.245],a:[.42,-.34,.84],m:[-.80,-.42,.30],p:[.8,-.6,-.4]} // held close while she spins
 const kB=(t,hip,pel,sp,ch,hd,o)=>({t,hip,pel,sp,ch,hd,Ra:[0,0,1],...o})
@@ -634,8 +648,6 @@ class Bowman{
   this.ready=gu;if(gu>.003){const e=this.eye,far=this.aside=(this.aside||0)+((e?ease((-e.z-.50)/.35):0)-(this.aside||0))*(1-exp(-dt*7)),D=b0.copy(READY.D).lerp(READY.D2,far).normalize(),R=b1.crossVectors(D,UPW).normalize(),G=new V(X[30],X[31],X[32]).add(b2.copy(READY.G).lerp(READY.G2,far)),tl=this.leans=this.leans===undefined?.55:this.leans+(this.open(D,.55)-this.leans)*(1-exp(-dt*7)),pm=R.clone().applyAxisAngle(D,tl),w=G.clone().addScaledVector(D,-.070).addScaledVector(pm,-.019),mx=(i,v,u)=>{c[i]+=(v-c[i])*u}
    const put=(i,v)=>{mx(i,v.x,gu);mx(i+1,v.y,gu);mx(i+2,v.z,gu)};put(iL,w);put(iL+3,new V(.45,-.85,-.35));put(iL+6,D);put(iL+9,pm);mx(iL+15,0,gu)
    if(o.sword==='hand'&&!o.sheath){const al=D.clone().addScaledVector(R,.05).normalize(),pl=new V().crossVectors(UPW,al).normalize().addScaledVector(UPW,-.55).normalize().applyAxisAngle(D,tl*.7),n=G.clone().addScaledVector(D,-.112-.075),wr=n.addScaledVector(al,-.092).addScaledVector(pl,-.008),[a,b]=this.bladeOf(al,pl);put(iR,wr);put(iR+3,READYPOLE);for(const [i,v] of [[6,a],[9,b]]){c[iR+i]=v.x;c[iR+i+1]=v.y;c[iR+i+2]=v.z}c[iR+12]=1;c[iR+13]=c[iR+14]=.8;c[iR+15]=c[iR+16]=0;c[CH.Rd[0]]=c[CH.Rd[0]+1]=c[CH.Rd[0]+2]=0}}}
- // how far the great arrow is drawn, 0 if it is not on the string
- get charge(){const a=this.M&&!this.M.plain&&this.on&&this.M.arrows.find(a=>a.big);return a?clamp((this.t-a.nock-.03)/(a.full-a.nock)):0}
  // how far to lean a bow that points along D, so that whoever looks sees it open and not from the edge. eye: where he is, seen from her
  open(D,want,eye=this.eye){if(!eye)return want;const R=new V().crossVectors(D,UPW).normalize(),r=eye.dot(R),u=eye.dot(new V().crossVectors(R,D));let best=want,top=-1;for(let q=.10;q<=1.25;q+=.05){const o=abs(r*cos(q)-u*sin(q))-.12*abs(q-want);if(o>top){top=o;best=q}}return best}
  // a shot begins
@@ -772,7 +784,7 @@ class Stage{constructor(r){this.r=r;const s=this.scene=new T.Scene();this.cam=ne
   lathe(2,[SIZE*.955,.0005],[SIZE*.962,.010],[SIZE*.975,.0150],[SIZE*.990,.0155],[SIZE*1.004,.010],[SIZE*1.010,.000],[SIZE*1.006,-.012],[SIZE*.996,-.020]);lathe(1,[SIZE*.996,-.018],[SIZE*.990,-.034],[SIZE*.990,-.125],[SIZE*1.010,-.135]);lathe(2,[SIZE*1.000,-.128],[SIZE*1.020,-.130],[SIZE*1.032,-.138],[SIZE*1.030,-.150],[SIZE*1.02,-.156]);lathe(1,[SIZE*1.02,-.155],[SIZE*1.14,-.157],[SIZE*1.15,-.166],[SIZE*1.15,-.26])
   this.drift=drift(46,this.time);s.add(this.drift);this.fx=new Lights(s);this.lux=new Lux(s);this.view={x:.0,y:.9,h:2.05,turn:0};this.now={x:0,y:.9,h:2.6,cx:.5};this.want={...this.now,h:2.05};this.zoom=1;this.old=null
   this.warm=[new V(.98,.97,1.05),new V(1.07,1.02,.965)];this.cool=[new V(.90,.91,1.01),new V(.95,.96,1.0)];this.back=new V(.75,.45,-.75).normalize();this.side=new V(-.85,.35,-.55).normalize();this.rimA=new T.Color(1.25,.92,.62);this.rimB=new T.Color(.55,.70,1.15)
-  const f=this.figs.archer;f.onshot=(f,at,D,a)=>{const p=f.g.localToWorld(at.clone()),w=D.clone().transformDirection(f.g.matrixWorld),L=LIGHT[f.kind]||LIGHT.bow2,big=!!a.big,v=big?30:26;this.fx.star.material.uniforms.hue.value.setRGB(...L.hue);gust(this.lux,p,w,big,L,f.bow.top.clone().transformDirection(f.g.matrixWorld));const far={d:0};this.lux.add(1,p,w,.2,big?.17:.09,.34,L.hue,big?1.1:.95,(u,o,dt)=>{o.p.addScaledVector(w,v*dt);far.d+=v*dt;o.w=min(big?6:2,far.d+.3);this.lux.add(7,o.p,w,v*dt*1.02,big?.130:.075,big?.40:.26,L.hue,1)})
+  const f=this.figs.archer;f.onshot=(f,at,D,a)=>{const p=f.g.localToWorld(at.clone()),w=D.clone().transformDirection(f.g.matrixWorld),L=LIGHT[f.kind]||LIGHT.bow2,big=!!a.big,v=big?30:26;this.fx.star.material.uniforms.hue.value.setRGB(...L.hue);gust(this.lux,p,w,big,{...L,wing:.60},f.bow.top.clone().transformDirection(f.g.matrixWorld));const far={d:0};this.lux.add(1,p,w,.2,big?.17:.09,.34,L.hue,big?1.1:.95,(u,o,dt)=>{o.p.addScaledVector(w,v*dt);far.d+=v*dt;o.w=min(big?6:2,far.d+.3);this.lux.add(7,o.p,w,v*dt*1.02,big?.130:.075,big?.40:.26,L.hue,1)})
    if(got.SFX&&got.SFX.far)got.SFX.far(.45,()=>PLUCK.loose(big))}}
  put(who){this.who=who;for(const k in this.figs){const f=this.figs[k],p=k===who?FRONT:REAR;f.I.x=p.x;f.I.z=p.z;f.I.yaw=f.soul.yaw=this.face(p,k===who);f.spin=f.spinV=0;f.walk=null;f.shone=k===who?1:0;if(f.swing)f.swing.new=true}}
  face(p,front){const c=this.cam.position.z||6;return front?atan2(-p.x,c-p.z)-.12:atan2(.35-p.x,c-p.z)}
@@ -789,7 +801,7 @@ class Stage{constructor(r){this.r=r;const s=this.scene=new T.Scene();this.cam=ne
  lens(dt,w,h,free){const n=this.now,q=this.want,k=1-exp(-dt*5.5);for(const i of ['x','y','h'])n[i]+=(q[i]-n[i])*k;const cx=(free[0]+free[1])/2;n.cx+=(cx-n.cx)*(this.old?k:1);this.room=(this.room||0)+(((this.figs[this.who]||{}).move&&q.h>1.5?1:0)-(this.room||0))*(1-exp(-dt*4.2));const more=.27*this.room,c=this.cam,H=(n.h+more)/this.zoom,wide=(free[1]-free[0])*w/h,need=max(H,(q.w||0)/max(.2,wide));const d=need/2/Math.tan(c.fov*PI/360);c.aspect=w/h;const y=n.y+(need-n.h-more)*.12*(n.h>1.5?1:0)+more*.40;c.position.set(n.x*.4,y+.10*d*.16+.05,d);c.lookAt(n.x,y,0);c.setViewOffset(w,h,(.5-n.cx)*w,0,w,h);c.updateProjectionMatrix();c.updateMatrixWorld(true);this.old=1}
  frame(dt,w,h,free){this.time.value+=dt;if(this.follow){this.figs[this.who].bones[0].getWorldPosition(v0);this.want.x=v0.x}this.lens(dt,w,h,free);let i=0;for(const k in this.figs){const f=this.figs[k];this.step(f,dt,k===this.who);for(const q of [0,1]){const b=f.bones[q?26:30];const e=this.du.foot.value[i++];if(b){b.getWorldPosition(v0);e.set(v0.x,v0.z,0,clamp(1-(v0.y-.09)*7))}}f.out.screen.value.set(w*this.r.getPixelRatio(),h*this.r.getPixelRatio()).multiplyScalar(1/ (this.r.getPixelRatio()>1.5?1.35:1))}
   if(got.hero){got.hero.screen.value.set(w,h)}
-  this.du.burst.value*=exp(-dt*2.6);const a=this.figs.archer,d=a.move&&a.bow;a.bow.eye=a.g.worldToLocal(this.cam.getWorldPosition(a.bow.eye||new V()));a.bow.eye.y-=1.25;a.bow.eye.normalize();seal(this.lux,this,b0.copy(a.bow.gripAt).applyMatrix4(a.g.matrixWorld),b1.copy(a.bow.D).transformDirection(a.g.matrixWorld),d?d.charge:0,LIGHT[a.kind]||LIGHT.bow2);if(d)this.fx.charge(a.g.localToWorld(d.gripAt.clone().addScaledVector(d.D,.10)),d.on&&d.big?d.full:0,this.cam,this.time.value);else if(!this.fx.T.some(x=>x.m===this.fx.star))this.fx.star.visible=false;this.fx.frame(dt);this.lux.frame(dt)}
+  this.du.burst.value*=exp(-dt*2.6);const a=this.figs.archer,d=a.move&&a.bow;a.bow.eye=a.g.worldToLocal(this.cam.getWorldPosition(a.bow.eye||new V()));a.bow.eye.y-=1.25;a.bow.eye.normalize();if(d)this.fx.charge(a.g.localToWorld(d.gripAt.clone().addScaledVector(d.D,.10)),d.on&&d.big?d.full:0,this.cam,this.time.value);else if(!this.fx.T.some(x=>x.m===this.fx.star))this.fx.star.visible=false;this.fx.frame(dt);this.lux.frame(dt)}
  render(){const r=this.r;this.shadow();r.setRenderTarget(null);r.getClearColor(was_);const a=r.getClearAlpha(),auto=r.autoClear;r.autoClear=true;r.setClearColor(0x000000,0);r.setScissorTest(false);r.render(this.scene,this.cam);r.setClearColor(was_,a);r.autoClear=auto}
  bloom(hue){const f=this.figs[this.who];this.fx.bloom(f.I,hue);this.du.burst.value=1;this.du.glow.value.setRGB(...hue)}
  free(){for(const k in this.figs)this.figs[k].free();this.fx.free();this.lux.free();this.dais.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});this.du.map.value.dispose();this.drift.geometry.dispose();this.drift.material.dispose();this.dark.dispose();for(const m of this.cast)m.dispose()}}
@@ -969,8 +981,7 @@ class Page{
  close(){if(this.shutting)return;this.shutting=this.leaving=true;if(this.typing)this.shut();this.el.classList.add('drBye');this.back.classList.remove('drOn');if(this.r)this.r.domElement.style.opacity=0;const bye=this.bye;this.bye=null;bye&&bye();setTimeout(()=>{this.free();const end=this.end;this.end=null;end&&end()},520)}
  free(){if(this.over)return;this.over=true;if(this.spots&&W.visualViewport)for(const k of ['resize','scroll'])W.visualViewport.removeEventListener(k,this.spots);const r=this.r,c=r&&r.domElement;try{this.snap&&this.snap.free();this.s&&this.s.free()}catch(e){oops(e)}if(c&&this.kept){c.style.cssText=this.kept.css;const w=innerWidth,h=innerHeight;r.setDrawingBufferSize(w,h,this.kept.k);c.style.width=w+'px';c.style.height=h+'px'}for(const e of [this.el,this.back,this.probe,this.css,this.probeCss])e&&e.remove();this.s=this.snap=null}}
 /* ---- what an arrow does out in the world: it flies as a line of light, finds the mark, and says so to the game, which counts it like a blow of the sword ----
-   All the light is drawn with one call: little cards, told apart by their kind. 0 a star, 1 a line along its way, 2 a ring across its way, 3 a splinter, 4 a feather, 5 a leaf, 6 a crystal, 7 a piece of the thread behind an arrow,
-   8 9 10 the sign of a bow, a circle across its way: that is what is seen of a plain shot from behind her, where the camera mostly is; the skills go without it.
+   All the light is drawn with one call: little cards, told apart by their kind. 0 a star, 1 a line along its way, 2 a plume that curves, 3 a splinter, 4 a feather, 5 a leaf, 6 a crystal, 7 a piece of the thread behind an arrow,
    11 a puff of dust, 12 a column of light, 13 an arrow all of light, point, shaft and feathers */
 const LUX_V=`attribute vec4 at,go,sz;attribute vec3 hue;varying vec2 p;varying vec4 k;varying vec3 c;
 void main(){p=position.xy;k=vec4(at.w,go.w,sz.z,sz.w);c=hue;
@@ -980,7 +991,6 @@ void main(){p=position.xy;k=vec4(at.w,go.w,sz.z,sz.w);c=hue;
 if(sz.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec3 o=at.xyz,d=go.xyz;float t=at.w;vec3 w;
  if(t<.5||(t>3.5&&t<6.5)||(t>10.5&&t<11.5)){vec4 v=viewMatrix*vec4(o,1.);float a=t<.5||t>10.?sz.w*6.283:0.,s=sin(a),q=cos(a);v.xy+=mat2(q,s,-s,q)*p*sz.xy;gl_Position=projectionMatrix*v;return;}
- if((t>1.5&&t<2.5)||(t>7.5&&t<10.5)){vec3 u=normalize(abs(d.y)>.9?cross(d,vec3(1.,0.,0.)):cross(d,vec3(0.,1.,0.))),b=cross(u,d);w=o+(u*p.x+b*p.y)*sz.x;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);return;}
  vec3 e=normalize(cameraPosition-o),n=cross(d,e);float l=length(n);n=l>.02?n/l:vec3(0.,1.,0.);w=o-d*(1.-p.x)*.5*sz.x+n*p.y*sz.y*mix(.55,1.,min(1.,l*2.));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`
 const LUX_F=`#ifdef GLOW
 uniform float range;
@@ -991,23 +1001,18 @@ float leaf(vec2 q,float w){float y=q.y*.5+.5;return abs(q.x)-w*sin(3.1416*pow(cl
 void main(){float a=0.,u=k.y,h=0.,solid=.60;
  if(k.x<.5){float d=length(p),q=1.-u;float s=max(0.,1.-abs(p.x)*11.)*max(0.,1.-abs(p.y))+max(0.,1.-abs(p.y)*11.)*max(0.,1.-abs(p.x));vec2 r=mat2(.7071,.7071,-.7071,.7071)*p*1.55;s+=.45*(max(0.,1.-abs(r.x)*11.)*max(0.,1.-abs(r.y))+max(0.,1.-abs(r.y)*11.)*max(0.,1.-abs(r.x)));a=min(1.,exp(-d*d*8.)*.75+s)*q*(2.-q);h=min(1.,exp(-d*d*34.)*1.1+s*s*.55);}
  else if(k.x<1.5){float x=p.x*.5+.5,y=abs(p.y),n=smoothstep(1.,.975,x);float w=mix(.16,1.,pow(x,1.4));float g=exp(-y*y*5.5/(w*w)),l=exp(-y*y*95./w);a=(g*.50+l*.95)*pow(x,1.25)*n*(1.-u);h=l*smoothstep(.15,.95,x)*.92;}
- else if(k.x<2.5){float d=length(p),q=1.-u,w=mix(.20,.055,u);a=smoothstep(w,0.,abs(d-.82))*q*(.62+.38*sin(atan(p.y,p.x)*3.+k.w*20.))+exp(-d*d*7.)*q*q*q*.30;h=.30*q*smoothstep(w*.5,0.,abs(d-.82));solid=.70;}
+ else if(k.x<2.5){float x=p.x*.5+.5,q=1.-u,y=p.y-(k.w>.5?1.:-1.)*(.62*x*x-.30*x-.05),w=.40*pow(max(0.,sin(3.1416*pow(x,.62))),.75)*(.55+.45*q),d=w-abs(y),e=smoothstep(u*1.25-.25,u*1.25+.05,x+.10*sin(y*14.+k.w*30.));a=(smoothstep(-.02,.07,d)+.42*exp(-pow(max(0.,-d)*4.6,1.2))*smoothstep(0.,.15,x)*smoothstep(1.,.8,x))*e*min(1.,q*3.);h=smoothstep(.06,.24,d)*e;solid=.96;}
  else if(k.x<3.5){float x=p.x*.5+.5,y=abs(p.y);a=exp(-y*y*13.)*x*smoothstep(1.,.90,x)*(1.-u*u);h=exp(-y*y*60.)*x*.9;}
  else if(k.x>12.5){float x=p.x*.5+.5,y=abs(p.y),q=1.-u*u,w=.92*(1.-x)/.34,hd=min(w-y,(x-(.76-.17*y))*3.2),sh=min(.13-y,min(x-.10,.82-x)*3.),fe=min(.52-y,min(x-.13+y*.20,.27-y*.20-x)*4.),d=max(hd,max(sh,fe));float g=exp(-pow(max(0.,-d)*3.4,1.3))*smoothstep(0.,.06,x)*smoothstep(1.,.985,x);a=max(smoothstep(-.03,.05,d),g*.62)*q;h=smoothstep(.02,.16,d)*.96+smoothstep(-.04,.03,d)*.10;solid=.92;}
  else if(k.x>11.5){float x=p.x*.5+.5,y=abs(p.y),q=1.-u;a=(soft(y,.40)*.55+soft(y,.13)*.95)*smoothstep(1.,.20,x)*smoothstep(0.,.03,x)*q*(2.-q);h=soft(y,.14)*.85;solid=.55;}
  else if(k.x>10.5){float d=length(p),w=atan(p.y,p.x),q=1.-u;a=smoothstep(1.,.12,d+.10*sin(w*3.+k.w*40.)+.06*sin(w*7.-k.w*25.))*.50*smoothstep(0.,.10,u)*q*sqrt(q);h=.10*smoothstep(.2,1.,p.y+.4);solid=1.;}
- else if(k.x>7.5){float d=length(p),q=1.-u,s=atan(p.y,p.x)+k.w*6.283+u*1.5,m=soft(d-.90,.034)+.60*soft(d-.76,.020)+.75*step(.78,d)*step(d,.88)*smoothstep(.72,.90,cos(s*12.));
-  if(k.x<8.5){float e=.68*pow(abs(cos(s*2.5)),.62);m+=soft(d-e,.046)+.16*step(d,e);}
-  else if(k.x<9.5){float e=.20+.50*pow(.5+.5*cos(s*6.),2.6),b=.14+.30*pow(.5-.5*cos(s*6.),2.6);m+=soft(d-e,.044)+.8*soft(d-b,.036)+.14*step(d,e);}
-  else{float e=cos(mod(s,1.0472)-.5236)*d,b=cos(mod(s+.5236,1.0472)-.5236)*d;m+=soft(e-.62,.036)+.8*soft(b-.40,.032)+.7*soft(abs(sin(s*3.))*d,.022)*step(d,.72);}
-  a=(m+.26*exp(-abs(d-.83)*8.)*smoothstep(1.,.95,d))*smoothstep(0.,.07,u)*q*(2.-q);h=.42*min(1.,m)*q;solid=.80;}
  else if(k.x>6.5){float y=abs(p.y)/mix(1.,.30,u),q=1.-u;a=(soft(y,.42)*.50+soft(y,.13)*.95)*q*sqrt(q);h=soft(y,.11)*.80*q;solid=.70;}
  else{float t=k.w*6.283+u*3.,f=k.x<4.5?.34:k.x<5.5?.42:.40;vec2 q=mat2(cos(t),sin(t),-sin(t),cos(t))*p;q.x/=max(.18,abs(cos(u*5.+k.w*9.)));float d=k.x<5.5?leaf(q,f):abs(q.x)*1.6+abs(q.y)-.86;a=smoothstep(.07,-.05,d)*smoothstep(0.,.10,u)*smoothstep(1.,.55,u);h=k.x<4.5?.62-.5*smoothstep(.05,.0,abs(q.x)):k.x<5.5?.22-.2*smoothstep(.05,.0,abs(q.x)):.45+.4*step(0.,q.x);solid=.94;}
  a*=k.z;if(a<.004)discard;a=min(a,1.);
 #ifdef GLOW
  gl_FragColor=vec4(mix(c*1.45,vec3(1.50)+c*1.15,clamp(h,0.,1.))*a*range,a*solid);
 #else
- gl_FragColor=vec4(mix(c,vec3(1.),clamp(h,0.,1.))*a,a*solid);
+ a=min(1.,a*1.45);gl_FragColor=vec4(mix(c,vec3(1.),clamp(h,0.,1.))*a,a*max(solid,.90));
 #endif
 }`
 // fx: the game's effects engine, if these cards belong to its layer, where light is brighter than white
@@ -1018,23 +1023,22 @@ class Lux{constructor(scene,n=260,fx=null){this.n=n;this.L=[];this.now=0;const g
  frame(dt){this.now+=dt;const L=this.L;for(const o of L){o.t+=dt;o.u=o.life?min(1,o.t/o.life):o.u;if(o.f)o.f(o.u,o,dt)}this.L=L.filter(o=>!o.gone&&(o.life===0||o.t<o.life));const n=this.L.length;this.mesh.visible=n>0;if(!n)return;this.L.forEach((o,i)=>{this.a.setXYZW(i,o.p.x,o.p.y,o.p.z,o.kind);this.g.setXYZW(i,o.d.x,o.d.y,o.d.z,o.u);this.s.setXYZW(i,o.w,o.h,o.k,o.r);this.h.setXYZ(i,o.hue[0],o.hue[1],o.hue[2])});this.geo.instanceCount=n;for(const a of [this.a,this.g,this.s,this.h]){a.updateRange.count=n*a.itemSize;a.needsUpdate=true}}
  free(){this.L=[];this.mesh.parent&&this.mesh.parent.remove(this.mesh);this.geo.dispose();this.mesh.material.dispose()}}
 // the light of each bow: a hunter's bow leaves green and gold, the silver wings violet, the crystal ice
-const LIGHT={bow1:{hue:[.62,.95,.16],bit:5,sign:8},bow2:{hue:[.50,.24,1.0],bit:4,sign:9},bow3:{hue:[.08,.64,1.0],bit:6,sign:10}}
+const LIGHT={bow1:{hue:[.62,.95,.16],bit:5},bow2:{hue:[.50,.24,1.0],bit:4},bow3:{hue:[.08,.64,1.0],bit:6}}
 const tools_=()=>got.SFX&&got.SFX.tools
 const PLUCK={loose(big){const s=tools_();if(!s)return;const t=s.now(),k=.94+random()*.12;s.tone(t,.10,{type:'triangle',f0:(big?250:360)*k,f1:(big?120:190)*k,gain:big?.30:.34,attack:.001});s.noise(t,.035,{type:'highpass',f0:4200,f1:1900,q:.8,gain:.42,attack:.001});s.noise(t+.006,big?.30:.17,{type:'bandpass',f0:(big?4200:3000)*k,f1:big?520:900,q:.9,gain:big?.60:.70,attack:.006});if(big){s.tone(t,.30,{f0:150,f1:44,gain:.55,attack:.002});for(const [f,g] of [[1568,.05],[2349,.035],[3136,.02]])s.tone(t+.01,.5,{type:'triangle',f0:f,f1:f*.99,gain:g,attack:.003})}},
  gather(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.40,{type:'bandpass',f0:700,f1:4200,q:1.6,gain:.11,attack:.30});for(const [f,g] of [[784,.030],[1175,.024],[1568,.018]])s.tone(t,.42,{type:'triangle',f0:f*.75,f1:f,gain:g,attack:.32})}}
-// the air an arrow leaves behind: a ring, a flash at the bow, threads of wind that go with it; and what falls from the bow after the great one
-function gust(X,p,D,big,{hue,bit,sign},limb,plain){p=p.clone();D=D.clone();const side=new V().crossVectors(D,UPW).normalize(),top=new V().crossVectors(side,D),out=(a,r)=>side.clone().multiplyScalar(cos(a)*r).addScaledVector(top,sin(a)*r)
- if(!plain){X.add(sign,p.clone().addScaledVector(D,.12),D,.1,0,big?.66:.36,hue,1,(u,o)=>{const q=1-(1-u)*(1-u)*(1-u);o.w=big?.62+.62*q:.34+.24*q}).r=X.now*.32%1;X.add(2,p.clone().addScaledVector(D,.10),D,.1,0,big?.46:.24,hue,.9,(u,o)=>{o.w=(big?.40:.30)+(big?1.15:.52)*(1-(1-u)*(1-u))})}X.add(0,p.clone().addScaledVector(D,.16),D,big?.50:.24,big?.50:.24,big?.22:.12,hue,big?.95:.75)
- for(let i=0,n=big?10:4;i<n;i++){const a=random()*T2,r=(big?.14:.08)+random()*(big?.30:.16),v=(big?9:7)+random()*5;X.add(3,p.clone().add(out(a,r)).addScaledVector(D,random()*.3),D,.24+.22*random(),big?.022:.014,.14+.10*random(),hue,.8,(u,o,dt)=>o.p.addScaledVector(D,v*dt*(1-u*.6)))}
- // both arms of the bow throw light: feathers that open to the sides, so that the shot is seen from behind her too
- if(limb)for(const s of [1,-1])for(let i=0,n=big?5:3;i<n;i++){const a=(i-(n-1)/2)*(big?.30:.26),d=limb.clone().multiplyScalar(s*cos(a)).addScaledVector(new V().crossVectors(D,limb),sin(a)).addScaledVector(D,-.10+.10*random()).normalize(),l=(big?.95:.72)*(1-.45*abs(a)/.6)*(.85+.3*random());X.add(3,p.clone().addScaledVector(d,.12),d,l*.5,big?.080:.066,big?.32:.24,hue,1,(u,o,dt)=>{const q=1-(1-u)*(1-u)*(1-u);o.p.copy(p).addScaledVector(D,.05).addScaledVector(d,.12+l*q);o.w=l*(.35+.65*q)*(1-.5*u)})}
- if(!big)return;if(!plain){X.add(2,p.clone().addScaledVector(D,.55),D,.1,0,.52,hue,.85,(u,o,dt)=>{o.w=.16+.74*(1-(1-u)*(1-u));o.p.addScaledVector(D,dt*3)});X.add(2,p.clone().addScaledVector(D,1.05),D,.1,0,.58,hue,.65,(u,o,dt)=>{o.w=.10+.50*(1-(1-u)*(1-u));o.p.addScaledVector(D,dt*4)})}
- for(let i=0;i<7;i++){const a=random()*T2,v=out(a,.7+random()*.9).addScaledVector(D,.4+random()*1.2).add(b0.set(0,.7,0)),z=.034+.022*random();X.add(bit,p.clone().add(out(a,.10+.25*random())),D,z*.8,z*1.5,.9+.5*random(),hue,1,(u,o,dt)=>{v.multiplyScalar(exp(-dt*2.6));v.y-=dt*1.5;o.p.addScaledVector(v,dt);o.p.x+=sin(u*9+i)*dt*.12})}}
-// the sign that stands before the bow while she holds the great one: it grows with the draw. k: how far, 0 to 1
-function seal(X,me,p,D,k,{hue,sign}){let c=me.seal;if(k<=0){if(c){c.life=.10;c.t=0;c.f=(u,o)=>{o.k=1-u};me.seal=null}return}if(!c||c.gone)c=me.seal=X.add(sign,p,D,.1,0,0,hue,0);c.p.copy(p).addScaledVector(D,.14);c.d.copy(D);const q=ease(k);c.w=.34+.34*q;c.k=.95*min(1,k*2.2);c.r=X.now*.32%1;c.u=.12}
+// what an arrow leaves at the bow: a flash, threads of wind that go with it, and light that opens like wings off both arms of the bow, so that the shot is seen from behind her too;
+// and what falls from the bow after the great one. No ring, no sign. wing: how large (in the dressing room one stands close to her)
+function gust(X,p,D,big,{hue,bit,wing=1},limb){p=p.clone();D=D.clone();const side=new V().crossVectors(D,UPW).normalize(),top=new V().crossVectors(side,D),out=(a,r)=>side.clone().multiplyScalar(cos(a)*r).addScaledVector(top,sin(a)*r)
+ X.add(0,p.clone().addScaledVector(D,.16),D,big?.92:.52,big?.92:.52,big?.26:.15,hue,1);if(big)X.add(0,p.clone().addScaledVector(D,.18),D,.46,.46,.18,[1,1,1],.9).r=.12
+ for(let i=0,n=big?14:6;i<n;i++){const a=random()*T2,r=(big?.10:.06)+random()*(big?.34:.20),v=(big?11:8)+random()*6;X.add(3,p.clone().add(out(a,r)).addScaledVector(D,random()*.3),D,.30+.30*random(),big?.026:.017,.14+.10*random(),hue,.85,(u,o,dt)=>o.p.addScaledVector(D,v*dt*(1-u*.6)))}
+ if(limb){const w=new V().crossVectors(D,limb).normalize();for(const s of [1,-1])for(let i=0,n=big?6:4;i<n;i++){const k=i/(n-1),a=(k-.22)*(big?1.15:.95),d=limb.clone().multiplyScalar(s*cos(a)).addScaledVector(w,sin(a)).addScaledVector(D,-.24+.12*k).normalize(),l=(big?1.60:1.06)*(1-.58*Math.pow(abs(k-.22)/.78,1.2))*(.92+.16*random())*wing;X.add(2,p.clone().addScaledVector(d,.10),d,l*.4,(big?.30:.21)*wing,(big?.40:.29)+k*.06,hue,1,(u,o)=>{const q=1-(1-u)*(1-u)*(1-u);o.p.copy(p).addScaledVector(D,.04-.14*q).addScaledVector(d,.10+l*(.30+.70*q));o.w=l*(.40+.60*q)}).r=s>0?.80:.20}}
+ if(!big)return
+ for(let i=0;i<9;i++){const a=random()*T2,v=out(a,.7+random()*1.1).addScaledVector(D,.4+random()*1.2).add(b0.set(0,.7,0)),z=.036+.024*random();X.add(bit,p.clone().add(out(a,.10+.25*random())),D,z*.8,z*1.5,.9+.5*random(),hue,1,(u,o,dt)=>{v.multiplyScalar(exp(-dt*2.6));v.y-=dt*1.5;o.p.addScaledVector(v,dt);o.p.x+=sin(u*9+i)*dt*.12})}}
 /* ---- into the world: the hero the player walks with gets the body, colours and things of whoever is signed in. The moves, the numbers and what is saved
-   stay the game's own; other players still see him as before. Everything hangs on two calls the game makes every frame (tone, frame), and all of it can be
+   stay the game's own. Everything hangs on two calls the game makes every frame (tone, frame), and all of it can be
    taken off again: another ID on the same phone may have another hero ---- */
+const AIR={a:{value:new V(1,1,1)},b:{value:new V(1,1,1)}}
 let worn=null,face_='',tints=null // what he has on now; the dyes are one and the same set all the time, because a shader that was built once is not built again for him
 // the small picture in the corner; without one of ours, the game's own
 const own_=()=>{const F=got.santa&&got.santa.faces,b=document.getElementById('face');return F&&F[b&&b.getAttribute('aria-pressed')==='true'?1:0]||''}
@@ -1043,11 +1047,11 @@ function world(){const id=now_(),L=lookOf(id),who=L.who,d=L[who],key=JSON.string
  small(faceOf(id));if((worn?worn.key:'')===key)return
  if(worn){const w=worn;worn=null;w.undo()}
  const f={who,bones,out,U:tints||(tints=dyes(T)),layers:out.model.layers.mask,tA:{value:new V(1,1,1)},tB:{value:new V(1,1,1)}},own={tone:out.tone,frame:out.frame,cls:soul.cls,n:bones.length,pair:[out.model,out.ink].map(m=>({m,skin:m.skeleton,at:m.bindMatrix.clone()})),paint:[...out.model.material,...out.ink.material].map(m=>({m,f:m.onBeforeCompile,k:Object.getOwnPropertyDescriptor(m,'customProgramCacheKey'),d:m.defines}))}
- const drop=[];worn={key,who,undo(){for(const q of drop.reverse())try{q()}catch(e){oops(e)}out.tone=own.tone;out.frame=own.frame;for(const q of own.paint){q.m.onBeforeCompile=q.f;if(q.k)Object.defineProperty(q.m,'customProgramCacheKey',q.k);else delete q.m.customProgramCacheKey;q.m.defines=q.d;q.m.needsUpdate=true}for(const q of own.pair)if(q.m.skeleton!==q.skin)q.m.bind(q.skin,q.at);bones.length=own.n;soul.cls=own.cls}}
- out.tone=function(a,b){own.tone.call(out,a,b);f.tA.value.copy(a);f.tB.value.copy(b)};colour(f.U,who,d)
+ const drop=[];worn={key,who,d,undo(){for(const q of drop.reverse())try{q()}catch(e){oops(e)}out.tone=own.tone;out.frame=own.frame;for(const q of own.paint){q.m.onBeforeCompile=q.f;if(q.k)Object.defineProperty(q.m,'customProgramCacheKey',q.k);else delete q.m.customProgramCacheKey;q.m.defines=q.d;q.m.needsUpdate=true}for(const q of own.pair)if(q.m.skeleton!==q.skin)q.m.bind(q.skin,q.at);bones.length=own.n;soul.cls=own.cls}}
+ out.tone=function(a,b){own.tone.call(out,a,b);f.tA.value.copy(a);f.tB.value.copy(b);AIR.a.value.copy(a);AIR.b.value.copy(b)};colour(f.U,who,d)
  let before=null,after=null,suit
  try{
- if(who==='archer'){const h=her(f,d,g,drop);before=h.before;after=h.after;suit=h.suit;soul.cls='archer'}else{const his_=his(out,got.heroIds,f.U);let only=null;drop.push(()=>{his_.dispose();if(only)only.dispose()});suit=standIn(out,()=>his_,()=>only||(only=hood(his_)),drop)}
+ if(who==='archer'){const h=her(f,d,g,drop);before=h.before;after=h.after;suit=h.suit;soul.cls='archer'}else{const his_=his(out,f.U);let only=null;drop.push(()=>{if(only)only.dispose()});suit=standIn(out,()=>his_,()=>only||(only=hood(his_)),drop)}
  f.wear=new Wear(f);drop.push(()=>f.wear.free());f.wear.set('head',d.head);f.wear.set('back',d.back)}
  catch(e){const w=worn;worn=null;w.undo();throw e} // then he is as the game made him
  // one thing on the head at a time: the bear's hood and the winter hat of the game come first
@@ -1071,33 +1075,35 @@ function her(f,d,g,drop){const {out,bones}=f,rest=()=>{got.nodes.forEach((n,i)=>
    for(let i=A.events.length;i--;)if(/^(twirl|sheathe|draw|clink)$/.test(A.events[i].type))A.events.splice(i,1)},
   after(A,dt){g.updateMatrixWorld(true);bones[0].getWorldPosition(v0);if(v0.distanceToSquared(was)>1.4)h.swing.new=true;was.copy(v0);for(const q of balls){q.at.copy(q.l);bones[q.b].localToWorld(q.at)}h.swing.step(dt,balls)}}}
 /* ---- the plain attack of the archer. The seven blows keep their time and their numbers; what was a cut within three metres is an arrow that flies ---- */
-class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,kind:LIGHT[kind]?kind:'bow2',...(LIGHT[kind]||LIGHT.bow2),L:[],n:0,k:0});const acts=got.acts,own={};this.own=own;const nobody=()=>false
+// S and P: the moment and the place of whoever shoots. The hero has the game's own; another player has a small pair of his own (96)
+class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,kind:LIGHT[kind]?kind:'bow2',...(LIGHT[kind]||LIGHT.bow2),L:[],n:0,k:0,S:got.S,P:got.P});const acts=got.acts,own={};this.own=own;const nobody=()=>false
   for(const c in LIKE){if(SKILL[c])continue;const A=acts[c],{arcs,...o}=own[c]=A;acts[c]={...o,step:0,far:REACH,sw:[],hits:A.hits.map(h=>({...h,pass:nobody,fin:0,heavy:0}))}}
   this.lux=new Lux(got.scene);this.quills=[];field_=this;this.skills(drop);bow.onloose=(w,a,i)=>w.M&&w.M.plain?this.cast(a,i):this.loose(a,i)
   drop.push(()=>{field_=null;for(const c in own)acts[c]=own[c];this.lux.free();for(const q of this.quills)q.parent&&q.parent.remove(q);const S=got.S;if(S.act&&SKILL[S.name])quit_();else if(S.act&&LIKE[S.name])S.act=own[S.name]})}
  begin(c,s){this.name=c;this.turn();this.bow.start(s);this.hum=false;this.face(SHOTS[s]);if(SKILL[c])this.ready(c)}
  // nobody before her: she turns to whoever is near behind her, unless the player himself steers
- turn(){const S=got.S,P=got.P;if(S.tgt||S.edgeMoving)return;let t=null,far=REACH;for(const q of S.targets){if(q.respawn>0||!q.g.visible||abs(P.y-q.y)>2.35)continue;const d=hypot(q.x-P.x,q.z-P.z);if(d<far){far=d;t=q}}if(!t)return
+ turn(){const S=this.S,P=this.P;if(S.tgt||S.edgeMoving)return;let t=null,far=REACH;for(const q of S.targets){if(q.respawn>0||!q.g.visible||abs(P.y-q.y)>2.35)continue;const d=hypot(q.x-P.x,q.z-P.z);if(d<far){far=d;t=q}}if(!t)return
   const y=atan2(t.x-P.x,t.z-P.z);S.tgt=t;S.yawLag=wrap(S.yawLag-wrap(y-P.yaw));P.yaw=S.yaw0=y}
  // seen exactly from behind, or from the front, a bow is a mere line: she leans it over so far that the player sees it open
- face(M){const S=got.S,g=this.g.position,c=got.cam&&got.cam.position;this.bow.leanTo=0;if(!c||M.ways)return;const up=curve(M.high,M.arrows[0].loose),D=b0.set(sin(S.yaw0)*cos(up),sin(up),cos(S.yaw0)*cos(up)),e=b1.set(c.x-g.x,c.y-g.y-1.25,c.z-g.z).normalize(),td=curve(M.tilt,M.arrows[0].loose);this.bow.leanTo=this.bow.open(D,td,e)-td;this.lie=ease((abs(e.dot(D))-.70)/.25)}
+ face(M){const S=this.S,g=this.g.position,c=got.cam&&got.cam.position;this.bow.leanTo=0;if(!c||M.ways)return;const up=curve(M.high,M.arrows[0].loose),D=b0.set(sin(S.yaw0)*cos(up),sin(up),cos(S.yaw0)*cos(up)),e=b1.set(c.x-g.x,c.y-g.y-1.25,c.z-g.z).normalize(),td=curve(M.tilt,M.arrows[0].loose);this.bow.leanTo=this.bow.open(D,td,e)-td;this.lie=ease((abs(e.dot(D))-.70)/.25)}
  // where the mark is, seen by her while she looks towards yaw
- aim(x,z,yaw,low=.60){const S=got.S,t=S.tgt,y=this.g.position.y+1.36;let X,Y,Z;if(t&&!(t.respawn>0)&&t.g.visible){X=t.x-x;Z=t.z-z;Y=this.heart(t)-y;const l=hypot(X,Z);if(l<1.1){X*=1.1/max(.05,l);Z*=1.1/max(.05,l)}}else if(low>1){X=sin(S.yaw0)*5;Z=cos(S.yaw0)*5;Y=got.H(x+X,z+Z)+.3-y}else{X=sin(S.yaw0)*9;Z=cos(S.yaw0)*9;Y=-.55}
+ aim(x,z,yaw,low=.60){const S=this.S,t=S.tgt,y=this.g.position.y+1.36;let X,Y,Z;if(t&&!(t.respawn>0)&&t.g.visible){X=t.x-x;Z=t.z-z;Y=this.heart(t)-y;const l=hypot(X,Z);if(l<1.1){X*=1.1/max(.05,l);Z*=1.1/max(.05,l)}}else if(low>1){X=sin(S.yaw0)*5;Z=cos(S.yaw0)*5;Y=got.H(x+X,z+Z)+.3-y}else{X=sin(S.yaw0)*9;Z=cos(S.yaw0)*9;Y=-.55}
   const c=cos(yaw),s=sin(yaw),l=hypot(X,Z);Y=clamp(Y,-l*low,l*.55);return b2.set(X*c-Z*s,Y,X*s+Z*c).normalize()}
  heart(t){return t.y+(t.air||0)+.47*(t.size||1)}
- pose(s,t,x,z,yaw){const M=SHOTS[s];this.bow.shot(t,M.ways&&M.ways(t)||this.aim(x,z,yaw,M.plain?1.35:.60));const a=M.arrows[0];if(a.big&&!this.hum&&t>a.nock+.03){this.hum=true;PLUCK.gather()}}
- loose(a,i){const S=got.S,w=this.bow,g=this.g,p=g.localToWorld(w.gripAt.clone()),h=this.own[this.name].hits[SHOTS[LIKE[this.name]].hit[i]],t=S.tgt&&!(S.tgt.respawn>0)?S.tgt:null,D=w.D.clone().transformDirection(g.matrixWorld);let q=this.quills.find(m=>!m.visible);if(!q){q=new T.Mesh(arrow_(),w.mat);q.frustumCulled=false;this.quills.push(q);got.scene.add(q)}q.visible=true
+ pose(s,t,x,z,yaw){const M=SHOTS[s];this.bow.shot(t,M.ways&&M.ways(t)||this.aim(x,z,yaw,M.plain?1.35:.60));const a=M.arrows[0];if(a.big&&!this.hum&&t>a.nock+.03){this.hum=true;this.hear('gather')}}
+ loose(a,i){const S=this.S,w=this.bow,g=this.g,p=g.localToWorld(w.gripAt.clone()),h=this.own[this.name].hits[SHOTS[LIKE[this.name]].hit[i]],t=S.tgt&&!(S.tgt.respawn>0)?S.tgt:null,D=w.D.clone().transformDirection(g.matrixWorld);let q=this.quills.find(m=>!m.visible);if(!q){q=new T.Mesh(arrow_(),w.mat);q.frustumCulled=false;this.quills.push(q);got.scene.add(q)}q.visible=true
   const big=!!a.big,hue=this.hue,lie=this.lie===undefined?1:this.lie,gap=t?hypot(t.x-p.x,t.z-p.z):6,[ax,ay]=a.arc||[0,0],o={p,D,t,h,a,big,v:big?46:38,far:0,u:0,mark:!!t,q,id:'arrow'+this.n++,at:p.clone(),way:D.clone(),out:new V().crossVectors(D,UPW).normalize().multiplyScalar(ax*(.3+.7*lie)).addScaledVector(UPW,ay*(.5+.5*lie)).multiplyScalar(clamp(gap/6.5,.25,1.15))};this.L.push(o)
-  o.line=this.lux.add(1,p,D,.2,big?.27:.16,0,hue,big?1.1:1);PLUCK.loose(big)
+  o.line=this.lux.add(1,p,D,.2,big?.27:.16,0,hue,big?1.1:1);this.hear('loose',big)
   gust(this.lux,p,D,big,this,w.top.clone().transformDirection(g.matrixWorld));if(big)S.shake=max(S.shake,.16)}
  // what is in the way of an arrow without a mark
- meets(a,b){const S=got.S;let best=null,bt=2;for(const t of S.targets){if(t.respawn>0||!t.g.visible||abs(got.P.y-t.y)>2.35)continue;const y=this.heart(t),r=.42*(t.size||1)+.16+(t.big||0);const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz||1e-6,u=clamp(((t.x-a.x)*dx+(y-a.y)*dy+(t.z-a.z)*dz)/l);if(hypot(a.x+dx*u-t.x,a.y+dy*u-y,a.z+dz*u-t.z)<r&&u<bt){bt=u;best=t}}return best}
- strike(o,at,t){const S=got.S,P=got.P,h=o.h,big=o.big,D=o.D,wide=big?1.6:h.heavy?1.25:.95,x0=this.g.position.x,z0=this.g.position.z,dx=at.x-x0,dz=at.z-z0,L=hypot(dx,dz)||1
+ meets(a,b){const S=this.S;let best=null,bt=2;for(const t of S.targets){if(t.respawn>0||!t.g.visible||abs(this.P.y-t.y)>2.35)continue;const y=this.heart(t),r=.42*(t.size||1)+.16+(t.big||0);const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz||1e-6,u=clamp(((t.x-a.x)*dx+(y-a.y)*dy+(t.z-a.z)*dz)/l);if(hypot(a.x+dx*u-t.x,a.y+dy*u-y,a.z+dz*u-t.z)<r&&u<bt){bt=u;best=t}}return best}
+ strike(o,at,t){const S=this.S,P=this.P,h=o.h,big=o.big,D=o.D,wide=big?1.6:h.heavy?1.25:.95,x0=this.g.position.x,z0=this.g.position.z,dx=at.x-x0,dz=at.z-z0,L=hypot(dx,dz)||1
   // the last one goes through everybody who stands in its line
   const pass=q=>q===t||hypot(q.x-at.x,q.z-at.z)-(q.big||0)<wide||big&&(()=>{const u=((q.x-x0)*dx+(q.z-z0)*dz)/L;return u>.3&&u<L+2&&abs((q.x-x0)*dz-(q.z-z0)*dx)/L<.75+(q.big||0)})(),stop=S.hitStop,shake=S.shake,slow=S.slow
   got.hit({...h,t:0,type:'circle',r:0,at:undefined,pass},o.id);S.hitStop=max(stop,big?.035:0);S.shake=max(shake,big?.20:h.heavy?.09:.05);S.slow=max(slow,big?.12:0);this.burst(at,D,o)}
- burst(at,D,o){at=at.clone().addScaledVector(D,-.22);const big=o.big,hue=this.hue,k=big?1.7:o.h.heavy?1.2:.9,X=this.lux;X.add(0,at,D,.95*k,.95*k,big?.28:.21,hue,1);if(!o.plain){X.add(2,at,D,.1,0,big?.44:.32,hue,1,(u,o)=>{o.w=(.22+.78*(1-(1-u)*(1-u)))*k});if(big)X.add(this.sign,at,D,.1,0,.62,hue,1,(u,o)=>{o.w=.55+.75*(1-(1-u)*(1-u)*(1-u))});if(big)X.add(2,at,UPW,.1,0,.5,hue,.7,(u,o)=>{o.w=.3+1.5*(1-(1-u)*(1-u))})}
-  const n=big?12:o.h.heavy?7:5;for(let i=0;i<n;i++){const d=new V(random()-.5,random()*.8-.1,random()-.5).multiplyScalar(1.7).addScaledVector(D,.35).normalize(),v=(2.2+3.2*random())*k;X.add(3,at,d,.34*k,.030*k,.20+.16*random(),hue,1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u));o.p.y-=u*dt*.8})}}
+ burst(at,D,o){at=at.clone().addScaledVector(D,-.22);const big=o.big,hue=this.hue,k=big?1.7:o.h.heavy?1.2:.9,X=this.lux;X.add(0,at,D,1.20*k,1.20*k,big?.32:.23,hue,1);X.add(0,at,D,.52*k,.52*k,big?.22:.15,[1,1,1],.9).r=.12
+  const n=big?18:o.h.heavy?10:7;for(let i=0;i<n;i++){const d=new V(random()-.5,random()*.8-.1,random()-.5).multiplyScalar(1.7).addScaledVector(D,.35).normalize(),v=(2.2+3.2*random())*k;X.add(3,at,d,.42*k,.036*k,.20+.18*random(),hue,1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u));o.p.y-=u*dt*.8})}
+  for(let i=0,m=big?8:o.h.heavy?4:2;i<m;i++){const v=new V(random()-.5,.4+.7*random(),random()-.5).multiplyScalar(2.6*k),z=.036*(.8+.6*random());X.add(this.bit,at,UPW,z*.8,z*1.5,.6+.4*random(),hue,1,(u,o,dt)=>{v.multiplyScalar(exp(-dt*2.2));v.y-=dt*3;o.p.addScaledVector(v,dt);o.p.x+=sin(u*8+i)*dt*.15})}}
  frame(dt){for(const o of this.L){const t=o.t&&!(o.t.respawn>0)?o.t:null;o.t=t;if(t){b0.set(t.x,this.heart(t),t.z).sub(o.p);if(b0.lengthSq()>.04)o.D.copy(b0).normalize()}else o.D.y-=dt*.10
    const s=o.v*dt,left=t?hypot(t.x-o.p.x,this.heart(t)-o.p.y,t.z-o.p.z)-(.20+(t.big||0)*.8):1e9,from=b1.copy(o.p);if(left<=s){o.p.addScaledVector(o.D,max(0,left));this.strike(o,o.p.clone(),t);o.gone=true}
    else{o.p.addScaledVector(o.D,s);o.far+=s;if(!t){const m=this.meets(from,o.p);if(m){this.strike(o,new V(m.x,this.heart(m),m.z),m);o.gone=true}else if(o.p.y<got.H(o.p.x,o.p.z)+.03){this.lux.add(0,o.p,o.D,.26,.26,.16,this.hue,.6);o.gone=true}else if(o.far>FAR)o.gone=true}}
@@ -1106,9 +1112,9 @@ class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,kind:LIGHT[ki
    o.q.position.copy(at).addScaledVector(o.way,-.70);o.q.quaternion.setFromUnitVectors(UPW,o.way);const l=o.line;l.p.copy(at);l.d.copy(o.way);l.w=min(o.big?6.5:1.5,o.far+.3);if(o.gone){o.q.visible=false;l.life=o.big?.22:.15;l.t=0;l.u=0;l.f=(u,q)=>{q.h=(o.big?.27:.16)*(1-.7*u)}}}
   this.L=this.L.filter(o=>!o.gone);this.wide(dt)
   // the light that runs together on the last arrow while she holds it
-  const w=this.bow,a=w.M&&w.on&&w.M.arrows.find(a=>a.big);let c=this.core;seal(this.lux,this,b0.copy(w.gripAt).applyMatrix4(this.g.matrixWorld),b1.copy(w.D).transformDirection(this.g.matrixWorld),w.charge,this);if(a){const k=ease((w.t-a.nock-.05)/(a.full-a.nock)),p=this.g.localToWorld(b0.copy(w.gripAt).addScaledVector(w.D,.17));if(!c)c=this.core=this.lux.add(0,p,w.D,.1,.1,0,this.hue,0);c.p.copy(p);c.w=c.h=.08+.27*k+.025*sin(w.clock*46)*k;c.k=.85*k;c.r+=dt*.35;if((this.k-=dt)<0&&k<.98){this.k=.022;const d=new V(random()-.5,random()-.5,random()-.5).normalize(),f=.34+.30*random(),q=this.lux.add(3,p.clone().addScaledVector(d,f),d.clone().negate(),.16,.012,.16,this.hue,.8,(u,o)=>{o.p.copy(p).addScaledVector(d,f*(1-u))})}}
+  const w=this.bow,a=w.M&&w.on&&w.M.arrows.find(a=>a.big);let c=this.core;if(a){const k=ease((w.t-a.nock-.05)/(a.full-a.nock)),p=this.g.localToWorld(b0.copy(w.gripAt).addScaledVector(w.D,.17));if(!c)c=this.core=this.lux.add(0,p,w.D,.1,.1,0,this.hue,0);c.p.copy(p);c.w=c.h=.08+.27*k+.025*sin(w.clock*46)*k;c.k=.85*k;c.r+=dt*.35;if((this.k-=dt)<0&&k<.98){this.k=.022;const d=new V(random()-.5,random()-.5,random()-.5).normalize(),f=.34+.30*random(),q=this.lux.add(3,p.clone().addScaledVector(d,f),d.clone().negate(),.16,.012,.16,this.hue,.8,(u,o)=>{o.p.copy(p).addScaledVector(d,f*(1-u))})}}
   else if(c){c.life=.05;c.t=0;this.core=null}
-  this.lux.frame(dt)}}
+  if(!this.echo)this.lux.frame(dt)}}
 /* ---- the light of her four skills. The game has an engine of its own for such things (nrvfx.js); it draws the sword's skills, and it draws these: it glows, throws light
    on the ground, and hides behind trees and monsters. What it is told is ours, written down here the way that engine wants it. No circles with signs, no rings ---- */
 const LAMP={bow1:{main:'#5fd012',hot:'#f4ffb8',deep:'#0c2c06',alt:'#ffd84a',ember:'#d9ff5c'},bow2:{main:'#7430ff',hot:'#f0e4ff',deep:'#160838',alt:'#ff8df2',ember:'#c49aff'},bow3:{main:'#0f9bff',hot:'#e2fbff',deep:'#04203f',alt:'#9ff4ff',ember:'#7fe0ff'}},EARTH={rock:'#6d5c4a',smoke:'#e8dfc8',soot:'#3a3230'}
@@ -1170,8 +1176,11 @@ const SHOWS=(()=>{
  return S})()
 /* a sickle that lies flat, open to the front, its edge one metre from the middle: the shape of a blade of wind */
 function sickle(half,thick,n=44){const P=[],N=[],U=[],X=[],E=9/11;for(let i=0;i<=n;i++){const s=i/n,a=(s*2-1)*half,w=thick*Math.pow(max(0,sin(PI*s)),.75)+.012;for(let j=0;j<=5;j++){const v=j/5,r=1-w*(1-v/E);P.push(sin(a)*r,0,cos(a)*r);N.push(0,1,0);U.push(s,v)}}for(let i=0;i<n;i++)for(let j=0;j<5;j++){const o=i*6+j;X.push(o,o+1,o+6,o+1,o+7,o+6)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(X);return g}
-// they are taught to the engine once, for the bow she has: whoever comes later finds them there
-function teach(fx,kind){const D=PI/180;for(const [k,h,t] of [['sickle45',40*D,.25],['sickle60',60*D,.31],['sickle75',76*D,.29]])if(!fx.geo[k])fx.geo[k]=sickle(h,t);const pal={...EARTH,...LAMP[kind]},bit=BITS[kind];for(const k in SHOWS)fx.register({format:'nrvfx/2',id:'bow.'+k,name:k,class:'archer',phases:{prep:.01,charge:0,release:0,impact:0,fade:.01},palette:pal,tracks:JSON.parse(JSON.stringify(SHOWS[k]).replaceAll('"BIT"','"'+bit+'"'))})}
+// they are taught to the engine once, for the bow she has: whoever comes later finds them there. tag: hers is 'bow.'; what other players do has a name of its own for every kind of bow,
+// and is quieter: smaller flashes, nothing that shakes, dims or bends the picture
+const smaller=(c,k)=>Array.isArray(c)?c.map(([t,v,...e])=>[t,v*k,...e]):c*k
+function quiet(L){return L.filter(q=>!/^(shake|flash|dim|bend)$/.test(q.type)).map(q=>q.mode==='flare'?{...q,size:smaller(q.size,q.cell==='star'?.62:.70),alpha:smaller(q.alpha||1,.85)}:q)}
+function teach(fx,kind,tag='bow.'){const D=PI/180;for(const [k,h,t] of [['sickle45',40*D,.25],['sickle60',60*D,.31],['sickle75',76*D,.29]])if(!fx.geo[k])fx.geo[k]=sickle(h,t);const pal={...EARTH,...LAMP[kind]},bit=BITS[kind];for(const k in SHOWS)fx.register({format:'nrvfx/2',id:tag+k,name:k,class:'archer',phases:{prep:.01,charge:0,release:0,impact:0,fade:.01},palette:pal,tracks:JSON.parse(JSON.stringify(tag==='bow.'?SHOWS[k]:quiet(SHOWS[k])).replaceAll('"BIT"','"'+bit+'"'))})}
 /* ---- the four skills of the archer. Every one of them falls on a whole stretch of ground, and none of them draws a sign or a ring on it: what is seen is arrows,
    a great many of them, the wind they bring, dust, and light where they strike.
    How long the player waits for each, and how hard the whole of it hits, are the sword's own numbers; far: how near a monster has to be for her to turn to it ---- */
@@ -1206,8 +1215,12 @@ const HEAR={
  up(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.75,{type:'bandpass',f0:1300,f1:6400,q:1.2,gain:.44,attack:.03});s.tone(t,.70,{type:'sine',f0:700,f1:2300,gain:.055,attack:.03});for(const [f,d] of [[1568,.30],[2093,.36],[2637,.42]])s.tone(t+d,.9,{type:'triangle',f0:f,f1:f*.995,gain:.040,attack:.006})},
  rain(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.42,{type:'bandpass',f0:3400,f1:1500,q:.7,gain:.34,attack:.10});for(let i=0;i<5;i++){const d=random()*.24;s.noise(t+d,.045,{type:'bandpass',f0:1500+random()*2300,f1:700,q:1.6,gain:.24+.16*random(),attack:.001})}s.tone(t+.04,.12,{f0:130,f1:50,gain:.18,attack:.002})},
  crash(k=1){const s=tools_();if(!s)return;const t=s.now();s.tone(t,.95,{f0:138,f1:27,gain:1.0*k,attack:.002});s.tone(t,.26,{type:'triangle',f0:280,f1:56,gain:.36*k,attack:.002});s.noise(t,.05,{type:'highpass',f0:8600,f1:4200,q:.7,gain:.44*k,attack:.001});s.noise(t,.60,{type:'lowpass',f0:5600,f1:150,q:.5,gain:.80*k,attack:.002});s.noise(t+.08,1.1,{type:'lowpass',f0:640,f1:80,q:.7,gain:.34*k,attack:.06});for(const [f,g] of [[1568,.050],[2349,.036],[3136,.022]])s.tone(t+.02,.9,{type:'triangle',f0:f,f1:f*.994,gain:g*k,attack:.003});for(let i=0;i<8;i++)s.noise(t+.10+random()*.5,.04,{type:'bandpass',f0:800+random()*2600,f1:500,q:1.6,gain:.09+.10*random(),attack:.001})}}
+// the game's engine draws while one of its own effects lasts. Our cards of light live in its layer too: as long as one of them is there it has to draw as well
+const LIT=new Set();let shining=null
+function shine_(){const F=got.power;if(!F||!F.draw||shining===F)return;shining=F;const f=F.draw;F.draw=function(old){if(f.call(this,old))return true;if(!this.ready)return false;for(const q of LIT)if(q()){this.fx.post.keepDepth=!!old;this.fx.render(got.scene,got.cam);return true}return false}}
 // whoever changes in the middle of a skill starts afresh: the move that runs is over with the next picture
 function quit_(){const S=got.S;if(!S||!S.act)return;if(S.act.edge&&got.edge&&got.edge.done)got.edge.done();S.act={segs:[['Sword_Regular_Combo',0,.001]],rate:1,still:1,hits:[],sw:[]};S.segs=S.act.segs.slice();S.si=0;S.st0=0;S.t=max(S.t,.01);S.queued=false}
+const SOME={alive:false,stop(){}}
 const FELL=w=>{if(w)w.on=w.m.visible=false} // the mark on the ground of a blow that will not come
 Object.defineProperties(Range.prototype,Object.getOwnPropertyDescriptors({
  skills(drop){const me=this,acts=got.acts,E=got.edge,F=got.power,S=got.S,own=this.own;Object.assign(this,{flock:new Flock(got.scene,this.bow.mat,this.hue),due:[],past:0,gale:null,storm:null,view:0,tips:null,site:null});if(S.act&&S.act.edge)quit_()
@@ -1218,34 +1231,38 @@ Object.defineProperties(Range.prototype,Object.getOwnPropertyDescriptors({
   if(E&&E.frame){const f=E.frame;E.frame=function(...a){const r=f.apply(this,a);try{me.wind()}catch(e){oops(e)}return r};drop.push(()=>{E.frame=f})}
   if(E&&E.next){const f=E.next;E.next=function(dt,ok,free,first,IN){if(ok&&IN&&IN.atk&&S.cd.burst<=0&&got.auto&&got.auto()&&S.tgt!==null){IN.atk=false;IN.burst=true}return f.call(this,dt,ok,free,first,IN)};drop.push(()=>{E.next=f})}
   // where the engine does not draw for the sword it draws for her, as long as her light is there
-  if(F&&F.draw){const f=F.draw;F.draw=function(old){if(f.call(this,old))return true;const X=me.glow;if(!X||!X.L.length||!this.ready)return false;this.fx.post.keepDepth=!!old;this.fx.render(got.scene,got.cam);return true};drop.push(()=>{F.draw=f})}
+  const lit=()=>me.glow&&me.glow.L.length;shine_();LIT.add(lit);drop.push(()=>LIT.delete(lit))
   this.hers=this.actor();drop.push(()=>{for(const c of this.casts||[])c.alive&&c.stop();this.flock.free();if(this.glow)this.glow.free()})},
  // the engine, once it is there: it learns her shows, and gets cards of light of its own for the arrows
- get fx(){const F=got.power,fx=F&&F.ready&&F.fx||null;if(fx&&!this.glow&&!this.dull){try{teach(fx,this.kind);this.glow=new Lux(fx.scene,200,fx);this.glow.mesh.matrixAutoUpdate=false;this.glow.mesh.renderOrder=13;this.casts=[];this.glow.add(1,new V(0,-60,0),UPW,.1,.1,.3,this.hue,.01);this.flock.add({p:new V(0,-60,0),to:new V(0,-61,0),v:9,stay:0})}catch(e){this.dull=true;oops(e)}}return this.dull?null:fx},
+ get fx(){const F=got.power,fx=F&&F.ready&&F.fx||null;if(fx&&!this.glow&&!this.dull){try{teach(fx,this.kind,this.tag);this.glow=new Lux(fx.scene,200,fx);this.glow.mesh.matrixAutoUpdate=false;this.glow.mesh.renderOrder=13;this.casts=[];this.glow.add(1,new V(0,-60,0),UPW,.1,.1,.3,this.hue,.01);this.flock.add({p:new V(0,-60,0),to:new V(0,-61,0),v:9,stay:0})}catch(e){this.dull=true;oops(e)}}return this.dull?null:fx},
  get cards(){return this.fx?this.glow:this.lux},
- show(id,actor,o={}){const fx=this.fx;if(!fx)return null;const c=fx.play('bow.'+id,actor||this.hers,{local:true,target:new V(),...o});if(c){this.casts=this.casts.filter(q=>q.alive);this.casts.push(c)}return c},
+ show(id,actor,o={}){const fx=this.fx;if(!fx)return null;
+  // for somebody else: less of it and not so bright, least of all right before the player's eyes; no jolt of the picture, and not every single arrow
+  const e=this.echo;let far=0;if(e){if((id==='prick'||id==='hit')&&(fx.casts.length>22||id==='prick'&&random()<.45))return SOME;const A=actor||this.hers;(id==='crash'&&A.socket('site',m0)||A.socket('root',m0))&&(far=clamp((hypot(got.cam.position.x-m0.elements[12],got.cam.position.z-m0.elements[14])-3)/11))}
+  const c=fx.play((this.tag||'bow.')+id,actor||this.hers,{local:!e,target:new V(),...(e?{amount:.6,bright:.60+.30*far}:{}),...o});if(c){this.casts=this.casts.filter(q=>q.alive);this.casts.push(c)}return c},
  // the places a show may ask for. Hers: feet, hips, bow and its two ends, the way the arrow looks; and the spot where it all comes down
- actor(){const me=this,W3=new V(),D=new V(),U=new V(),R=new V();return {socket(n,m){const S=got.S,P=got.P,w=me.bow,g=me.g,x=P.x+S.offX,z=P.z+S.offZ,s=me.site;
+ actor(){const me=this,W3=new V(),D=new V(),U=new V(),R=new V();return {socket(n,m){const S=me.S,P=me.P,w=me.bow,g=me.g,x=P.x+S.offX,z=P.z+S.offZ,s=me.site;
    if(n==='bow'||n==='arrow'||n==='bowA'||n==='bowB'||n==='top'){g.localToWorld(W3.copy(w.gripAt).addScaledVector(w.D,n==='bow'||n==='arrow'?.16:0));D.copy(w.D).transformDirection(g.matrixWorld);U.copy(w.top).transformDirection(g.matrixWorld);if(n==='bowA'||n==='bowB')W3.addScaledVector(U,n==='bowA'?.60:-.60);if(n==='top')W3.addScaledVector(D,15);R.crossVectors(U,D).normalize();m.makeBasis(R,U,D).setPosition(W3);return true}
    if(s&&(n==='site'||n==='mid'||n==='cloud')){m.makeRotationY(S.act?S.yaw0:P.yaw).setPosition(s.x-(n==='cloud'?s.lx||0:0),me.ground(s.x,s.z)+(n==='mid'?.7:n==='cloud'?9.2:0),s.z-(n==='cloud'?s.lz||0:0));return true}
    if(n==='chest'){m.copy(got.bones[12].matrixWorld);return true}
    if(n==='root'||n==='hip'){m.makeRotationY(S.act?S.yaw0:P.yaw).setPosition(x,n==='hip'?g.position.y+.95:me.ground(x,z),z);return true}return false}}},
  // a spot in the world with a way: where an arrow has struck
  spot(p,d){const g=this.ground(p.x,p.z),yaw=atan2(d.x,d.z),q=new Q().setFromUnitVectors(new V(0,0,1),d),at=p.clone();return {socket(n,m){if(n==='bow')m.makeRotationFromQuaternion(q).setPosition(at);else m.makeRotationY(yaw).setPosition(at.x,g,at.z);return true}}},
+ hear(k,...a){(HEAR[k]||PLUCK[k])(...a)},
  wind(){const g=this.gale;if(g&&got.field&&got.field.blast)got.field.blast(g.x,g.z,g.r,g.k)},
  blow(x,z,k=1,r0=.4){this.gale={x,z,r:r0,k,k0:k,t:0,r0}},
  /* ---- helpers ---- */
  ground:(x,z)=>got.H(x,z),
  from(k=.10){const w=this.bow;return this.g.localToWorld(w.gripAt.clone().addScaledVector(w.D,k))},
- foes(x,z,r){const L=[];for(const t of got.S.targets){if(t.respawn>0||!t.g.visible||t.hp<=0||abs(got.P.y-t.y)>2.35)continue;const d=hypot(t.x-x,t.z-z)-(t.big||0);if(d<r)L.push({t,d,a:atan2(t.x-x,t.z-z)})}return L.sort((a,b)=>a.d-b.d)},
+ foes(x,z,r){const L=[];for(const t of this.S.targets){if(t.respawn>0||!t.g.visible||t.hp<=0||abs(this.P.y-t.y)>2.35)continue;const d=hypot(t.x-x,t.z-z)-(t.big||0);if(d<r)L.push({t,d,a:atan2(t.x-x,t.z-z)})}return L.sort((a,b)=>a.d-b.d)},
  tone(c){const a=this.bow.mat.uniforms.tB.value;return [c[0]*min(1,a.x),c[1]*min(1,a.y),c[2]*min(1,a.z)]},
  // one blow on many: h as the game wants it, c where it comes from (they are thrown away from there). Whoever is hit stops what he was doing, as with the sword's skills.
  // The arrows of one volley arrive one after the other, and yet it is one blow: the meter of the game's own changes of form grows once by it, as with the sword
- deal(h,c,id,who,{stop=0,shake=0,slow=0,loft=0}={}){const S=got.S,k=[S.zx,S.zz,S.hitStop,S.shake,S.slow],L=[],paid=this.paid||(this.paid=new Set());S.zx=c.x;S.zz=c.z;got.hit({type:'circle',at:1,r:0,t:0,...h,demon:paid.has(id),pass:q=>{const ok=who(q);if(ok&&q.hp>0)L.push(q);return ok}},id);[S.zx,S.zz]=k;if(!L.length)return 0;if(paid.size>60)paid.clear();paid.add(id)
+ deal(h,c,id,who,{stop=0,shake=0,slow=0,loft=0}={}){const S=this.S,k=[S.zx,S.zz,S.hitStop,S.shake,S.slow],L=[],paid=this.paid||(this.paid=new Set());S.zx=c.x;S.zz=c.z;got.hit({type:'circle',at:1,r:0,t:0,...h,demon:paid.has(id),pass:q=>{const ok=who(q);if(ok&&q.hp>0)L.push(q);return ok}},id);[S.zx,S.zz]=k;if(!L.length)return 0;if(paid.size>60)paid.clear();paid.add(id)
   S.hitStop=max(k[2],stop);S.shake=max(k[3],shake);S.slow=max(k[4],slow);for(const q of L)got.edge.lift(q,loft?{loft}:{},FELL);return L.length},
  later(h,c,id,t,o){this.due.push({h,c,id,t,o})},
  // she begins one of them: where it will fall
- ready(c){const S=got.S,P=got.P,R=WIDE[c],t=S.tgt,d=t?min(9.5,hypot(t.x-P.x,t.z-P.z)):c==='burst'?6.8:5.2;this.past=-1;this.tips=null;const o=this.site={c,R,who:t,x:P.x+sin(S.yaw0)*d,z:P.z+cos(S.yaw0)*d,r:random()*T2}
+ ready(c){const S=this.S,P=this.P,R=WIDE[c],t=S.tgt,d=t?min(9.5,hypot(t.x-P.x,t.z-P.z)):c==='burst'?6.8:5.2;this.past=-1;this.tips=null;const o=this.site={c,R,who:t,x:P.x+sin(S.yaw0)*d,z:P.z+cos(S.yaw0)*d,r:random()*T2}
   // a little towards the middle of all who stand about there
   if(t){let n=2,x=t.x*2,z=t.z*2;for(const f of this.foes(t.x,t.z,R*.8))if(f.t!==t){n++;x+=f.t.x;z+=f.t.z}x=x/n-o.x;z=z/n-o.z;const l=hypot(x,z),k=min(1,R*.42/max(.01,l));o.x+=x*k;o.z+=z*k}},
  // the king rolls and leaps: the place goes after the one it was meant for, so far
@@ -1257,81 +1274,178 @@ Object.defineProperties(Range.prototype,Object.getOwnPropertyDescriptors({
  // puffs of dust that go outwards; v: how fast, s0 to s1: how large
  dust(x,z,n,v,life,s1,k=.6,r0=0){const X=this.lux,c=this.tone([.90,.88,.80]),y=this.ground(x,z);for(let i=0;i<n;i++){const g=(i+random()*.7)/n*T2,dx=sin(g),dz=cos(g),w=v*(.7+.6*random()),s=s1*(.7+.6*random());X.add(11,b1.set(x+dx*r0,y+s*.32,z+dz*r0),UPW,.1,.1,life*(.8+.4*random()),c,k,(u,o,dt)=>{const q=1-(1-u)*(1-u);o.w=s*(.35+.65*q);o.h=o.w*.72;o.p.x+=dx*w*dt*(1-u);o.p.z+=dz*w*dt*(1-u);o.p.y+=dt*.35*s1})}},
  // bits of grass and of light, thrown up
- bits(x,y,z,n,v,s=1){const X=this.lux,green=got.P.x<300;for(let i=0;i<n;i++){const g=random()*T2,w=new V(sin(g)*(1+2*random()),2.2+2.6*random(),cos(g)*(1+2*random())).multiplyScalar(v),leaf=green&&i%2,z0=(leaf?.030:.036)*s*(1+random()*.6);X.add(leaf?5:this.bit,b1.set(x+w.x*.05,y+.1,z+w.z*.05),UPW,z0*.8,z0*1.6,.8+.6*random(),leaf?this.tone([.44,.74,.22]):this.hue,1,(u,o,dt)=>{w.multiplyScalar(exp(-dt*1.9));w.y-=dt*4.2;o.p.addScaledVector(w,dt);o.p.x+=sin(u*8+i)*dt*.2})}},
+ bits(x,y,z,n,v,s=1){const X=this.lux,green=this.P.x<300;for(let i=0;i<n;i++){const g=random()*T2,w=new V(sin(g)*(1+2*random()),2.2+2.6*random(),cos(g)*(1+2*random())).multiplyScalar(v),leaf=green&&i%2,z0=(leaf?.030:.036)*s*(1+random()*.6);X.add(leaf?5:this.bit,b1.set(x+w.x*.05,y+.1,z+w.z*.05),UPW,z0*.8,z0*1.6,.8+.6*random(),leaf?this.tone([.44,.74,.22]):this.hue,1,(u,o,dt)=>{w.multiplyScalar(exp(-dt*1.9));w.y-=dt*4.2;o.p.addScaledVector(w,dt);o.p.x+=sin(u*8+i)*dt*.2})}},
  // a blade of wind: a stretch of an arc round a place that runs outwards, and turns on its way if it is told to
  blade(c,a0,a1,r0,r1,{y=.9,rise=0,life=.32,w=.13,turn=0,n=12,k=1,hue=this.hue,pow:pw=2.2}={}){const X=this.lux,y0=c.y!==undefined?c.y:this.ground(c.x,c.z)+y,at=(b,r,h,o)=>o.set(c.x+sin(b)*r,h,c.z+cos(b)*r);for(let i=0;i<n;i++){const s=(i+.5)/n,e=Math.pow(sin(PI*s),.55),p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n,end=this.ground(c.x+sin((p+q)/2+turn)*r1,c.z+cos((p+q)/2+turn)*r1)+y+rise
    X.add(7,c.isVector3?c:b1.set(c.x,y0,c.z),UPW,.1,0,life,hue,k*e,(u,o)=>{const f=1-Math.pow(1-u,pw),r=mix(r0,r1,f),t=turn*f,h=mix(y0,end,f);at(q+t,r,h,o.p);at(p+t,r,h,b2);o.d.copy(o.p).sub(b2);const l=o.d.length();o.d.divideScalar(l||1);o.w=l*1.05;o.h=w*e*(.55+.75*f)})}},
  // the great one strikes: light that stands up, streaks along the ground, earth and dust, and everything bends away
- crash(at,R,k=1){this.blow(at.x,at.z,1.05*k);HEAR.crash(min(1,.55+.4*k));if(this.show('crash',this.over({x:at.x,z:at.z,lx:0,lz:0},got.S.yaw0),{size:R/7.4*Math.sqrt(k)}))return;const X=this.lux,hue=this.hue,x=at.x,z=at.z,y=this.ground(x,z),c=new V(x,y,z);X.add(0,b1.set(x,y+.35,z),UPW,2.6*k,2.6*k,.30,hue,1);X.add(0,b1.set(x,y+.30,z),UPW,1.5*k,1.5*k,.22,[1,1,1],.9).r=.12;const tall=6.5*k;X.add(12,b1.set(x,y+tall,z),UPW,tall,.95*k,.42,hue,.95,(u,o)=>{o.h=.95*k*(1-.75*u)});X.add(12,b1.set(x,y+tall*.7,z),UPW,tall*.7,.40*k,.30,[1,1,1],.7)
+ crash(at,R,k=1){this.blow(at.x,at.z,1.05*k);this.hear('crash',min(1,.55+.4*k));if(this.show('crash',this.over({x:at.x,z:at.z,lx:0,lz:0},this.S.yaw0),{size:R/7.4*Math.sqrt(k)}))return;const X=this.lux,hue=this.hue,x=at.x,z=at.z,y=this.ground(x,z),c=new V(x,y,z);X.add(0,b1.set(x,y+.35,z),UPW,2.6*k,2.6*k,.30,hue,1);X.add(0,b1.set(x,y+.30,z),UPW,1.5*k,1.5*k,.22,[1,1,1],.9).r=.12;const tall=6.5*k;X.add(12,b1.set(x,y+tall,z),UPW,tall,.95*k,.42,hue,.95,(u,o)=>{o.h=.95*k*(1-.75*u)});X.add(12,b1.set(x,y+tall*.7,z),UPW,tall*.7,.40*k,.30,[1,1,1],.7)
   for(let i=0,n=18;i<n;i++){const g=(i+random()*.8)/n*T2,l=(.9+1.5*random())*k,v=R*(2.6+1.7*random()),d=new V(sin(g),.02,cos(g)),far=this.ground(x+d.x*R*.7,z+d.z*R*.7)-y;d.y+=far/(R*.7);d.normalize();const life=.26+.20*random();X.add(3,b1.copy(c).addScaledVector(d,.5).setY(y+.12),d,l,.075*k,life,i%4?hue:[1,1,1],1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u)*(1-u*.5));o.w=l*(1-.55*u)})}
   for(let i=0;i<10;i++){const g=random()*T2,d=new V(sin(g)*(.35+.5*random()),1,cos(g)*(.35+.5*random())).normalize(),v=(7+7*random())*k;X.add(3,b1.set(x,y+.2,z),d,.75*k,.045*k,.30+.18*random(),hue,1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u))})}
   this.dust(x,z,13,R*1.35,.95,1.55*k,.62,.5);this.dust(x,z,7,R*.45,.80,1.25*k,.55,.2);this.bits(x,y,z,14,1.25*k,1.25)},
  /* ---- an arrow, or a handful, leaves the bow ---- */
- cast(a){const S=got.S,w=this.bow,p=this.from(),D=w.D.clone().transformDirection(this.g.matrixWorld),limb=w.top.clone().transformDirection(this.g.matrixWorld),big=!!(a.big||a.fan!==undefined);if(!this.fx)gust(this.lux,p,D,big,this,limb,true)
+ cast(a){const S=this.S,w=this.bow,p=this.from(),D=w.D.clone().transformDirection(this.g.matrixWorld),limb=w.top.clone().transformDirection(this.g.matrixWorld),big=!!(a.big||a.fan!==undefined);if(!this.fx)gust(this.lux,p,D,big,this,limb,true)
   if(a.fan!==undefined)this.fan(a.fan,p);else if(a.whirl!==undefined)this.whirl(a.whirl,p,atan2(D.x,D.z));else if(a.last)this.ring(p);else if(a.dive!==undefined)this.dive(a.dive,p);else if(a.star)this.star(p);else if(a.sky)this.sky(p,D)},
  // พัดศร
- fan(j,p){const S=got.S,yaw=S.yaw0,half=j?1.06:.90,n=j?11:9,R=WIDE.rush,c={x:p.x,z:p.z},id='fan'+this.n++,h={dmg:16,lv:.5,heavy:j?1:0},foes=this.foes(p.x,p.z,R).filter(f=>f.d<1.2||abs(wrap(f.a-yaw))<half+.12),L=[];for(let k=0;k<n;k++)L.push({a:yaw-half+2*half*k/(n-1)+(random()-.5)*.05})
+ fan(j,p){const S=this.S,yaw=S.yaw0,half=j?1.06:.90,n=j?11:9,R=WIDE.rush,c={x:p.x,z:p.z},id='fan'+this.n++,h={dmg:16,lv:.5,heavy:j?1:0},foes=this.foes(p.x,p.z,R).filter(f=>f.d<1.2||abs(wrap(f.a-yaw))<half+.12),L=[];for(let k=0;k<n;k++)L.push({a:yaw-half+2*half*k/(n-1)+(random()-.5)*.05})
   for(const f of foes){let b=null,bd=.30;for(const s of L)if(!s.t){const d=abs(wrap(s.a-f.a));if(d<bd){bd=d;b=s}}if(b)b.t=f.t;else if(L.length<n+9)L.push({a:f.a,t:f.t});this.later(h,c,id,max(.03,f.d/40),{who:f.t,stop:j?.045:.02,shake:j?.16:.09})}
   for(const s of L){const r=R*(.74+.24*random());this.send(p,s.t?{t:s.t}:{x:p.x+sin(s.a)*r,z:p.z+cos(s.a)*r},{v:40,stay:.55+.35*random()})}
-  S.shake=max(S.shake,j?.20:.12);this.blow(p.x+sin(yaw)*1.2,p.z+cos(yaw)*1.2,j?.75:.45);HEAR.fan(j);if(this.show('fan',null,{size:j?1.05:.92}))return
+  S.shake=max(S.shake,j?.20:.12);this.blow(p.x+sin(yaw)*1.2,p.z+cos(yaw)*1.2,j?.75:.45);this.hear('fan',j);if(this.show('fan',null,{size:j?1.05:.92}))return
   // the wind goes with them, low and high
   for(const [y,w,k,l,r] of [[.55,.17,.75,.30,R*.92],[1.15,.10,.55,.26,R*.78]])this.blade({x:p.x,z:p.z},yaw-half*1.02,yaw+half*1.02,1.0,r,{y,w,k,life:l,n:16,pow:1.5})
   for(let i=0;i<9;i++){const g=yaw+(random()*2-1)*half,d=new V(sin(g),-.05+.10*random(),cos(g)),v=24+12*random();this.lux.add(3,b1.copy(p).addScaledVector(d,.5+random()),d,1.0+.9*random(),.022,.20+.10*random(),this.hue,.7,(u,o,dt)=>o.p.addScaledVector(d,v*dt*(1-.4*u)))}},
  // เวียนทุ่ง
- whirl(i,p,a0){const S=got.S,P=got.P,g=i/3|0,j=i%3,R=WIDE.sweep,c={x:p.x,z:p.z},s=this.site;if(!j)s.left=this.foes(p.x,p.z,R).map(f=>f.t),s.id='whirl'+this.n++;const L=[0,1,2,3].map(k=>({a:a0+k*PI/2+(random()-.5)*.10}));const take=(b,t)=>{b.t=t;s.left.splice(s.left.indexOf(t),1);const d=hypot(t.x-p.x,t.z-p.z);this.later({dmg:16,lv:.4,heavy:0},c,s.id,max(.03,d/38),{who:t,stop:.012,shake:.08})}
+ whirl(i,p,a0){const S=this.S,P=this.P,g=i/3|0,j=i%3,R=WIDE.sweep,c={x:p.x,z:p.z},s=this.site;if(!j)s.left=this.foes(p.x,p.z,R).map(f=>f.t),s.id='whirl'+this.n++;const L=[0,1,2,3].map(k=>({a:a0+k*PI/2+(random()-.5)*.10}));const take=(b,t)=>{b.t=t;s.left.splice(s.left.indexOf(t),1);const d=hypot(t.x-p.x,t.z-p.z);this.later({dmg:16,lv:.4,heavy:0},c,s.id,max(.03,d/38),{who:t,stop:.012,shake:.08})}
   for(const b of L){let q=null,bd=.62;for(const t of s.left){const d=abs(wrap(atan2(t.x-p.x,t.z-p.z)-b.a));if(d<bd){bd=d;q=t}}if(q)take(b,q)}if(j===2)for(const t of s.left.slice(0,8)){const b={};L.push(b);take(b,t)}
   // each from beside her, on its own side
   const hx=P.x+S.offX,hz=P.z+S.offZ;for(const b of L){const r=R*(.70+.28*random());if(b.t)b.a=atan2(b.t.x-hx,b.t.z-hz);const q=b2.set(hx+sin(b.a)*.85,p.y-.05,hz+cos(b.a)*.85);this.send(q,b.t?{t:b.t}:{x:hx+sin(b.a)*r,z:hz+cos(b.a)*r},{v:38,stay:.40+.4*random()})}
-  HEAR.whirl(i);S.shake=max(S.shake,.05);if(this.fx)return;for(const k of [0,1])this.blade({x:P.x+S.offX,z:P.z+S.offZ},a0+k*PI-.75,a0+k*PI+.75,.9,R*(.55+.2*random()),{y:.45+.55*k+.25*random(),w:.15,k:.8,life:.34,turn:-1.05,n:10,pow:1.7})},
+  this.hear('whirl',i);S.shake=max(S.shake,.05);if(this.fx)return;for(const k of [0,1])this.blade({x:P.x+S.offX,z:P.z+S.offZ},a0+k*PI-.75,a0+k*PI+.75,.9,R*(.55+.2*random()),{y:.45+.55*k+.25*random(),w:.15,k:.8,life:.34,turn:-1.05,n:10,pow:1.7})},
  // and the last of it: down on one knee, all round her at once
- ring(p){const S=got.S,R=WIDE.sweep,x=got.P.x+S.offX,z=got.P.z+S.offZ,c={x,z},id='ring'+this.n++,foes=this.foes(x,z,R+.4),n=20,L=[];for(let k=0;k<n;k++)L.push({a:k/n*T2+(random()-.5)*.12});for(const f of foes.slice(0,14)){let b=null,bd=9;for(const s of L)if(!s.t){const d=abs(wrap(s.a-f.a));if(d<bd){bd=d;b=s}}if(b){b.t=f.t;b.a=f.a}}
+ ring(p){const S=this.S,R=WIDE.sweep,x=this.P.x+S.offX,z=this.P.z+S.offZ,c={x,z},id='ring'+this.n++,foes=this.foes(x,z,R+.4),n=20,L=[];for(let k=0;k<n;k++)L.push({a:k/n*T2+(random()-.5)*.12});for(const f of foes.slice(0,14)){let b=null,bd=9;for(const s of L)if(!s.t){const d=abs(wrap(s.a-f.a));if(d<bd){bd=d;b=s}}if(b){b.t=f.t;b.a=f.a}}
   for(const f of foes)this.later({dmg:26,lv:.7,heavy:1},c,id,max(.03,f.d/42),{who:f.t,stop:.05,shake:.22,slow:.06,loft:2.4})
   for(const s of L){const r=R*(.80+.20*random()),q=b2.set(x+sin(s.a)*.55,p.y-.15,z+cos(s.a)*.55);this.send(q,s.t?{t:s.t}:{x:x+sin(s.a)*r,z:z+cos(s.a)*r},{v:42,stay:.70+.35*random(),k_:1.25})}
-  this.blow(x,z,1.0);S.shake=max(S.shake,.26);HEAR.fan(1);HEAR.land();if(this.show('ring'))return;for(let k=0;k<5;k++){const a=k/5*T2+random()*.5;this.blade({x,z},a,a+1.25+.4*random(),.9,R*(.72+.3*random()),{y:.35+.7*random(),w:.20,k:.85,life:.40,turn:.75,n:12,pow:1.9})}
+  this.blow(x,z,1.0);S.shake=max(S.shake,.26);this.hear('fan',1);this.hear('land');if(this.show('ring'))return;for(let k=0;k<5;k++){const a=k/5*T2+random()*.5;this.blade({x,z},a,a+1.25+.4*random(),.9,R*(.72+.3*random()),{y:.35+.7*random(),w:.20,k:.85,life:.40,turn:.75,n:12,pow:1.9})}
   this.dust(x,z,14,R*1.15,.80,1.25,.55,.7);this.bits(x,this.ground(x,z),z,10,1.0);this.lux.add(0,b1.set(x,p.y-.2,z),UPW,1.5,1.5,.22,this.hue,.9)},
  // ดิ่งฟ้า
  dive(i,p){const s=this.site,R=s.R;this.chase(s,i?1.2:9);const id='dive'+this.n++,foes=this.foes(s.x,s.z,R),L=foes.slice(0,8).map(f=>({t:f.t}));let far=0;for(let k=0,m=max(5,7-L.length);k<m;k++){const q=(i*7+k*3)%28,r=Math.sqrt((q+.5)/28)*R*.96,a=q*2.39996+s.r;L.push({x:s.x+sin(a)*r,z:s.z+cos(a)*r})}
   for(const o of L){const a=this.send(p,o,{v:44,stay:.45+.5*random(),size:1.25,fat:1.9,k_:1.35});far=max(far,a.to.distanceTo(p)/44)}for(const f of foes)this.later({dmg:14,lv:.325,heavy:0},{x:s.x,z:s.z},id,max(.05,hypot(f.t.x-p.x,p.y-f.t.y,f.t.z-p.z)/44),{who:f.t,stop:.015,shake:.10})
-  const on=!!this.show('dive');this.due.push({t:.12,f:()=>{const g=random()*T2,r=R*.35*random();if(!on)this.dust(s.x+sin(g)*r,s.z+cos(g)*r,5,3.6,.55,1.0,.45,.5);this.blow(s.x,s.z,.45,2)}});HEAR.dive(i)},
- star(p){const s=this.site;this.chase(s,4);const to=b2.set(s.x,this.ground(s.x,s.z)+.05,s.z),id='star'+this.n++;PLUCK.loose(true);got.S.shake=max(got.S.shake,.16);this.flock.add({p:p.clone(),to:to.clone(),mark:null,v:58,size:2.3,fat:3.4,big:1,glow:.9,tail:8,stay:.95,end:()=>{this.crash(s,s.R,1.05);this.deal({dmg:34,lv:.7,heavy:1},s,id,q=>hypot(q.x-s.x,q.z-s.z)-(q.big||0)<s.R,{stop:.065,shake:.34,slow:.16,loft:4.2});got.S.shake=max(got.S.shake,.34)}})},
+  const on=!!this.show('dive');this.due.push({t:.12,f:()=>{const g=random()*T2,r=R*.35*random();if(!on)this.dust(s.x+sin(g)*r,s.z+cos(g)*r,5,3.6,.55,1.0,.45,.5);this.blow(s.x,s.z,.45,2)}});this.hear('dive',i)},
+ star(p){const s=this.site;this.chase(s,4);const to=b2.set(s.x,this.ground(s.x,s.z)+.05,s.z),id='star'+this.n++;this.hear('loose',true);this.S.shake=max(this.S.shake,.16);this.flock.add({p:p.clone(),to:to.clone(),mark:null,v:58,size:2.3,fat:3.4,big:1,glow:.9,tail:8,stay:.95,end:()=>{this.crash(s,s.R,1.05);this.deal({dmg:34,lv:.7,heavy:1},s,id,q=>hypot(q.x-s.x,q.z-s.z)-(q.big||0)<s.R,{stop:.065,shake:.34,slow:.16,loft:4.2});this.S.shake=max(this.S.shake,.34)}})},
  // ฝนศร  one goes up; a moment later the sky answers
- sky(p,D){const X=this.lux,s=this.site;this.chase(s,9);const hue=this.hue,top=new V(p.x+D.x*5,p.y+13,p.z+D.z*5);PLUCK.loose(true);HEAR.up();got.S.shake=max(got.S.shake,.18);this.flock.add({p:p.clone(),to:p.clone().addScaledVector(D,17),mark:null,v:46,size:2.1,fat:3.2,big:1,glow:.95,tail:9,stay:0})
-  const x=got.P.x+got.S.offX,z=got.P.z+got.S.offZ;this.blow(x,z,.7);if(!this.show('sky')){X.add(12,p.clone().addScaledVector(D,8),D,8,.42,.40,hue,.95,(u,o)=>{o.h=.42*(1-.8*u)});this.dust(x,z,9,4.2,.60,.95,.50,.35);this.bits(x,this.ground(x,z),z,8,.9)}this.storm={t:0,x:s.x,z:s.z,R:s.R,r:s.r,who:s.who,id:'rain'+this.n++,n:0,tick:0,top,lean:new V(sin(got.S.yaw0)*.26,-1,cos(got.S.yaw0)*.26).normalize()};const w=this.storm;w.lx=sin(got.S.yaw0)*2.4;w.lz=cos(got.S.yaw0)*2.4;w.on=this.show('rain',this.over(w,got.S.yaw0))},
+ sky(p,D){const X=this.lux,s=this.site;this.chase(s,9);const hue=this.hue,top=new V(p.x+D.x*5,p.y+13,p.z+D.z*5);this.hear('loose',true);this.hear('up');this.S.shake=max(this.S.shake,.18);this.flock.add({p:p.clone(),to:p.clone().addScaledVector(D,17),mark:null,v:46,size:2.1,fat:3.2,big:1,glow:.95,tail:9,stay:0})
+  const x=this.P.x+this.S.offX,z=this.P.z+this.S.offZ;this.blow(x,z,.7);if(!this.show('sky')){X.add(12,p.clone().addScaledVector(D,8),D,8,.42,.40,hue,.95,(u,o)=>{o.h=.42*(1-.8*u)});this.dust(x,z,9,4.2,.60,.95,.50,.35);this.bits(x,this.ground(x,z),z,8,.9)}this.storm={t:0,x:s.x,z:s.z,R:s.R,r:s.r,who:s.who,id:'rain'+this.n++,n:0,tick:0,top,lean:new V(sin(this.S.yaw0)*.26,-1,cos(this.S.yaw0)*.26).normalize()};const w=this.storm;w.lx=sin(this.S.yaw0)*2.4;w.lz=cos(this.S.yaw0)*2.4;w.on=this.show('rain',this.over(w,this.S.yaw0))},
  over(s,yaw){const y=this.ground(s.x,s.z);return {socket(n,m){m.makeRotationY(yaw).setPosition(s.x-(n==='cloud'?s.lx:0),y+(n==='mid'?.7:n==='cloud'?9.2:0),s.z-(n==='cloud'?s.lz:0));return true}}},
- rain(dt){const s=this.storm;if(hypot(got.P.x-s.x,got.P.z-s.z)>45){if(s.on)s.on.stop();this.storm=null;return} // she has gone to another place
+ rain(dt){const s=this.storm;if(hypot(this.P.x-s.x,this.P.z-s.z)>45){if(s.on)s.on.stop();this.storm=null;return} // she has gone to another place
   this.chase(s,7.5*dt);const X=this.lux,hue=this.hue,N=78,A=.30,B=1.66,FALL=.30,V0=34,t0=s.t;s.t+=dt;const t=s.t
   if(!s.on&&t0<.26&&t>=.26){const c=b1.set(s.x-s.lean.x*9,this.ground(s.x,s.z)+9.4,s.z-s.lean.z*9).clone();X.add(0,c,UPW,3.4,3.4,.42,hue,.9);X.add(0,c,UPW,1.9,1.9,.30,[1,1,1],.8).r=.12;for(let i=0;i<14;i++){const g=(i+random()*.6)/14*T2,d=new V(sin(g),-.10-.12*random(),cos(g)).normalize(),v=17+9*random();X.add(3,c,d,2.2+1.4*random(),.055,.34+.14*random(),hue,.95,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u))})}}
   const fall=(x,z,o={})=>{const y=this.ground(x,z),l=FALL*V0,p=new V(x-s.lean.x*l,y-s.lean.y*l,z-s.lean.z*l);return this.send(p,o.t?{t:o.t}:{x,z},{v:V0,stay:.60+.5*random(),size:1.38,fat:2.2,k:.90,tail:3.4,k_:1.15,...o.a})}
   // they come down all over the place, evenly, and yet one never knows where the next will be
   while(s.n<N&&t>=A+(B-A)*s.n/N){const q=(s.n*31+7)%N,r=Math.sqrt((q+.5)/N)*s.R*.98,a=q*2.39996+s.r,x=s.x+sin(a)*r,z=s.z+cos(a)*r;if(!this.hides(x,z))fall(x,z);s.n++}
   // six times everybody under it is hit, and for each of them an arrow comes that knows him
-  while(s.tick<6&&t>=A+.06+s.tick*.23){const i=s.tick++,id=s.id+'.'+i;for(const f of this.foes(s.x,s.z,s.R).slice(0,9))fall(f.t.x,f.t.z,{t:f.t});this.due.push({t:FALL,f:()=>{this.deal({dmg:12,lv:.10,heavy:0},s,id,q=>hypot(q.x-s.x,q.z-s.z)-(q.big||0)<s.R,{shake:.09});HEAR.rain();this.blow(s.x,s.z,.42,3+i)}})}
-  if(!s.last&&t>=B+.20){s.last=1;const y=this.ground(s.x,s.z),l=17,p=new V(s.x-s.lean.x*l*.8,y+l,s.z-s.lean.z*l*.8);this.flock.add({p,to:new V(s.x,y+.05,s.z),mark:null,v:56,size:2.9,fat:4.4,big:1,glow:.95,tail:11,stay:1.1,end:()=>{const c={x:s.x,z:s.z};this.crash(c,s.R,1.30);this.deal({dmg:42,lv:.76,heavy:1},c,s.id+'.end',q=>hypot(q.x-c.x,q.z-c.z)-(q.big||0)<s.R,{stop:.075,shake:.42,slow:.20,loft:4.6});got.S.shake=max(got.S.shake,.40);this.storm=null}})}},
+  while(s.tick<6&&t>=A+.06+s.tick*.23){const i=s.tick++,id=s.id+'.'+i;for(const f of this.foes(s.x,s.z,s.R).slice(0,9))fall(f.t.x,f.t.z,{t:f.t});this.due.push({t:FALL,f:()=>{this.deal({dmg:12,lv:.10,heavy:0},s,id,q=>hypot(q.x-s.x,q.z-s.z)-(q.big||0)<s.R,{shake:.09});this.hear('rain');this.blow(s.x,s.z,.42,3+i)}})}
+  if(!s.last&&t>=B+.20){s.last=1;const y=this.ground(s.x,s.z),l=17,p=new V(s.x-s.lean.x*l*.8,y+l,s.z-s.lean.z*l*.8);this.flock.add({p,to:new V(s.x,y+.05,s.z),mark:null,v:56,size:2.9,fat:4.4,big:1,glow:.95,tail:11,stay:1.1,end:()=>{const c={x:s.x,z:s.z};this.crash(c,s.R,1.30);this.deal({dmg:42,lv:.76,heavy:1},c,s.id+'.end',q=>hypot(q.x-c.x,q.z-c.z)-(q.big||0)<s.R,{stop:.075,shake:.42,slow:.20,loft:4.6});this.S.shake=max(this.S.shake,.40);this.storm=null}})}},
  // nothing comes down between her and the player's eye
- hides(x,z){const P=got.P,S=got.S,c=got.cam&&got.cam.position,hx=P.x+S.offX,hz=P.z+S.offZ;if(!c)return false;const dx=c.x-hx,dz=c.z-hz,u=clamp(((x-hx)*dx+(z-hz)*dz)/(dx*dx+dz*dz||1),0,1.3);return hypot(x-hx-dx*u,z-hz-dz*u)<1.15+.5*u},
+ hides(x,z){const P=this.P,S=this.S,c=got.cam&&got.cam.position,hx=P.x+S.offX,hz=P.z+S.offZ;if(!c)return false;const dx=c.x-hx,dz=c.z-hz,u=clamp(((x-hx)*dx+(z-hz)*dz)/(dx*dx+dz*dz||1),0,1.3);return hypot(x-hx-dx*u,z-hz-dz*u)<1.15+.5*u},
  /* ---- every picture ---- */
- wide(dt){const S=got.S,P=got.P,c=S.act&&S.act.bow?S.name:null,t=c?S.t:-1,was=this.past;this.past=t;const at=k=>was<k&&t>=k,x=P.x+S.offX,z=P.z+S.offZ
-  if(c&&t<S.act.free&&got.safe)got.safe(.10)
+ wide(dt){const S=this.S,P=this.P,c=S.act&&S.act.bow?S.name:null,t=c?S.t:-1,was=this.past;this.past=t;const at=k=>was<k&&t>=k,x=P.x+S.offX,z=P.z+S.offZ
+  if(c&&!this.echo&&t<S.act.free&&got.safe)got.safe(.10)
   if(c&&was<0){const s={rush:'hop',sweep:'whirl',lift:'leap'}[c];this.act=s?this.show(s):null}if(this.act&&(!c||!this.act.alive)){if(!c)this.act.stop();this.act=null}const on=!!this.fx
-  if(c==='rush'){if(at(.135))HEAR.leap();if(at(.500))HEAR.land();if(on);else if(at(.135)){this.dust(x,z,8,3.4,.55,.85,.50,.25);this.bits(x,this.ground(x,z),z,6,.7)}else if(at(.500))this.dust(x,z,8,3.0,.60,.90,.55,.3);else if(t>.50&&t<.70&&random()<dt*34)this.dust(x+sin(S.yaw0)*.35,z+cos(S.yaw0)*.35,1,1.2,.50,.75,.45,.15)}
+  if(c==='rush'){if(at(.135))this.hear('leap');if(at(.500))this.hear('land');if(on);else if(at(.135)){this.dust(x,z,8,3.4,.55,.85,.50,.25);this.bits(x,this.ground(x,z),z,6,.7)}else if(at(.500))this.dust(x,z,8,3.0,.60,.90,.55,.3);else if(t>.50&&t<.70&&random()<dt*34)this.dust(x+sin(S.yaw0)*.35,z+cos(S.yaw0)*.35,1,1.2,.50,.75,.45,.15)}
   else if(c==='sweep'){if(at(.42))this.blow(x,z,.5,1);if(!on){if(at(.100))this.dust(x,z,8,2.6,.55,.75,.45,.3);if(t>.12&&t<.80)this.spin(dt);else this.tips=null;if(at(.42))this.dust(x,z,8,4.6,.55,.8,.40,.6)}}
-  else if(c==='lift'){if(at(.175)){this.blow(x,z,.6);HEAR.leap()}if(at(1.395))HEAR.land();if(!on){if(at(.175)){this.dust(x,z,11,4.2,.65,1.05,.55,.3);this.bits(x,this.ground(x,z),z,9,.95)}if(t>.18&&t<.50)this.spin(dt);else this.tips=null;if(at(1.395))this.dust(x,z,9,3.2,.60,.95,.55,.3)}}
-  else if(c==='burst'){if(at(.12))PLUCK.gather();if(t>.16&&t<.66)this.gather(dt)}
+  else if(c==='lift'){if(at(.175)){this.blow(x,z,.6);this.hear('leap')}if(at(1.395))this.hear('land');if(!on){if(at(.175)){this.dust(x,z,11,4.2,.65,1.05,.55,.3);this.bits(x,this.ground(x,z),z,9,.95)}if(t>.18&&t<.50)this.spin(dt);else this.tips=null;if(at(1.395))this.dust(x,z,9,3.2,.60,.95,.55,.3)}}
+  else if(c==='burst'){if(at(.12))this.hear('gather');if(t>.16&&t<.66)this.gather(dt)}
   if(!c)this.tips=null
   // what is on its way arrives
   if(this.due.length){const now=[];this.due=this.due.filter(d=>{if((d.t-=dt)>0)return true;now.push(d);return false});const by=new Map();for(const d of now){if(d.f){d.f();continue}const k=by.get(d.id);if(k)k.who.add(d.o.who);else by.set(d.id,{...d,who:new Set([d.o.who])})}for(const d of by.values())this.deal(d.h,d.c,d.id,q=>d.who.has(q),d.o)}
-  if(this.storm)this.rain(dt);this.flock.frame(dt,this.cards,this.hue);if(this.glow)this.glow.frame(dt)
+  if(this.storm)this.rain(dt);if(!this.echo){this.flock.frame(dt,this.cards,this.hue);if(this.glow)this.glow.frame(dt)}
   // the grass lies flat for a moment and comes up again
   const g=this.gale;if(g){g.t+=dt;g.r=min(9,g.r0+g.t*24);g.k=g.k0*exp(-g.t*2.6)*(1+.3*sin(g.t*15));if(g.t>1.5){g.k=0;this.gale=null}}
   // the player sees a little more of the place while it happens
   const v=c==='lift'&&t>.15?1:c==='burst'&&t>.30||this.storm?1:c==='sweep'&&t>.1?.7:c==='rush'&&t>.1?.5:0;this.view+=(v-this.view)*(1-exp(-dt*(v>this.view?7:3.2)));if(this.view>.004)S.lens=(S.lens||0)+6*this.view},
  // two ribbons of wind from the ends of the bow while she turns
- spin(){const w=this.bow,g=this.g,S=got.S,L=[1,-1].map(s=>g.localToWorld(w.gripAt.clone().addScaledVector(w.top,s*.60))),old=this.tips,x=g.position.x,z=g.position.z;this.tips=L;if(!old)return;L.forEach((p,i)=>{const q=old[i],r0=hypot(q.x-x,q.z-z),r1=hypot(p.x-x,p.z-z);let a=atan2(q.x-x,q.z-z),d=wrap(atan2(p.x-x,p.z-z)-a),b=q;if(p.distanceTo(q)>3)return;const n=max(1,Math.ceil(abs(d)/.22));for(let k=1;k<=n;k++){const u=k/n,r=mix(r0,r1,u),e=new V(x+sin(a+d*u)*r,mix(q.y,p.y,u),z+cos(a+d*u)*r),f=e.clone().sub(b),l=f.length();if(l>.004)this.lux.add(7,e,f.divideScalar(l),l*1.06,.10,.26,this.hue,.95);b=e}})},
+ spin(){const w=this.bow,g=this.g,L=[1,-1].map(s=>g.localToWorld(w.gripAt.clone().addScaledVector(w.top,s*.60))),old=this.tips,x=g.position.x,z=g.position.z;this.tips=L;if(!old)return;L.forEach((p,i)=>{const q=old[i],r0=hypot(q.x-x,q.z-z),r1=hypot(p.x-x,p.z-z);let a=atan2(q.x-x,q.z-z),d=wrap(atan2(p.x-x,p.z-z)-a),b=q;if(p.distanceTo(q)>3)return;const n=max(1,Math.ceil(abs(d)/.22));for(let k=1;k<=n;k++){const u=k/n,r=mix(r0,r1,u),e=new V(x+sin(a+d*u)*r,mix(q.y,p.y,u),z+cos(a+d*u)*r),f=e.clone().sub(b),l=f.length();if(l>.004)this.lux.add(7,e,f.divideScalar(l),l*1.06,.10,.26,this.hue,.95);b=e}})},
  // light runs together on the arrow that will go up
  gather(dt){if((this.k-=dt)>0)return;this.k=.020;const w=this.bow,p=this.from(.55),d=new V(random()-.5,random()-.5,random()-.5).normalize(),f=.5+.5*random();this.cards.add(3,p.clone().addScaledVector(d,f),d.clone().negate(),.24,.015,.18,this.hue,.85,(u,o)=>{o.p.copy(p).addScaledVector(d,f*(1-u))})}}))
 /* ---- the buttons under the thumb: while the archer is played they show a bow; the sword is back with the swordsman ---- */
 const PADS=W.WARDROBE_PAD||null,SAY={hit:'ยิงธนู',rush:'พัดศร กระโดดถอยแล้วยิงเป็นพัด',sweep:'เวียนทุ่ง หมุนยิงรอบตัว',lift:'ดิ่งฟ้า ตีลังกาขึ้นไปยิงลงพื้น',burst:'ฝนศร ธนูตกจากฟ้าทั่วบริเวณ'};W.WARDROBE_PAD=null
 function buttons(drop){const P=W.PAD;if(!PADS||!P||!P.button)return;for(const k in PADS){const b=P.button(k),i=b&&b.querySelector('.face img');if(!i)continue;const src=i.src,say=b.getAttribute('aria-label');i.src=PADS[k];b.setAttribute('aria-label',SAY[k]);drop.push(()=>{i.src=src;say===null?b.removeAttribute('aria-label'):b.setAttribute('aria-label',say)})}}
+/* ---- the others. What a player has chosen in the room goes out with what the game tells the server of him anyway (link.js): among the five small numbers of his looks two are
+   read by nobody, and the first has room to spare. So the server stays as it is. A phone that knows this file dresses his body, an older one shows him as the swordsman.
+   With it she carries her bow, shoots and uses her four skills before everybody's eyes; what is hit, and how hard, the game tells as before ---- */
+const MANY=[HAIR.length,EYES.length,CLOTH.length,HEAD.length,BACK.length],HIS_ALL=MANY.reduce((a,b)=>a*b),nth_=(L,k)=>max(0,L.findIndex(x=>x[0]===k))
+// one number for all of it. The pin in her hair is too small to be told: whoever sees her sees it
+function code_(who,d){let n=0;const put=(v,k)=>{n=n*k+v};[d.hair,d.eye,d.cloth,nth_(HEAD,d.head),nth_(BACK,d.back)].forEach((v,i)=>put(v,MANY[i]));if(who!=='archer')return n;put(nth_(BOWS,d.bow),BOWS.length);put(d.ribbon?1:0,2);put(d.quiver?1:0,2);return HIS_ALL+n}
+function read_code(n){const key=n,her=n>=HIS_ALL,d={};if(her)n-=HIS_ALL;const get=k=>{const v=n%k;n=Math.floor(n/k);return v};if(her){d.quiver=get(2);d.ribbon=get(2);d.wing=1;d.bow=BOWS[get(BOWS.length)][0]}
+ d.back=BACK[get(MANY[4])][0];d.head=HEAD[get(MANY[3])][0];d.cloth=get(MANY[2]);d.eye=get(MANY[1]);d.hair=get(MANY[0]);return n?null:{key,who:her?'archer':'sword',d}}
+// out: [weapon, how far refined, hat, two numbers nobody reads, form of the demon]. Whoever is as the game made him says nothing new
+function told(L,w){if(!w||w.who==='sword'&&plain_(w.d))return L;const n=code_(w.who,w.d),r=L.slice();r[0]=(L[0]?1:0)+2*(1+Math.floor(n/1e4));r[3]=Math.floor(n/100)%100;r[4]=n%100;return r}
+// and in: the list is what the game expects again, and what he wears hangs on it
+function heard_(L){if(!Array.isArray(L)||L.dress!==undefined)return;const k=L[0]>>1;L.dress=k>0?read_code((k-1)*1e4+L[3]*100+L[4]):null;if(k>0){L[0]&=1;L[3]=L[4]=0}
+ // the window of the party looks at the hat only, to choose one of two small pictures of the swordsman: by that it is known whose picture it wants just now
+ if(L.dress){let hat=L[2];Object.defineProperty(L,2,{configurable:true,enumerable:true,get(){asked=L;return hat},set(v){hat=v}})}}
+let asked=null
+passing('makeParty',()=>{},([o])=>{const own=o&&o.faces;if(typeof own!=='function')return;const her=()=>{const w=asked&&asked.dress;asked=null;if(!w||w.who!=='archer')return '';const me=worn&&worn.who==='archer'&&code_(worn.who,worn.d)===w.key;return me&&faceOf(now_())||HERFACE}
+ o.faces=()=>{const F=own();asked=null;return F&&new Proxy(F,{get:(t,k)=>(k==='0'||k==='1')&&her()||t[k]})}})
+passing('makeLink',r=>{const on=(k,f)=>r.listen(k,(...a)=>{try{f(...a)}catch(e){oops(e)}}),all_=L=>{for(const m of L||[])if(m)heard_(m.look)}
+ // ours is asked first, before the game reads the same words
+ on('add',c=>heard_(c&&c[3]));on('party',p=>{if(p){all_(p.m);all_(p.asks)}});on('list',L=>{for(const p of L||[])all_(p.m)});on('who',(k,L)=>all_(L));on('invite',v=>v&&v.from&&heard_(v.from.look))},
+ ([o])=>{const own=o.me;if(typeof own==='function')o.me=function(){const m=own.apply(this,arguments);try{m.look=told(m.look,worn)}catch(e){oops(e)}return m}})
+/* ---- their bodies ---- */
+const BODIES=new Map()
+// hers in three sizes, with the pieces that are worn; bow: is it in her hand
+function hers_(d,bow){const on={};for(const [k] of EXTRA)if(d[k]&&!(k==='wing'&&d.head==='witch'))on[k]=1;if(bow)on[d.bow]=1;const k=Object.keys(on).sort().join();let L=BODIES.get(k);if(!L){const F=fars();BODIES.set(k,L=[true,F.a,F.b].map(K=>body(on,null,K)))}return L}
+const KA={bow:1,free:0},PLAIN=c=>LIGHT[c]?c:'bow2'
+function undress(m){const f=m.fit;if(!f)return;m.fit=null;for(const q of f.drop.reverse())try{q()}catch(e){oops(e)}m.form=-1;m.shape(0)}
+// m: one of the others (mates.js), w: what he told, or nothing
+function clothe(m,w){if((m.fit?m.fit.key:-1)===(w?w.key:-1))return
+ // whatever he is in the middle of ends here: a sword knows other moves than a bow
+ if(m.act){try{m.rest()}catch(e){m.act=null}m.rise=0}undress(m);if(!w)return
+ const {who,d}=w,out=m.o,bones=m.bones,g=m.g,drop=[],f=m.fit={key:w.key,who,d,drop,out,bones,U:dyes(T),layers:out.model.layers.mask,tA:{value:m.ta.clone()},tB:{value:m.tb.clone()},seen:true}
+ const tone=out.tone;out.tone=function(a,b){tone.call(out,a,b);f.tA.value.copy(a);f.tB.value.copy(b)};drop.push(()=>{out.tone=tone},painted(out));colour(f.U,who,d)
+ if(who==='archer'){got.nodes.forEach((n,i)=>{if(n&&bones[i]){bones[i].position.copy(n.p);bones[i].quaternion.copy(n.q)}});g.updateMatrixWorld(true);f.forms=hers_(d,1);f.bare=hers_(d,0)
+  const n0=bones.length,h=change(out,bones,f.U,null,true,f.forms[0]);drop.push(()=>{for(const b of h.made)b.parent&&b.parent.remove(b);bones.length=n0;h.skeleton.dispose&&h.skeleton.dispose()});if(d.head==='witch'||d.head==='crown')bones[96].scale.setScalar(.001)
+  f.swing=h.swing;f.balls=[{b:0,o:[0,1.545,0],r:.115},{b:12,o:[0,1.30,-.055],r:.115},{b:12,o:[0,1.16,-.06],r:.120}].map(o=>({b:o.b,r:o.r,at:new V(),l:new V(...o.o).applyMatrix4(h.skeleton.boneInverses[h.skeleton.bones.indexOf(bones[o.b])])}));f.was=new V(1e9,0,0)
+  const cls=m.soul.cls;m.soul.cls='archer';f.wear=new Wear(f);const bow=f.bow=new Bowman({bones,g,skeleton:h.skeleton,soul:m.soul,mask:f.layers,mat:f.wear.mat.solid}),leave=bow.join();m.sword.visible=false
+  // the game draws the wave of a blade for whoever strikes, and lets it be heard: not for her
+  if(m.wave)m.wave.free();m.wave={frame(){},free(){}};Object.defineProperty(m,'beatAt',{configurable:true,get:()=>1,set(){}})
+  const e=f.echo=echo_(m,f);drop.push(()=>{e.leave();leave();bow.free();m.soul.cls=cls;m.sword.visible=true;m.wave=null;delete m.beatAt;if(m.act){m.act=null}})}
+ else{his(out,f.U);f.forms=f.bare=hims_();f.wear=new Wear(f)}
+ drop.push(()=>f.wear.free());f.wear.set('head',d.head);f.wear.set('back',d.back);m.form=-1;m.shape(0)}
+// what the makers of a body have put into its materials: given back when it is taken off
+function painted(out){const P=[...out.model.material,...out.ink.material].map(m=>({m,f:m.onBeforeCompile,k:Object.getOwnPropertyDescriptor(m,'customProgramCacheKey'),d:m.defines})),S=[out.model,out.ink].map(m=>({m,skin:m.skeleton,at:m.bindMatrix.clone()}))
+ return ()=>{for(const q of P){q.m.onBeforeCompile=q.f;if(q.k)Object.defineProperty(q.m,'customProgramCacheKey',q.k);else delete q.m.customProgramCacheKey;q.m.defines=q.d;q.m.needsUpdate=true}for(const q of S)if(q.m.skeleton!==q.skin)q.m.bind(q.skin,q.at)}}
+// the winter hat of the game comes before what he has on his head
+function capped(m){const o=m.fit&&m.fit.wear.on.head;if(o)for(const q of o.m)q.visible=!(m.hat.visible&&o.k!=='glasses')}
+/* ---- how she stands, walks, leaps and shoots: the words of the game (mates.js), said once more with a bow. dt: since she was thought about last ---- */
+function posed(m,f,dt){const I=m.I,b=m.bones,o=m.o,s=m.soul,w=f.bow,C=got.combo,R=got.RIG,e=f.echo,rest=()=>{for(const i of m.ids){const n=got.nodes[i];if(n){b[i].quaternion.copy(n.q);b[i].position.copy(n.p)}}};o.armsBack()
+ if(m.dist<14&&got.cam){const v=m.g.worldToLocal(got.cam.getWorldPosition(b2));w.eye=(f.eye||(f.eye=new V())).set(v.x,v.y-1.25,v.z).normalize()}else w.eye=null
+ if(m.act&&!SHOTS[m.act])m.act=null;if(m.act){const n=m.act,M=SHOTS[n];m.at+=dt*(m.regalia.level>=2&&n[0]==='s'?1.15:1);m.age+=dt;const t=min(m.at,M.dur),yaw=m.yaw0+C.yaw(n,t);C.with(m.st,()=>C.pose(n,t,m.x,m.z,yaw,b,R,m.bq));m.g.rotation.y=yaw;m.rise=max(0,C.rise(n,t));m.g.position.set(m.x,m.y+m.rise,m.z);e.pose(n,t,m.x,m.z,yaw)
+  const k=ease(m.age/m.fade);if(k<1){for(let i=0;i<R.length;i++)b[R[i]].quaternion.slerp(m.from[i],1-k);b[32].position.lerp(m.fromHip,1-k)}
+  for(let i=0;i<R.length;i++)m.last[i].copy(b[R[i]].quaternion);m.lastHip.copy(b[32].position);I.yaw=yaw;I.act=true;I.drawn=true;I.loft=m.rise>.03;I.strong=true;I.beat=t;m.blade[0]=m.bq.x;m.blade[1]=m.bq.y;m.blade[2]=m.bq.z;m.blade[3]=m.bq.w}
+ else{m.rise=0;I.act=I.drawn=I.loft=I.strong=false;I.beat=9;I.yaw=m.yaw;rest()}
+ if(m.dart>=0){m.dart+=dt;if(m.dart>=.36||m.act)m.dart=-1}I.dart=m.dart>=0?m.dart/.36:-1;I.x=m.x;I.z=m.z;I.air=m.act?0:m.air;I.y=m.y+m.rise;I.vy=m.vy;I.speed=m.act||m.air>0?0:m.v;I.down=m.down;I.hp=m.hp
+ s.frame(dt,I);m.g.rotation.y=m.act?I.yaw:s.yaw+s.spinYaw
+ if(!m.act){o.wear(s,R);for(let i=0;i<R.length;i++)m.last[i].copy(b[R[i]].quaternion);m.lastHip.copy(b[32].position)}else{o.arms(s,R);C.curl(s.curl)}
+ m.g.position.set(m.x,m.y+m.rise+(m.act?0:m.air),m.z);w.after(dt);o.frame(s);m.sword.position.set(s.swP[0],s.swP[1],s.swP[2]);m.sword.quaternion.set(s.swQ[0],s.swQ[1],s.swQ[2],s.swQ[3]);m.bq.copy(m.sword.quaternion)
+ for(let i=s.events.length;i--;)if(/^(twirl|sheathe|draw|clink)$/.test(s.events[i].type))s.events.splice(i,1)
+ if(m.hit>0){m.hit-=dt;o.flash=m.hit>0}
+ const seen=w.holds(s);if(seen!==f.seen){f.seen=seen;const n=m.form;m.form=-1;m.shape(n<0?0:n)}
+ // her hair, as long as one can see it move
+ if(m.dist<13||!f.hung){f.hung=1;m.g.updateMatrixWorld(true);b[0].getWorldPosition(v0);if(v0.distanceToSquared(f.was)>1.4)f.swing.new=true;f.was.copy(v0);for(const q of f.balls){q.at.copy(q.l);b[q.b].localToWorld(q.at)}f.swing.step(dt,f.balls)}}
+/* ---- what flies when she shoots: the same as with the hero, only that nobody is hurt by it. The arrows and the light of all who have the same kind of bow are drawn together ---- */
+const CROWD={}
+function crowd_(kind){let c=CROWD[kind];if(c)return c;const h=got.hero,U=dyes(T);c=CROWD[kind]={kind,tag:kind+'.',...LIGHT[kind],who:new Set(),quills:[],casts:[],glow:null,dull:false,lux:new Lux(got.scene,240)};c.mat=new T.ShaderMaterial({uniforms:{lit:h.lit,tA:AIR.a,tB:AIR.b,dHairA:U.dHairA,dHairB:U.dHairB,time:{value:0},glass:{value:0}},vertexShader:WEAR_V,fragmentShader:WEAR_F,side:T.DoubleSide})
+ c.flock=new Flock(got.scene,c.mat,c.hue,170);Object.defineProperty(c,'fx',Object.getOwnPropertyDescriptor(Range.prototype,'fx'));shine_();LIT.add(()=>c.glow&&c.glow.L.length);return c}
+function echo_(m,f){const kind=PLAIN(f.d.bow),e=Object.create(Range.prototype),pass=k=>({configurable:true,get:()=>crowd_(kind)[k]});let c=null
+ Object.defineProperties(e,{fx:pass('fx'),glow:pass('glow'),lux:pass('lux'),flock:pass('flock'),quills:pass('quills')})
+ Object.assign(e,{echo:1,tag:kind+'.',m,g:m.g,bow:f.bow,kind,...LIGHT[kind],L:[],n:0,k:0,own:got.acts0,due:[],past:-1,gale:null,storm:null,view:0,tips:null,site:null,casts:[],calm:9,P:{x:m.x,y:m.y,z:m.z,yaw:m.yaw},S:{act:null,name:null,t:0,yaw0:0,offX:0,offZ:0,zx:0,zz:0,tgt:null,shake:0,hitStop:0,slow:0,lens:0,get targets(){return got.S.targets}},
+  later(){},deal:()=>0,strike(o,at){this.burst(at,o.D,o)},
+  // from further off it is quieter
+  hear(k,...a){const v=.5*max(0,1-hypot(got.P.x-m.x,got.P.z-m.z)/20);if(v>.04&&got.SFX&&got.SFX.far)got.SFX.far(v,()=>(HEAR[k]||PLUCK[k])(...a))},
+  here(){const P=this.P,S=this.S;P.x=m.x;P.y=m.y;P.z=m.z;P.yaw=m.act?m.yaw0:m.yaw;S.act=m.act&&m.act[0]==='k'?KA:null;S.t=m.at;S.yaw0=m.yaw0||0;S.shake=S.hitStop=S.slow=S.lens=0},
+  // whom does she mean? The one who stands best in the way she looks
+  start(c,s){if(!this.c)crowd_(kind).who.add(this.c=this);this.calm=0;this.name=this.S.name=c;this.here();const S=this.S,P=this.P;let best=null,top=1e9;for(const t of S.targets){if(t.respawn>0||!t.g.visible||t.hp<=0||abs(P.y-t.y)>2.35)continue;const x=t.x-P.x,z=t.z-P.z,l=hypot(x,z),a=abs(wrap(atan2(x,z)-m.yaw0));if(l<11&&a<.42&&l*(1+3*a)<top){top=l*(1+3*a);best=t}}S.tgt=best
+   this.bow.start(s);this.hum=false;this.face(SHOTS[s]);if(SKILL[c])this.ready(c);this.past=-1},
+  leave(){for(const o of this.L){o.q.visible=false;o.line.life=.01;o.line.t=0}this.L.length=0;for(const q of this.casts)if(q.alive)q.stop();if(this.storm&&this.storm.on)this.storm.on.stop();this.storm=null;this.due.length=0;if(this.core){this.core.life=.01;this.core=null}if(CROWD[kind])CROWD[kind].who.delete(this)}})
+ e.hers=e.actor();f.bow.onloose=(w,a,i)=>{if(m.dist>34||!m.seen)return;w.M&&w.M.plain?e.cast(a,i):e.loose(a,i)};return e}
+// once in every picture, after all of them have been put in their places
+function crowd(dt){for(const k in CROWD){const c=CROWD[k];for(const e of c.who){e.here();e.calm=e.m.act||e.L.length||e.storm||e.due.length?0:e.calm+dt;if(e.calm<1.2)e.frame(dt)}
+  if(c.flock.L.length||c.flock.mesh.visible)c.flock.frame(dt,c.glow&&!c.dull?c.glow:c.lux,c.hue);if(c.glow&&(c.glow.L.length||c.glow.mesh.visible))c.glow.frame(dt);if(c.lux.L.length||c.lux.mesh.visible)c.lux.frame(dt)}}
+/* ---- one of them is made by the game (mates.js); what he does is learned from the first one, which nobody sees ---- */
+function tailor(P){const own={};for(const k of ['dress','pose','free','shape','strike'])own[k]=P[k]
+ P.dress=function(c){own.dress.call(this,c);try{clothe(this,c.look&&c.look.dress||null);capped(this)}catch(e){oops(e);try{undress(this)}catch(e){oops(e)}}}
+ P.free=function(){const f=this.fit;if(f)try{undress(this)}catch(e){oops(e)}own.free.call(this)}
+ P.shape=function(n){const f=this.fit;if(!f||!f.forms)return own.shape.call(this,n);if(n===this.form)return;this.form=n;this.o.model.geometry=this.o.ink.geometry=(f.seen?f.forms:f.bare)[n];if(f.wear)for(const s in f.wear.on)for(const m of f.wear.on[s].m)for(const e of m.children)e.visible=n<2}
+ P.strike=function(n,yaw){const f=this.fit,s=f&&f.bow&&LIKE[n];if(!s)return own.strike.call(this,n,yaw);const was=this.act;this.dart=-1;this.keep(was?.06:s[0]==='k'?.08:.13);this.act=s;this.at=0;this.yaw0=yaw;this.air=0;got.combo.with(this.st,()=>got.combo.begin(s,this.soul.B,this.x,this.z,this.g.rotation.y));f.echo.start(n,s)}
+ P.pose=function(dt){const f=this.fit;if(!f)return own.pose.call(this,dt);if(f.bow&&!(f.bad>3))try{posed(this,f,dt)}catch(e){f.bad=(f.bad||0)+1;oops(e)}else own.pose.call(this,dt);f.wear.frame(dt)}}
+function others(r){const own={add:r.add,figure:r.figure,frame:r.frame};let known=false
+ const learn=()=>{if(known)return;known=true;try{const f=own.figure.call(r,{pid:-1,name:'',lv:1,look:[0,0,0,0,0,0],x:0,z:0,yaw:0});tailor(Object.getPrototypeOf(f));f.free()}catch(e){oops(e)}}
+ r.add=function(c){learn();return own.add.call(this,c)};r.figure=function(c){learn();return own.figure.call(this,c)}
+ // while the loading picture covers everything, one of each kind is drawn deep under the ground: so the game does not stop for a moment when the first of them comes round the corner
+ let n=0,deep=null;const warm=()=>{const on=document.body.classList.contains('loading');if(!n&&on&&W.realmCloud&&W.realmCloud.pass){n=1;learn();const P=got.P,one=(who,d)=>{const f=own.figure.call(r,{pid:-2,name:'',lv:1,look:Object.assign([0,0,0,0,0,0],{dress:{key:-2,who,d}}),x:P.x,z:P.z,yaw:0});f.y=f.floor=got.H(P.x,P.z)-50;f.dist=5;f.pose(.016);f.place();f.shade.visible=false;return f}
+   deep=[one('archer',{...FRESH.archer,head:'cat',back:'fairy'}),one('sword',{...FRESH.sword,cloth:1})];const c=crowd_('bow2');c.lux.add(1,new V(P.x,-60,P.z),UPW,.1,.1,.3,c.hue,.01);c.fx}
+  else if(deep){n++;if(on&&n<4)for(const f of deep)f.shape(n-1);else{for(const f of deep)f.free();deep=null}}}
+ r.frame=function(raw,...a){const v=own.frame.call(this,raw,...a);if(!n||deep)try{warm()}catch(e){n=9;deep=null;oops(e)}try{crowd(min(raw,.05))}catch(e){oops(e)}return v}}
 /* ---- where the room opens. The front door (gate.js) keeps its steps: sign up, the code to keep, the name, the servers. When it asks for the name this room
    stands before its form and hands the name on to it; on the page with the servers there is a small button that opens the room again ---- */
 const door=W.realmDoor,TRY='romu.dress.try',mark=v=>{try{v?localStorage.setItem(TRY,String(Date.now())):localStorage.removeItem(TRY)}catch{}},wait=ms=>new Promise(q=>setTimeout(q,ms)),$=id=>document.getElementById(id)
