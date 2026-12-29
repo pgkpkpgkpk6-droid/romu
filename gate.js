@@ -39,7 +39,7 @@ function nameHere(name){book.list[book.now].name=name;keepBook();return {ok:true
 const rank=s=>{let l=0,x=0;try{const d=JSON.parse(s['nine.realm.forest.training.1']);l=+d.level||0;x=+d.xp||0}catch{}return [l,x,+(s?.['nine.coins'])||0]}
 const further=(a,b)=>{const p=rank(a),q=rank(b);for(let i=0;i<3;i++)if(p[i]!==q[i])return p[i]>q[i];return false}
 // put on the hero the server sent; local = this phone's save, if it is to be kept instead
-function wear(p,local){const a=book.list[p.id]||{},save=local||p.save;book.list[p.id]={name:p.name||(a.cloud?a.name:'')||'',cloud:true,rev:p.rev,gems:p.gems,items:p.items,save,sent:text(p.save),tried:'',made:a.made||Date.now()};book.now=book.last=p.id;book.out=false;relog=away=false;keepBook();put(save);load();if(local)sync()}
+function wear(p,local){if(local&&local['nine.market']!==p.save?.['nine.market'])local=null;const a=book.list[p.id]||{},save=local||p.save;book.list[p.id]={name:p.name||(a.cloud?a.name:'')||'',cloud:true,rev:p.rev,gems:p.gems,items:p.items,save,sent:text(p.save),tried:'',made:a.made||Date.now()};book.now=book.last=p.id;book.out=false;relog=away=false;keepBook();put(save);load();if(local)sync()}
 const NET='ต่อเซิร์ฟเวอร์ไม่ได้ เช็กเน็ตแล้วลองอีกครั้ง'
 const fail=(r,field)=>r.why==='taken'?{field:'id',why:'มีคนใช้ชื่อบัญชีนี้แล้ว ลองชื่ออื่น'}:r.why==='wrong'?{field,why:field==='code'?'ชื่อบัญชีหรือรหัสกู้ไม่ถูก':'ชื่อบัญชีหรือรหัสผ่านไม่ถูก'}:r.why==='slow'?{field,why:'ลองหลายครั้งเกินไป รอสักพักแล้วลองใหม่'}:{field,why:NET}
 async function signUp(id,pass){
@@ -71,7 +71,36 @@ async function forgot(id,code,pass){
 async function nameIt(name){if(!mine())return nameHere(name);const r=await cloud.call('name',{name});if(!r.ok)return r.why==='bad'?{field:'name',why:'ชื่อนี้ใช้ไม่ได้ ลองชื่ออื่น'}:{field:'name',why:NET};return nameHere(name)}
 async function asGuest(){if(!book.now)return;if(mine()){await sync();const r=await cloud.call('logout');book.out=!r.ok}stash();put(book.guest);book.now='';keepBook();load()}
 // send what has changed. rev = the last save seen from the server, so that another phone's newer one is never overwritten
-function sync(leaving){
+let trading98=false
+async function trade98(data){
+ const a=mine(),id=book.now
+ if(!a||away||relog||!online())return {why:a?'net':'login'}
+ if(data.op==='list')return cloud.call('market',data)
+ if(trading98)return {why:'busy'}
+ await sync()
+ if(trading98||a!==mine()||away||relog||!online()||text(live())!==a.sent)return {why:'stale'}
+ trading98=true
+ try{
+  const r=await cloud.call('market',{...data,account:id,rev:a.rev})
+  if(a!==mine())return {why:'stale'}
+  if(!r.ok){
+   if(r.why==='net'||r.why==='stale'){
+    const p=await cloud.hello()
+    if(p&&p.id===id&&p.rev!==a.rev&&a===mine()){away=true;location.reload()}
+   }
+   return r
+  }
+  const current=live()
+  if(r.bag!==null)current['nine.bag']=r.bag
+  current['nine.coins']=String(r.coins)
+  current['nine.market']=r.stamp
+  for(const k of ['nine.bag','nine.coins','nine.market'])if(k in current)disk.set(k,current[k])
+  a.rev=r.rev;a.save=current;a.sent=text(current);a.tried='';keepBook()
+  return r
+ }finally{trading98=false}
+}
+
+function sync(leaving){if(trading98)return Promise.resolve();
  const a=mine();if(!a||away||relog||!online())return Promise.resolve()
  if(syncing)return syncing
  const s=live(),t=text(s);if(t===a.sent)return Promise.resolve()
@@ -371,5 +400,5 @@ function fit(){if(!isOpen)return;const v=visualViewport;root.style.top=(v?.offse
 visualViewport?.addEventListener('resize',fit);visualViewport?.addEventListener('scroll',fit);addEventListener('resize',fit);document.fonts?.ready.then(()=>place())
 for(const e of ['keydown','keyup'])root.addEventListener(e,ev=>ev.stopPropagation()) // letters typed here never move the hero
 tag()
-return {open,close,get isOpen(){return isOpen},get name(){return book.now?book.list[book.now].name:''},get gems(){return mine()?.gems||0},get items(){return mine()?.items||{}},sync}
+return {open,close,trade98,get isOpen(){return isOpen},get name(){return book.now?book.list[book.now].name:''},get gems(){return mine()?.gems||0},get items(){return mine()?.items||{}},sync}
 }

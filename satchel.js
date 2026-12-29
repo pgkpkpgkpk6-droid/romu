@@ -99,10 +99,14 @@ html #bagWin .cells button.cell:before{content:"✦";position:absolute;left:9%;t
 @media(orientation:portrait){html #bagWin .stage button.worn{width:min(14vw,7vh)}}
 
 html #bagWin .stage button.worn{width:min(7vw,13.5vh,144px)}
-html #bagWin .stage canvas{height:117%;width:85%;top:-15.5%}
+html #bagWin .stage canvas{height:93%;width:68%;top:4%}
 @media(orientation:portrait){
 html #bagWin .stage button.worn{width:min(14vw,6.5vh)}
-html #bagWin .stage canvas{height:106%;width:78%;top:-7%}
+html #bagWin .stage canvas{height:85%;width:64%;top:12%}
 }
+
+html #bagWin .stage .worn{font:700 clamp(10px,min(1.5vw,3vh),19px)/1.2 NineUI,sans-serif;color:white;text-shadow:0 1px 3px #132964}
+html #bagWin .stage .worn[aria-pressed=true]{color:#652500;text-shadow:0 1px 2px white}
+@media(orientation:portrait){html #bagWin .stage .who{top:9%;bottom:auto}html #bagWin .stage button.worn:before,html #bagWin .stage button.worn:after{font-size:9px}html #bagWin .stage .worn{font-size:11px}}
 `}))
 })()
