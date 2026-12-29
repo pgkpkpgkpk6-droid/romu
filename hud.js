@@ -241,7 +241,7 @@ function tick(dt){
  const on=String(api.auto());if(auto.getAttribute('aria-pressed')!==on)auto.setAttribute('aria-pressed',on)
  // what has happened since the last glance
  const c=api.coins();if(was.coins!==null&&c>was.coins)did('coin',c-was.coins);was.coins=c
- for(const t of api.all()){const d=t.respawn>0,b=was.dead.get(t);if(d&&b===false&&!t.mini&&!t.far){did(t.boss?'boss':'kill');api.fell&&api.fell(t)}was.dead.set(t,d)}
+ for(const t of api.all()){const d=t.respawn>0,b=was.dead.get(t);if(d&&b===false&&!t.mini&&!t.far){t.fish||did(t.boss?'boss':'kill');api.fell&&api.fell(t)}was.dead.set(t,d)}
  const e=api.emote();if(e&&e!==was.emote&&(e==='greet'||e==='wave')&&api.gap(api.maid)<17&&api.asked())did('greet');was.emote=e
  if(rest>0&&(rest-=step_)<=0){rest=0;onward();save();draw();if(open)paintBook()}
  if(mode!=='tall'&&!ready)ready=survey();if(mode!=='tall'&&(mapDue-=step_)<=0){mapDue=.09;drawMap()}}

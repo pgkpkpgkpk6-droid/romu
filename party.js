@@ -166,7 +166,8 @@ let toastT=0;function tell(t){if(!open){G.say(t,2400);return}win.querySelector('
 const plate=(m,lead_)=>{const e=[$('span',{className:'cpFace'},$('span',{},$('img',{alt:'',src:(G.faces()||[])[m.look&&m.look[2]?1:0]||''})),lead_?$('img',{alt:'หัวหน้า',src:G.icon('crown')}):null),$('span',{className:'cpBody'},$('span',{className:'cpName'},$('b',{textContent:'Lv.'+m.lv}),$('span',{textContent:m.name})),$('span',{className:'cpRail'},$('u'),$('em')),$('span',{className:'cpLine'}))];return e}
 const HERE={town:'ในหมู่บ้าน',field:'ในทุ่ง',isle:'ที่ปราสาท',away:'พักอยู่'}
 // how he is: in the bar stands his health; or where he is, if he is not here; or that he lies on the ground
-function fare(b,m){const a=m.me?null:mates.get(m.pid),here=G.me().at,down=!m.me&&(!!(a&&a.down)||m.on&&m.hp<=0&&m.at==='field'),k=m.on?max(0,min(1,m.hp/(m.max||1))):0;b.style.setProperty('--k',k.toFixed(3));b.classList.toggle('low',k<.3);b.classList.toggle('off',!m.on);b.classList.toggle('down',down);b.classList.toggle('led',follow===m.pid);const n=m.on&&!down&&(m.me||m.at===here&&!(a&&a.x>1500!==G.P.x>1500)),t=!m.on?'ออฟไลน์':down?'ล้มอยู่!':n?round(m.hp)+' / '+round(m.max):a&&a.x>1500&&m.at==='town'?'ในเหมืองเพชร':HERE[m.at]||'',e=b.querySelector('.cpRail em');if(e.textContent!==t)e.textContent=t;e.classList.toggle('n',n)}
+const zone_=x=>x>2100?2:x>1500?1:0
+function fare(b,m){const a=m.me?null:mates.get(m.pid),here=G.me().at,down=!m.me&&(!!(a&&a.down)||m.on&&m.hp<=0&&m.at==='field'),k=m.on?max(0,min(1,m.hp/(m.max||1))):0;b.style.setProperty('--k',k.toFixed(3));b.classList.toggle('low',k<.3);b.classList.toggle('off',!m.on);b.classList.toggle('down',down);b.classList.toggle('led',follow===m.pid);const n=m.on&&!down&&(m.me||m.at===here&&!(a&&zone_(a.x)!==zone_(G.P.x))),t=!m.on?'ออฟไลน์':down?'ล้มอยู่!':n?round(m.hp)+' / '+round(m.max):a&&a.x>1500&&m.at==='town'?'ในเหมืองเพชร':a&&a.x>2100?'ในนครบาดาล':HERE[m.at]||'',e=b.querySelector('.cpRail em');if(e.textContent!==t)e.textContent=t;e.classList.toggle('n',n)}
 /* ---- the pages ---- */
 const none=(k,h,t,...more)=>$('div',{className:'ptNone'},$('img',{alt:'',src:metal(k,54)}),$('b',{textContent:h}),$('span',{textContent:t}),...more)
 // without the line there is nothing to show but why
@@ -235,7 +236,7 @@ const shutAll=()=>{shutMenu();if(open)close()}
 /* ---- to somebody, or along with him ---- */
 let trip=null
 const goTo=at=>{if(G.me().at!==at)G.travel(at)},step=(m,stop)=>G.walk({x:m.x,z:m.z,stop,wild:true,then:()=>{}})
-function goto(pid,at){const m=mates.get(pid);if(m&&m.x>1500!==G.P.x>1500){trip={pid,till:performance.now()+45000};G.travel(m.x>1500?'mine':'town');return}if(m){step(m,1.7);return}if(at&&at!=='away'){trip={pid,till:performance.now()+45000};goTo(at)}}
+function goto(pid,at){const m=mates.get(pid);if(m&&zone_(m.x)!==zone_(G.P.x)){trip={pid,till:performance.now()+45000};G.travel(m.x>2100?'reef':m.x>1500?'mine':m.at==='field'||m.x<300?'field':'town');return}if(m){step(m,1.7);return}if(at&&at!=='away'){trip={pid,till:performance.now()+45000};goTo(at)}}
 function startFollow(pid,name,at){follow=pid;trip=null;followT=0;G.say('เดินตาม '+name+'  แตะปุ่มเดินเพื่อหยุด',2600);if(!mates.get(pid)&&at!=='away')goTo(at);list()}
 function stopFollow(quiet){if(follow===null)return;follow=null;S.walk=null;if(!quiet)G.say('เลิกเดินตามแล้ว',1600);list()}
 let followT=0,planX=0,planZ=0

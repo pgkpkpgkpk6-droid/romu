@@ -157,7 +157,7 @@ function feet(on){clearInterval(foots);if(on)foots=setInterval(()=>{step=(step+1
 async function fade(){road.style.pointerEvents='none';road.style.transition='opacity .5s';road.style.opacity='0';await wait(520);if(booting)return;road.hidden=true;feet(false)}
 const loadArt={k:'m',src:'field-load.webp?v=23efbee7'}
 api.road=async(where,work,least=1500)=>{
- const town=where==='town';const first_=!!state;if(first_)mark(1);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(where==='mine'&&window.MINEFILE&&MINEFILE.load?{k:'m',src:MINEFILE.load}:loadArt);road.classList.toggle('deep',where==='mine'&&!!window.MINEFILE);scene(where);rl.textContent=town?'กำลังเข้าเมือง…':'กำลังเดินทาง…';document.body.classList.add('loading')
+ const town=where==='town';const first_=!!state;if(first_)mark(1);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(where==='mine'&&window.MINEFILE&&MINEFILE.load?{k:'m',src:MINEFILE.load}:where==='reef'&&window.REEFFILE&&REEFFILE.load?{k:'m',src:REEFFILE.load}:loadArt);road.classList.toggle('deep',where==='mine'&&!!window.MINEFILE||where==='reef');scene(where);rl.textContent=town?'กำลังเข้าเมือง…':'กำลังเดินทาง…';document.body.classList.add('loading')
  await Promise.race([bg.decode?bg.decode().catch(()=>{}):0,wait(1500)]);void road.offsetWidth;road.style.transition='opacity .22s';road.style.opacity='1';feet(false);const t0=performance.now()
  await wait(260);if(state){state='';el.hidden=true;dark();await wait(220)} // the title gives its memory back before the world is drawn
  let done=0;const tell=v=>{done=max(done,v)},job=Promise.resolve(work?work(tell):0).catch(e=>console.error(e)).then(()=>{done=1})
