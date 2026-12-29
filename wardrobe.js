@@ -187,7 +187,7 @@ vec3 lookD(vec3 c,float bare){
 `
 function dyes(T){const c=(r,g,b)=>({value:new T.Vector3(r,g,b)});return {dHairA:c(.560,.548,.690),dHairB:c(.750,.752,.868),dHairC:c(.672,.664,.800),dCloth:c(.135,.118,.185),dTrim:c(.80,.70,.52),dLeather:c(.38,.32,.28),dStock:c(.150,.130,.190),dOn:{value:new T.Vector4(0,0,0,0)},dHairOn:{value:0},dGlow:{value:0},dEye:c(.35,.45,1),dEyeOn:{value:0}}}
 // put the dyes into a material the hero's builder has made. If his shader is written another way one day, it stays as it is
-function dye(m,key,U,girl,face){const own=m.onBeforeCompile,marks=girl||face
+function dye(m,key,U,girl,face){const own=m.onBeforeCompile;m.base_=m.base_||own;const marks=girl||face
  m.defines=Object.assign({},m.defines,girl?{GIRL:1}:{},face?{BAKED:1}:{},face&&!girl?{MAN:1}:{})
  m.onBeforeCompile=sh=>{own(sh);let f=sh.fragmentShader;const at='vec3 look(vec3 c,float bare){',call='diffuseColor.rgb=look(diffuseColor.rgb,';if(!f.includes(at)||!f.includes(call))return
   Object.assign(sh.uniforms,U);const put=(a,b)=>{f=f.replace(a,()=>b)}
@@ -197,7 +197,7 @@ function dye(m,key,U,girl,face){const own=m.onBeforeCompile,marks=girl||face
    put('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vT.rgb,vT.a);')}
   sh.fragmentShader=f}
  m.customProgramCacheKey=()=>key;m.needsUpdate=true;return m}
-function inked(m,key){const own=m.onBeforeCompile;m.onBeforeCompile=sh=>{own(sh);sh.vertexShader='attribute vec4 tint;varying vec4 vT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vT=tint;');sh.fragmentShader='varying vec4 vT;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vT.rgb,vT.a);')};m.customProgramCacheKey=()=>key;m.needsUpdate=true}
+function inked(m,key){const own=m.onBeforeCompile;m.base_=m.base_||own;m.onBeforeCompile=sh=>{own(sh);sh.vertexShader='attribute vec4 tint;varying vec4 vT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vT=tint;');sh.fragmentShader='varying vec4 vT;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vT.rgb,vT.a);')};m.customProgramCacheKey=()=>key;m.needsUpdate=true}
 /* ---- their faces, drawn by the graphics chip at whatever size they are seen: millimetres on the flat front of the face, x to the left hand, y up.
    One drawing for both; his has lower lids, stronger brows and no rose on the cheeks.
    What moves it (lids, gaze, brows, mouth, blush, tears) comes from the game's own hand, alive.js, in fxA ---- */
@@ -355,7 +355,7 @@ function hims_(){if(hims)return hims;const g=him_(),n=got.shape[0].attributes.po
 function his(out,U){const g=him_();dye(out.model.material[0],'dress-body',U,false,false);dye(out.model.material[1],'dress-face',U,false,true);inked(out.ink.material[1],'dress-ink');return g}
 /* ---- in the world the game may give its hero another body (the bear, the winter coat): then only the head of ours is shown in it. -> is he in such a suit? ---- */
 function hood(g,keep){const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);const p=g.attributes.position,ix=g.index.array,a=[];for(const q of g.groups){const n=a.length;for(let i=q.start;i<q.start+q.count;i+=3)if(q.materialIndex||keep&&i>=keep[0]*3&&i<keep[1]*3||min(p.getY(ix[i]),p.getY(ix[i+1]),p.getY(ix[i+2]))>1.37)a.push(ix[i],ix[i+1],ix[i+2]);h.addGroup(n,a.length-n,q.materialIndex)}h.setIndex(new T.BufferAttribute(new Uint16Array(a),1));return h}
-function standIn(out,mine,under,drop){let worn=out.model.geometry;[out.model,out.ink].forEach((m,i)=>{let given=m.geometry;Object.defineProperty(m,'geometry',{configurable:true,enumerable:true,get:()=>given===got.shape[i]?mine():under(),set(v){given=v;if(!i)worn=v}});drop.push(()=>{delete m.geometry;m.geometry=given})});return ()=>worn!==got.shape[0]}
+function standIn(out,mine,under,drop){let worn=out.model.geometry;[out.model,out.ink].forEach((m,i)=>{let given=m.geometry;Object.defineProperty(m,'geometry',{configurable:true,enumerable:true,get:()=>guise.on?headOf(me_.who,mine()):given===got.shape[i]?mine():under(),set(v){given=v;if(!i)worn=v}});drop.push(()=>{delete m.geometry;m.geometry=given})});return ()=>worn!==got.shape[0]}
 /* ---- the healer: a body of her own, made from the model the owner of the game has given, fitted to the same bones. Her packet (healer.data.js) and her pictures are fetched
    when somebody needs them: she herself, the room where one dresses, or another player who is one. Until then, and if they never come, nobody misses anything ---- */
 let HEAL=null,healing=null
@@ -440,7 +440,7 @@ vec3 lookD(vec3 c,float bare){
  vec3 rl=vec3(0.);if(rk>.001){float f=fr*fr*(.35+.65*fr);rl=(ra*smoothstep(-.15,.75,dot(n0,rda))+rb_*smoothstep(-.15,.75,dot(n0,rdb)))*f*rk;}
  o+=vec3(1.,.76,.34)*grace*(.10+.42*smoothstep(-.2,1.,n0.y));o+=rl*(1.-.55*vS.w);return mix(o,vec3(1.,.42,.40),hurt);}`
 // into a material that the hero's builder has made. What was there comes back with painted() or with the hero's own undo
-function dye_h(m,key,U,face){const own=m.onBeforeCompile;m.map=HEAL.map;m.defines=Object.assign({},m.defines,{HEALS:1},face?{BAKED:1}:{})
+function dye_h(m,key,U,face){const own=m.onBeforeCompile;m.base_=m.base_||own;m.map=HEAL.map;m.defines=Object.assign({},m.defines,{HEALS:1},face?{BAKED:1}:{})
  m.onBeforeCompile=sh=>{own(sh);let f=sh.fragmentShader;const at='vec3 look(vec3 c,float bare){',call='diffuseColor.rgb=look(diffuseColor.rgb,';if(!f.includes(at)||!f.includes(call))return
   Object.assign(sh.uniforms,U,{relief:{value:HEAL.relief}});const put=(a,b)=>{f=f.replace(a,()=>b)};put(at,PAINT_H+at);put(call,'diffuseColor.rgb=lookD(diffuseColor.rgb,')
   if(face){put('vec3 livingFace(',VISAGE+'vec3 livingFace(');put('uniform vec3 dHairA,dHairB,dHairC,dCloth','uniform vec3 dHairB,dCloth');put('livingFace(diffuseColor.rgb,rest)','visage(diffuseColor.rgb,rest,vE,vK.z)')}
@@ -1545,7 +1545,7 @@ function world(){const id=now_(),L=lookOf(id),who=L.who,d=L[who],key=JSON.string
  small(faceOf(id));wish={who,d};if((worn?worn.key:'')===key)return
  // her body is still on its way: it is put on when it has come
  if(who==='healer'&&!here_()){heals().then(()=>{if(lookOf(now_()).who==='healer')world()}).catch(e=>{wish=worn;oops(e)});return}
- if(worn){const w=worn;worn=null;w.undo()}
+ noMiner();if(worn){const w=worn;worn=null;w.undo()}
  const f={who,bones,out,U:tints||(tints=dyes(T)),layers:out.model.layers.mask,tA:{value:new V(1,1,1)},tB:{value:new V(1,1,1)}},own={tone:out.tone,frame:out.frame,cls:soul.cls,n:bones.length,pair:[out.model,out.ink].map(m=>({m,skin:m.skeleton,at:m.bindMatrix.clone()})),paint:[...out.model.material,...out.ink.material].map(m=>({m,f:m.onBeforeCompile,k:Object.getOwnPropertyDescriptor(m,'customProgramCacheKey'),d:m.defines}))}
  const drop=[];worn={key,who,d,undo(){for(const q of drop.reverse())try{q()}catch(e){oops(e)}out.tone=own.tone;out.frame=own.frame;for(const q of own.paint){q.m.onBeforeCompile=q.f;if(q.k)Object.defineProperty(q.m,'customProgramCacheKey',q.k);else delete q.m.customProgramCacheKey;q.m.defines=q.d;q.m.needsUpdate=true}for(const q of own.pair)if(q.m.skeleton!==q.skin)q.m.bind(q.skin,q.at);bones.length=own.n;soul.cls=own.cls}}
  out.tone=function(a,b){own.tone.call(out,a,b);f.tA.value.copy(a);f.tB.value.copy(b);AIR.a.value.copy(a);AIR.b.value.copy(b)};colour(f.U,who,d)
@@ -1555,9 +1555,9 @@ function world(){const id=now_(),L=lookOf(id),who=L.who,d=L[who],key=JSON.string
  f.wear=new Wear(f);drop.push(()=>f.wear.free());f.wear.set('head',d.head);f.wear.set('back',d.back)}
  catch(e){const w=worn;worn=null;w.undo();throw e} // then he is as the game made him
  // one thing on the head at a time: the bear's hood and the winter hat of the game come first
- const cap=bones[0].children.find(c=>c.name==='Winter cap'),top=()=>{const o=f.wear.on.head;if(!o)return;const on=!(suit()||cap&&cap.visible&&o.k!=='glasses');for(const m of o.m)m.visible=on}
+ const cap=bones[0].children.find(c=>c.name==='Winter cap'),top=()=>{const o=f.wear.on.head;if(!o)return;const on=!(guise.on||suit()||cap&&cap.visible&&o.k!=='glasses');for(const m of o.m)m.visible=on}
  let last=0,bad=0;const safe=(q,A,dt)=>{if(!q||bad>5)return;try{q(A,dt)}catch(e){if(!bad++)oops(e)}}
- out.frame=function(A){const t=performance.now(),dt=clamp((t-last)/1000,.001,.05);last=t;safe(before,A,dt);own.frame.call(out,A);safe(after,A,dt);safe((A,dt)=>{f.wear.frame(dt);top()},A,dt)}}
+ out.frame=function(A){const t=performance.now(),dt=clamp((t-last)/1000,.001,.05);last=t;safe(before,A,dt);if(me_)safe((A,dt)=>digFrame(dt),A,dt);safe((A,dt)=>mineSigns(dt),A,dt);own.frame.call(out,A);safe(after,A,dt);safe((A,dt)=>{f.wear.frame(dt);top()},A,dt)}}
 // the healer in the world
 function her_h(f,d,g,drop){const {out,bones}=f;got.nodes.forEach((n,i)=>{if(n&&bones[i]){bones[i].position.copy(n.p);bones[i].quaternion.copy(n.q)}});g.updateMatrixWorld(true)
  const full=body_h(1),h=change_h(out,bones,f.U,null);let under=null;const suit=standIn(out,()=>full,()=>under||(under=hood(full)),drop);drop.push(()=>{if(under)under.dispose()})
@@ -2124,9 +2124,9 @@ const BODIES=new Map()
 // hers in three sizes, with the pieces that are worn; bow: is it in her hand
 function hers_(d,bow){const on={};for(const [k] of EXTRA)if(d[k]&&!(k==='wing'&&d.head==='witch'))on[k]=1;if(bow)on[d.bow]=1;const k=Object.keys(on).sort().join();let L=BODIES.get(k);if(!L){const F=fars();BODIES.set(k,L=[true,F.a,F.b].map(K=>body(on,null,K)))}return L}
 const KA={bow:1,free:0},PLAIN=c=>LIGHT[c]?c:'bow2'
-function undress(m){const f=m.fit;if(!f)return;m.fit=null;for(const q of f.drop.reverse())try{q()}catch(e){oops(e)}m.form=-1;m.shape(0)}
+function undress(m){noMate(m);const f=m.fit;if(!f)return;m.fit=null;for(const q of f.drop.reverse())try{q()}catch(e){oops(e)}m.form=-1;m.shape(0)}
 // m: one of the others (mates.js), w: what he told, or nothing
-function clothe(m,w){if((m.fit?m.fit.key:-1)===(w?w.key:-1))return
+function clothe(m,w){if((m.fit?m.fit.key:-1)===(w?w.key:-1))return;noMate(m)
  // whatever he is in the middle of ends here: a sword knows other moves than a bow
  if(m.act){try{m.rest()}catch(e){m.act=null}m.rise=0}undress(m);if(!w)return
  // the healer's body is fetched when the first of them is met; until it has come one sees the swordsman the game has made
@@ -2150,11 +2150,11 @@ function bare_(m,f,w,like){const cls=m.soul.cls,leave=w.join();m.soul.cls=f.who;
 function painted(out){const P=[...out.model.material,...out.ink.material].map(m=>({m,f:m.onBeforeCompile,k:Object.getOwnPropertyDescriptor(m,'customProgramCacheKey'),d:m.defines})),S=[out.model,out.ink].map(m=>({m,skin:m.skeleton,at:m.bindMatrix.clone()}))
  return ()=>{for(const q of P){q.m.onBeforeCompile=q.f;if(q.k)Object.defineProperty(q.m,'customProgramCacheKey',q.k);else delete q.m.customProgramCacheKey;q.m.defines=q.d;q.m.needsUpdate=true}for(const q of S)if(q.m.skeleton!==q.skin)q.m.bind(q.skin,q.at)}}
 // the winter hat of the game comes before what he has on his head
-function capped(m){const o=m.fit&&m.fit.wear.on.head;if(o)for(const q of o.m)q.visible=!(m.hat.visible&&o.k!=='glasses')}
+function capped(m){const o=m.fit&&m.fit.wear.on.head,w=m.miner&&m.miner.on;if(w)m.hat.visible=false;if(o)for(const q of o.m)q.visible=!w&&!(m.hat.visible&&o.k!=='glasses')}
 /* ---- how she stands, walks, leaps and shoots: the words of the game (mates.js), said once more with a bow. dt: since she was thought about last ---- */
 function posed(m,f,dt){const I=m.I,b=m.bones,o=m.o,s=m.soul,w=f.bow,C=got.combo,R=got.RIG,e=f.echo,rest=()=>{for(const i of m.ids){const n=got.nodes[i];if(n){b[i].quaternion.copy(n.q);b[i].position.copy(n.p)}}};o.armsBack()
  if(m.dist<14&&got.cam){const v=m.g.worldToLocal(got.cam.getWorldPosition(b2));w.eye=(f.eye||(f.eye=new V())).set(v.x,v.y-1.25,v.z).normalize()}else w.eye=null
- if(m.act&&!SHOTS[m.act])m.act=null;if(m.act){const n=m.act,M=SHOTS[n];m.at+=dt*(m.regalia.level>=2&&/^[sh]/.test(n)?1.15:1);m.age+=dt;const t=min(m.at,M.dur),yaw=m.yaw0+C.yaw(n,t);C.with(m.st,()=>C.pose(n,t,m.x,m.z,yaw,b,R,m.bq));m.g.rotation.y=yaw;m.rise=max(0,C.rise(n,t));m.g.position.set(m.x,m.y+m.rise,m.z);e.pose(n,t,m.x,m.z,yaw)
+ if(m.act&&!SHOTS[m.act])m.act=null;if(m.act){const n=m.act,M=SHOTS[n];m.at+=dt*(m.regalia.level>=2&&/^[sh]/.test(n)?1.15:1);m.age+=dt;const t=min(m.at,M.dur),yaw=m.yaw0+C.yaw(n,t);C.with(m.st,()=>C.pose(n,t,m.x,m.z,yaw,b,R,m.bq));m.g.rotation.y=yaw;m.rise=max(0,C.rise(n,t));m.g.position.set(m.x,m.y+m.rise,m.z);if(!M.dig)e.pose(n,t,m.x,m.z,yaw)
   const k=ease(m.age/m.fade);if(k<1){for(let i=0;i<R.length;i++)b[R[i]].quaternion.slerp(m.from[i],1-k);b[32].position.lerp(m.fromHip,1-k)}
   for(let i=0;i<R.length;i++)m.last[i].copy(b[R[i]].quaternion);m.lastHip.copy(b[32].position);I.yaw=yaw;I.act=true;I.drawn=true;I.loft=m.rise>.03;I.strong=true;I.beat=t;m.blade[0]=m.bq.x;m.blade[1]=m.bq.y;m.blade[2]=m.bq.z;m.blade[3]=m.bq.w}
  else{m.rise=0;I.act=I.drawn=I.loft=I.strong=false;I.beat=9;I.yaw=m.yaw;rest()}
@@ -2204,9 +2204,9 @@ function crowd(dt){for(const k in CROWD){const c=CROWD[k];for(const e of c.who){
 /* ---- one of them is made by the game (mates.js); what he does is learned from the first one, which nobody sees ---- */
 function tailor(P){const own={};for(const k of ['dress','pose','free','shape','strike'])own[k]=P[k]
  P.dress=function(c){own.dress.call(this,c);try{clothe(this,c.look&&c.look.dress||null);capped(this)}catch(e){oops(e);try{undress(this)}catch(e){oops(e)}}}
- P.free=function(){this.gone=1;const f=this.fit;if(f)try{undress(this)}catch(e){oops(e)}own.free.call(this)}
- P.shape=function(n){const f=this.fit;if(!f||!f.forms)return own.shape.call(this,n);if(n===this.form)return;this.form=n;this.o.model.geometry=this.o.ink.geometry=(f.seen?f.forms:f.bare)[n];if(f.wear)for(const s in f.wear.on)for(const m of f.wear.on[s].m)for(const e of m.children)e.visible=n<2}
- P.strike=function(n,yaw){const f=this.fit,s=f&&f.echo&&f.like[n];if(!s)return own.strike.call(this,n,yaw);const was=this.act;this.dart=-1;this.keep(was?.06:/^[kg]/.test(s)?.08:.13);this.act=s;this.at=0;this.yaw0=yaw;this.air=0;got.combo.with(this.st,()=>got.combo.begin(s,this.soul.B,this.x,this.z,this.g.rotation.y));f.echo[f.echo.begins?'begins':'start'](n,s)}
+ P.free=function(){this.gone=1;noMate(this);const f=this.fit;if(f)try{undress(this)}catch(e){oops(e)}own.free.call(this)}
+ P.shape=function(n){const f=this.fit,was=this.form;if(!f||!f.forms){own.shape.call(this,n);if(this.form!==was)underHelmet(this,n);return}if(n===this.form)return;this.form=n;this.o.model.geometry=this.o.ink.geometry=(f.seen?f.forms:f.bare)[n];if(f.wear)for(const s in f.wear.on)for(const m of f.wear.on[s].m)for(const e of m.children)e.visible=n<2;underHelmet(this,n)}
+ P.strike=function(n,yaw){if(isDig(n)){mateDigs(this,n,yaw);return}const f=this.fit,s=f&&f.echo&&f.like[n];if(!s)return own.strike.call(this,n,yaw);const was=this.act;this.dart=-1;this.keep(was?.06:/^[kg]/.test(s)?.08:.13);this.act=s;this.at=0;this.yaw0=yaw;this.air=0;got.combo.with(this.st,()=>got.combo.begin(s,this.soul.B,this.x,this.z,this.g.rotation.y));f.echo[f.echo.begins?'begins':'start'](n,s)}
  P.pose=function(dt){const f=this.fit;if(!f)return own.pose.call(this,dt);if(f.bow&&!(f.bad>3))try{posed(this,f,dt)}catch(e){f.bad=(f.bad||0)+1;oops(e)}else own.pose.call(this,dt);f.wear.frame(dt)}}
 function others(r){const own={add:r.add,figure:r.figure,frame:r.frame};let known=false
  const learn=()=>{if(known)return;known=true;try{const f=own.figure.call(r,{pid:-1,name:'',lv:1,look:[0,0,0,0,0,0],x:0,z:0,yaw:0});tailor(Object.getPrototypeOf(f));f.free()}catch(e){oops(e)}}
@@ -2216,6 +2216,237 @@ function others(r){const own={add:r.add,figure:r.figure,frame:r.frame};let known
    deep=[one('archer',{...FRESH.archer,head:'cat',back:'fairy'}),one('sword',{...FRESH.sword,cloth:1})];const c=crowd_('bow2');c.lux.add(1,new V(P.x,-60,P.z),UPW,.1,.1,.3,c.hue,.01);c.fx}
   else if(deep){n++;if(on&&n<4)for(const f of deep)f.shape(n-1);else{for(const f of deep)f.free();deep=null}}}
  r.frame=function(raw,...a){const v=own.frame.call(this,raw,...a);if(!n||deep)try{warm()}catch(e){n=9;deep=null;oops(e)}try{crowd(min(raw,.05))}catch(e){oops(e)}return v}}
+/* ---- the miner. In the mine under the mountain (mine.js) whoever swings the pick is dressed for it: shirt, dungarees, boots, gloves, neckerchief and the yellow helmet with its
+   lamp come on with the first blow, and a while after the last one his own clothes are back. His own are the head and the hair, pressed under the helmet. The clothes (miner.bin, one for
+   him and one for her) lie on the skeleton all of them share; the pick has a bone of its own, and both hands follow it. Others are seen in the same way ---- */
+let KIT=null,kitting=null
+const MINE=()=>got.field&&got.field.mine||null
+function kit_(){if(KIT)return Promise.resolve(KIT);return kitting||(kitting=(async()=>{const F=W.MINEFILE;if(!F||!F.gear)throw Error('no clothes for the mine');const [b,s,r]=await Promise.all([fetch(F.gear).then(async q=>{if(!q.ok)throw Error(F.gear+' '+q.status);return new Uint8Array(await q.arrayBuffer())}),hold_(F.gearSkin),hold_(F.gearRelief)]);const K=sew_(b);K.map=s;K.relief=r;return KIT=K})().catch(e=>{kitting=null;throw e}))}
+const PICK=83 // the bone of the pick comes after the ones all of them have
+function sew_(p){const hl=p[0]|p[1]<<8|p[2]<<16|p[3]<<24,H=JSON.parse(new TextDecoder().decode(p.subarray(4,4+hl))),B=W.unpackDeflate(p.subarray(4+hl),H.size);let at=0
+ const p16=(n,f)=>{const lo=at,hi=at+n;at+=n*2;let v=0;for(let i=0;i<n;i++){const z=B[lo+i]|B[hi+i]<<8;v=v+((z>>>1)^-(z&1))&65535;f(i,v)}},p8=(n,f)=>{let v=0;for(let i=0;i<n;i++){const z=B[at++];v=v+((z>>>1)^-(z&1))&255;f(i,v)}}
+ const tris=m=>{const o=new Uint16Array(m),lo=at,hi=at+m;at+=m*2;let top=0;for(let i=0;i<m;i++){const d=B[lo+i]|B[hi+i]<<8;o[i]=top-d;if(!d)top++}return o},light=m=>{const o=new Uint16Array(m*3),v=(j,i)=>B[at+j*2*m+i]|B[at+(j*2+1)*m+i]<<8;let a=0;for(let i=0;i<m;i++){a+=v(0,i);o[i*3]=a;o[i*3+1]=a+v(1,i);o[i*3+2]=a+v(2,i)}at+=m*6;return o}
+ const L=H.pieces.map(([name,kind,n,m,la,lb,lo,e])=>{const q={name,kind,n,P:new Float32Array(n*3),N:new Int8Array(n*3),U:new Uint16Array(n*2),I:new Uint8Array(n*4),S:new Uint8Array(n*4)};for(let j=0;j<3;j++)p16(n,(i,v)=>q.P[i*3+j]=lo[j]+v/65535*e);for(let j=0;j<3;j++)p8(n,(i,v)=>q.N[i*3+j]=v);for(let j=0;j<2;j++)p16(n,(i,v)=>q.U[i*2+j]=v);for(let j=0;j<4;j++)p8(n,(i,v)=>q.I[i*4+j]=v);for(let j=0;j<4;j++)p8(n,(i,v)=>q.S[i*4+j]=v);q.T=[tris(m*3),light(la),light(lb)];return q}),side=H.side
+ const make=s=>{const all=[...H.sets[s].map(x=>[x,0]),...H.sets.p.map(x=>[x,1])];let n=0;const m=[0,0,0];for(const [[j]] of all){n+=L[j].n;L[j].T.forEach((t,k)=>m[k]+=t.length)}
+  const P=new Float32Array(n*3),N=new Int8Array(n*4),U=new Uint16Array(n*2),I=new Uint8Array(n*4),S=new Uint8Array(n*4),G=new Uint8Array(n*4),X=m.map(k=>new Uint16Array(k)),e=[0,0,0];let o=0
+  for(const [[j,M,one],pick] of all){const q=L[j],a=M||[1,0,0,0,0,1,0,0,0,0,1,0],c=[a[5]*a[10]-a[6]*a[9],a[6]*a[8]-a[4]*a[10],a[4]*a[9]-a[5]*a[8],a[2]*a[9]-a[1]*a[10],a[0]*a[10]-a[2]*a[8],a[1]*a[8]-a[0]*a[9],a[1]*a[6]-a[2]*a[5],a[2]*a[4]-a[0]*a[6],a[0]*a[5]-a[1]*a[4]],det=a[0]*c[0]+a[1]*c[1]+a[2]*c[2],s=det<0?-1:1
+   for(let i=0;i<q.n;i++){const k=o+i,x=q.P[i*3],y=q.P[i*3+1],z=q.P[i*3+2],u=q.N[i*3],v=q.N[i*3+1],w=q.N[i*3+2];for(let r=0;r<3;r++)P[k*3+r]=a[r*4]*x+a[r*4+1]*y+a[r*4+2]*z+a[r*4+3];const nx=(c[0]*u+c[1]*v+c[2]*w)*s,ny=(c[3]*u+c[4]*v+c[5]*w)*s,nz=(c[6]*u+c[7]*v+c[8]*w)*s,l=127/(hypot(nx,ny,nz)||1);N[k*4]=round(nx*l);N[k*4+1]=round(ny*l);N[k*4+2]=round(nz*l);U[k*2]=q.U[i*2];U[k*2+1]=q.U[i*2+1];G[k*4]=q.kind
+    if(pick||one!==undefined){I[k*4]=pick?PICK:one;S[k*4]=255}else for(let r=0;r<4;r++){const b=q.I[i*4+r],g=q.S[i*4+r];I[k*4+r]=g?s<0&&side[b]!==undefined?side[b]:s<0?other(side,b):b:0;S[k*4+r]=g}}
+   q.T.forEach((t,h)=>{const O=X[h];let w=e[h];for(let i=0;i<t.length;i+=3){O[w++]=t[i]+o;O[w++]=t[s<0?i+2:i+1]+o;O[w++]=t[s<0?i+1:i+2]+o}e[h]=w});o+=q.n}
+  const A={position:new T.BufferAttribute(P,3),normal:new T.BufferAttribute(N,4,true),uv:new T.BufferAttribute(U,2,true),skinIndex:new T.BufferAttribute(I,4),skinWeight:new T.BufferAttribute(S,4,true),gear:new T.BufferAttribute(G,4)}
+  return X.map(x=>{const g=new T.BufferGeometry();for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new T.BufferAttribute(x,1));return g})}
+ return {m:make('m'),f:make('f')}}
+const other=(side,b)=>{if(!side.back_){const q={};for(const k in side)q[side[k]]=+k;Object.defineProperty(side,'back_',{value:q})}const v=side.back_[b];return v===undefined?b:v}
+/* how light falls on cloth, leather, metal, skin and the painted helmet: gear.x says which */
+const LOOK_M=`varying vec4 vG;
+vec3 lookM(vec3 c){
+ float k=floor(vG.x+.5),cloth=step(k,.5)+step(5.5,k),hide=step(.5,k)*step(k,1.5),metal=step(1.5,k)*step(k,2.5),skin=step(2.5,k)*step(k,3.5),glow=step(3.5,k)*step(k,4.5),gloss=step(4.5,k)*step(k,5.5);
+ float L=dot(c,vec3(.30,.59,.11)),side=gl_FrontFacing?1.:-1.,hollow=0.;vec3 V=normalize(vC-vW),n0=normalize(vN)*side,n=n0;
+ {vec3 R=texture2D(relief,vUv).rgb;n=bend(n0,(R.xy-.50196)*2.*side);hollow=clamp((1.-R.z)*1.05-.08,0.,1.);}
+ float d=dot(n,lit),seen=sunOn(vW+n0*.007,.0016),t=d*.5+.5-hollow*.13,a=smoothstep(.50,.565,t);a=min(a,smoothstep(.30,.72,seen));
+ float deep=smoothstep(.20,.34,t),nv=max(0.,dot(n,V));
+ vec3 sh=c*mix(vec3(.52,.48,.68),vec3(.74,.72,.90),smoothstep(.15,.80,L));sh=mix(sh,c*vec3(.968,.868,.812),skin);sh=mix(sh,c*vec3(.60,.52,.60),hide);
+ vec3 hi=c*mix(vec3(1.10,1.07,1.03),vec3(1.04,1.03,1.01),smoothstep(.45,.85,L))*mix(vec3(.93,.93,.965),vec3(1.),smoothstep(.565,.73,t));
+ vec3 o=mix(sh*mix(.82,1.,max(deep,skin)),hi,a);
+ o=mix(o,c*vec3(1.03,.80,.735),skin*4.*a*(1.-a)*.30);
+ float nh=max(0.,dot(n,normalize(lit+V))),fold=dot(n-n0,lit);
+ o*=1.-cloth*.24*clamp(-fold*2.2,0.,1.);o+=cloth*c*.32*max(0.,fold-.04)*a;
+ o+=hide*vec3(.30,.23,.15)*pow(nh,18.)*(.15+.85*a);
+ vec3 rf=reflect(-V,n);float s1=.5+.5*dot(rf,normalize(lit+vec3(0.,.35,0.)));vec3 me=c*mix(vec3(.52,.52,.66),vec3(1.24,1.20,1.12),smoothstep(.42,.66,s1))+vec3(.55,.52,.45)*smoothstep(.90,.965,s1)*(.35+.65*a);o=mix(o,me*mix(.80,1.,a),metal*.86);
+ o+=gloss*(vec3(.52,.47,.34)*smoothstep(.950,.985,nh)*(.2+.8*a)+c*.14*smoothstep(.55,.92,s1)*a);
+ float fr=1.-max(0.,dot(n0,V)),up=.5+.5*dot(n0,normalize(lit+vec3(0.,.6,0.))),sunny=smoothstep(.42,.80,up);o+=(c*.55+.05)*smoothstep(.50,.66,fr)*sunny*(.26+.50*a)*(1.-skin*.6)*(1.-.35*smoothstep(.6,.9,L));
+ o*=mix(tA,tB,a);o=mix(o,c*1.10+vec3(.12,.10,.04),glow);
+ vec3 rl=vec3(0.);if(rk>.001){float f=fr*fr*(.35+.65*fr);rl=(ra*smoothstep(-.15,.75,dot(n0,rda))+rb_*smoothstep(-.15,.75,dot(n0,rdb)))*f*rk;}
+ o+=vec3(1.,.76,.34)*grace*(.10+.42*smoothstep(-.2,1.,n0.y));o+=rl;return mix(o,vec3(1.,.42,.40),hurt);}
+`
+function gearSkin(out){const from=out.model.material[0],base=from.base_||from.onBeforeCompile,m=new T.MeshBasicMaterial({map:KIT.map,skinning:true,side:T.DoubleSide});m.extensions={derivatives:true};m.defines={RELIEF:1,MINER:1}
+ m.onBeforeCompile=sh=>{base(sh);let f=sh.fragmentShader;const at='vec3 look(vec3 c,float bare){',call='diffuseColor.rgb=look(diffuseColor.rgb,0.);';sh.uniforms.relief={value:KIT.relief};if(!f.includes(at)||!f.includes(call))return;f=f.replace(at,()=>LOOK_M+at).replace(call,()=>'diffuseColor.rgb=lookM(diffuseColor.rgb);');sh.vertexShader='attribute vec4 gear;varying vec4 vG;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vG=gear;');sh.fragmentShader=f}
+ m.customProgramCacheKey=()=>'miner-body';return m}
+function gearInk(out){const from=out.ink.material[0],m=new T.MeshBasicMaterial({map:KIT.map,skinning:true,side:T.BackSide});m.onBeforeCompile=from.base_||from.onBeforeCompile;m.customProgramCacheKey=()=>'miner-ink';return m}
+/* ---- what stays of him under the helmet: the face, the neck, and the hair pressed into the shell. Hair that hangs in a tail comes out under the brim ---- */
+const HAT={c:[0,1.598,-.006],a:[.1290*.945,.1140*.945,.1470*.945],t:-5*PI/180},TAIL=[.012,-.108,-.004]
+const pressed=new Map(),bared=new Map()
+function headBones(order,extra){const up={};for(const [i,p] of got.van.bones)up[i]=p;for(const e of extra||[])up[e[0]]=e[1];const is=i=>{let n=0;while(i!==undefined&&n++<9){if(i===0)return true;i=up[i]}return false},H=order.map(is);return {H,N:order.indexOf(1),tail:order.map(i=>who_tail(i,extra))}}
+const who_tail=(i,extra)=>!!extra&&extra===(SHAPE&&SHAPE.extra)&&i>=88&&i<=91
+function press(g,B){const p=g.attributes.position;let o=pressed.get(p);if(o)return o;const n=p.count,A=new Float32Array(p.array),I=g.attributes.skinIndex.array,S=g.attributes.skinWeight.array,face=new Uint8Array(n),ix=g.index.array;for(const q of g.groups)if(q.materialIndex===1)for(let i=q.start;i<q.start+q.count;i++)face[ix[i]]=1
+ const ct=cos(HAT.t),st=sin(HAT.t),[ax,ay,az]=HAT.a;for(let i=0;i<n;i++){if(face[i]||A[i*3+1]<1.50)continue;let h=0,t=0;for(let j=0;j<4;j++){const w=S[i*4+j]/255,b=I[i*4+j];if(B.H[b])h+=w;if(B.tail[b])t+=w}if(h<.5)continue
+  const x=A[i*3]+TAIL[0]*t-HAT.c[0],Y=A[i*3+1]+TAIL[1]*t-HAT.c[1],Z=A[i*3+2]+TAIL[2]*t-HAT.c[2];let y=Y*ct+Z*st,z=-Y*st+Z*ct,X=x;if(y<-.030)continue
+  const k=hypot(X/ax,max(0,y)/ay,z/az),in_=ease((y+.030)/.026),most=mix(1.16,1,in_);if(k<=most)continue;const m=most/k;X*=m;z*=m;if(y>0)y*=m
+  A[i*3]=X+HAT.c[0]-TAIL[0]*t;A[i*3+1]=y*ct-z*st+HAT.c[1]-TAIL[1]*t;A[i*3+2]=y*st+z*ct+HAT.c[2]-TAIL[2]*t}
+ pressed.set(p,o=new T.BufferAttribute(A,3));return o}
+function bare_head(g,B){let o=bared.get(g);if(o)return o;const I=g.attributes.skinIndex.array,S=g.attributes.skinWeight.array,P=g.attributes.position.array,ix=g.index.array,ok=i=>{let h=0;for(let j=0;j<4;j++){const b=I[i*4+j];if(B.H[b]||b===B.N&&P[i*3+1]>1.368)h+=S[i*4+j]}return h>140},a=[];o=new T.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setAttribute('position',press(g,B))
+ for(const q of g.groups){const n=a.length;for(let i=q.start;i<q.start+q.count;i+=3)if(q.materialIndex===1||P[ix[i]*3+1]>1.30&&ok(ix[i])&&ok(ix[i+1])&&ok(ix[i+2]))a.push(ix[i],ix[i+1],ix[i+2]);o.addGroup(n,a.length-n,q.materialIndex)}o.setIndex(new T.BufferAttribute(new Uint16Array(a),1));bared.set(g,o);return o}
+/* ---- the blows. The body is told the way the shots are; the haft: how high it points (0 ahead, 90 up), how far it leans to his right, where the lower hand holds it, how far up the other one,
+   and how far each elbow is swung round. These were worked out together (mine/pose), so that no wrist is bent and no forearm wrung further than a body can ---- */
+const DIG=.90,LAND=.50
+const digFeet=o=>({L:[{a:.03,b:.17,to:[.100,.235,.02],h:.05}],R:[{a:.12,b:.27,to:[-.115,-.175,-.70],h:.045}],...o})
+Object.assign(SHOTS,{
+ dig1:{dur:DIG,dig:1,keys:[kB(0,[0,-.105,.010],[.20,-.24,0],[.12,-.08,0],[.10,-.08,0],[-.24,.32,0]),
+  kB(.12,[-.010,-.095,-.012],[.10,-.34,0],[.05,-.12,0],[.04,-.14,.01],[-.10,.50,0]),
+  kB(.27,[-.024,-.050,-.052],[-.04,-.46,-.02],[-.06,-.18,-.01],[-.10,-.24,.03],[.06,.78,0]),
+  kB(.38,[-.030,-.032,-.066],[-.08,-.50,-.03],[-.09,-.20,-.01],[-.15,-.28,.05],[.10,.86,-.01]),
+  kB(.425,[-.022,-.036,-.046],[-.06,-.44,-.02],[-.07,-.17,0],[-.13,-.22,.04],[.08,.74,0]),
+  kB(.465,[-.004,-.080,.024],[.12,-.24,0],[.09,-.07,0],[.06,-.06,0],[-.10,.32,0]),
+  kB(LAND,[.012,-.165,.070],[.34,-.06,0],[.22,.03,0],[.20,.07,0],[-.40,.00,0]),
+  kB(.56,[.012,-.158,.064],[.32,-.07,0],[.20,.02,0],[.17,.05,0],[-.36,.02,0]),
+  kB(.68,[.008,-.146,.050],[.29,-.12,0],[.18,-.01,0],[.15,.01,0],[-.32,.12,0]),
+  kB(DIG,[0,-.105,.010],[.20,-.24,0],[.12,-.08,0],[.10,-.08,0],[-.24,.32,0])],feet:digFeet(),go:[[0,0],[DIG,0]],cut:[[0,.2]],step:0,arrows:[]},
+ dig2:{dur:DIG,dig:1,keys:[kB(0,[0,-.105,.010],[.20,-.24,0],[.12,-.08,0],[.10,-.08,0],[-.24,.32,0]),
+  kB(.12,[-.014,-.100,-.010],[.12,-.42,0],[.06,-.16,0],[.05,-.18,.02],[-.12,.64,0]),
+  kB(.27,[-.034,-.075,-.040],[.02,-.62,-.03],[-.02,-.24,-.02],[-.05,-.32,.06],[.00,1.02,-.02]),
+  kB(.38,[-.040,-.062,-.050],[-.02,-.68,-.04],[-.05,-.26,-.02],[-.09,-.36,.08],[.04,1.12,-.03]),
+  kB(.425,[-.030,-.066,-.032],[.00,-.58,-.03],[-.04,-.22,-.01],[-.08,-.28,.06],[.03,.94,-.02]),
+  kB(.465,[.000,-.105,.028],[.14,-.24,0],[.09,-.05,.01],[.07,-.02,.02],[-.10,.28,0]),
+  kB(LAND,[.026,-.180,.062],[.32,.06,.02],[.20,.10,.02],[.18,.16,.02],[-.36,-.18,0]),
+  kB(.56,[.024,-.172,.058],[.30,.04,.02],[.18,.08,.02],[.15,.13,.02],[-.32,-.14,0]),
+  kB(.68,[.014,-.150,.046],[.28,-.06,.01],[.17,.02,.01],[.14,.05,.01],[-.30,.02,0]),
+  kB(DIG,[0,-.105,.010],[.20,-.24,0],[.12,-.08,0],[.10,-.08,0],[-.24,.32,0])],feet:digFeet(),go:[[0,0],[DIG,0]],cut:[[0,.2]],step:0,arrows:[]}})
+const HAFT={
+ dig1:{up:[[0,30],[.12,60],[.27,109.8],[.38,134.1],[.425,140.3],[.465,104.5],[LAND,.3],[.56,5.8],[.68,5.8],[.8,26.1],[DIG,30]],
+  lean:[[0,9],[.12,18.9],[.27,30.4],[.38,32.3],[.425,31.3],[.465,19.3],[LAND,12.3],[.56,10.8],[.68,12.9],[.8,13.7],[DIG,9]],
+  at:[[0,[.027,.923,.313]],[.12,[-.001,.983,.263]],[.27,[-.063,1.177,.269]],[.38,[-.107,1.295,.252]],[.425,[-.104,1.305,.269]],[.465,[-.043,1.2,.435]],[LAND,[-.043,.774,.499]],[.56,[-.029,.775,.447]],[.68,[-.041,.808,.416]],[.8,[-.016,.88,.366]],[DIG,[.027,.923,.313]]],
+  hold:[[0,.3],[.12,.42],[.27,.44],[.38,.42],[.425,.4],[.465,.34],[LAND,.245],[.68,.245],[DIG,.3]],
+  L:[[0,-2],[.12,-1],[.27,0],[.38,2],[.425,4],[.465,9],[LAND,-5],[.56,-6],[.68,-5],[.8,0],[DIG,-2]],
+  R:[[0,-2],[.12,10],[.27,29],[.38,37],[.425,40],[.465,20],[LAND,-11],[.56,-13],[.68,-13],[.8,-7],[DIG,-2]]},
+ dig2:{up:[[0,30],[.12,55.5],[.27,92.6],[.38,111.7],[.425,113],[.465,81],[LAND,-1.2],[.56,4.1],[.68,4.5],[.8,24.2],[DIG,30]],
+  lean:[[0,9],[.12,28.2],[.27,43],[.38,54.3],[.425,55.5],[.465,37.3],[LAND,23.2],[.56,19.5],[.68,22.4],[.8,13.3],[DIG,9]],
+  at:[[0,[.027,.923,.313]],[.12,[-.005,.959,.244]],[.27,[-.049,1.05,.24]],[.38,[-.092,1.121,.24]],[.425,[-.116,1.143,.278]],[.465,[-.074,1.043,.442]],[LAND,[.026,.756,.497]],[.56,[.023,.758,.448]],[.68,[.002,.807,.413]],[.8,[.002,.876,.356]],[DIG,[.027,.923,.313]]],
+  hold:[[0,.3],[.12,.42],[.27,.45],[.38,.43],[.425,.41],[.465,.34],[LAND,.245],[.68,.245],[DIG,.3]],
+  L:[[0,-2],[.12,-1],[.27,0],[.38,5],[.425,5],[.465,7],[LAND,8],[.56,1],[.68,-5],[.8,-2],[DIG,-2]],
+  R:[[0,-2],[.12,8],[.27,27],[.38,40],[.425,42],[.465,26],[LAND,-5],[.56,-7],[.68,-8],[.8,-4],[DIG,-2]]}}
+const LOW=.105,SLANT=28*PI/180,HOWHELD=['l','r','k','sl','sr'] // the lower hand, from the foot of the haft
+// straight through the keys, and never past them
+const run_=(K,t)=>{const n=K.length;if(t<=K[0][0])return K[0][1];if(t>=K[n-1][0])return K[n-1][1];let i=0;while(K[i+1][0]<=t)i++;const a=K[i],b=K[i+1],p=K[i-1],q=K[i+2],w=b[0]-a[0],u=(t-a[0])/w,f=(A,B,P,Q)=>{const m0=p&&(A-P)*(B-A)>0?(B-P)/(b[0]-p[0]):0,m1=q&&(B-A)*(Q-B)>0?(Q-A)/(q[0]-a[0]):0,u2=u*u,u3=u2*u;return (2*u3-3*u2+1)*A+(3*u2-2*u3)*B+(u3-2*u2+u)*w*m0+(u3-u2)*w*m1};return Array.isArray(a[1])?a[1].map((v,j)=>f(v,b[1][j],p?p[1][j]:0,q?q[1][j]:0)):f(a[1],b[1],p?p[1]:0,q?q[1]:0)}
+const f0=new V(),f1=new V(),f2=new V(),f3=new V(),f4=new V(),f5=new V(),fm=new T.Matrix4(),fq=new Q()
+/* ---- one who digs: the hero or somebody else ---- */
+class Miner{
+ // out: his body, g: the space he stands in, who: sword, archer or healer
+ constructor(o){Object.assign(this,o);const {out,bones:b,g}=this,ax=got.van.axes,sex=this.who==='sword'?'m':'f';this.on=false;this.k=0;this.act=null;this.t=0;this.lod=0
+  // his arms are measured as they hang at rest
+  const was=got.nodes.map((n,i)=>n&&b[i]?[b[i],b[i].position.clone(),b[i].quaternion.clone()]:null);got.nodes.forEach((n,i)=>{if(was[i]){b[i].position.copy(n.p);b[i].quaternion.copy(n.q)}});g.updateMatrixWorld(true);this.L=makeArm(T,b,g,ax,true);this.R=makeArm(T,b,g,ax,false);for(const w of was)if(w){w[0].position.copy(w[1]);w[0].quaternion.copy(w[2])}g.updateMatrixWorld(true)
+  const sk=out.model.skeleton,i12=sk.bones.indexOf(b[12]);this.inv12=sk.boneInverses[i12];this.chest0=new Q().setFromRotationMatrix(this.inv12)
+  const pick=this.pick=new T.Bone();pick.name='pick';out.model.add(pick);pick.scale.setScalar(.0001);const S=this.skeleton=new T.Skeleton([...sk.bones.slice(0,PICK),pick],[...sk.boneInverses.slice(0,PICK),new T.Matrix4()])
+  this.geo=KIT[sex];this.skin=gearSkin(out);this.line=gearInk(out);const m=this.mesh=new T.SkinnedMesh(this.geo[0],this.skin),k=this.ink=new T.SkinnedMesh(this.geo[0],this.line);m.name='miner';k.name='ink';for(const q of [m,k]){q.bind(S,out.model.bindMatrix);q.frustumCulled=false;q.layers.mask=out.model.layers.mask;q.visible=false}
+  // when the picture of his shadow is taken, everything on him is dark
+  Object.defineProperty(m,'material',{configurable:true,get:()=>{const q=out.model.material;return Array.isArray(q)&&q[0].isMeshDepthMaterial?q[0]:this.skin},set(){}});out.model.add(m);out.ink.add(k)
+  // the lamp on the helmet: a star of light before the glass
+  const l=this.flare=new T.Sprite(flare_());l.scale.setScalar(.42);l.visible=false;l.layers.mask=out.model.layers.mask;b[0].add(l);l.position.set(0,1.655,.172).applyMatrix4(sk.boneInverses[sk.bones.indexOf(b[0])]);this.from={p:new V(),q:new Q(),l:LOW,r:.3,k:0,sl:0,sr:0};this.now={p:new V(),q:new Q(),l:LOW,r:.3,k:0,sl:0,sr:0};this.age=9;this.mode='';this.grip=[0,0]}
+ wear(on){if(on===this.on)return;this.on=on;this.mesh.visible=this.ink.visible=on;this.flare.visible=on;this.pick.scale.setScalar(on?1:.0001);if(on){this.mode='';this.age=9;this.k=0}}
+ shape(n){this.lod=n;this.mesh.geometry=this.ink.geometry=this.geo[n]}
+ chest(v,o=new V()){return this.g.worldToLocal(this.bones[12].localToWorld(o.copy(v).applyMatrix4(this.inv12)))}
+ turned(v,o=new V()){this.bones[12].getWorldQuaternion(bq);this.g.getWorldQuaternion(q0).invert().multiply(bq).multiply(this.chest0);return o.copy(v).applyQuaternion(q0)}
+ // where the pick wants to be: name and moment of a blow, or on his shoulder
+ aim(o,name,t){const H=name&&HAFT[name];let U=f0,X=f1,P=f2;if(H){const a=run_(H.up,t)*PI/180,l=run_(H.lean,t)*PI/180;U.set(-sin(a)*sin(l),sin(a)*cos(l),cos(a));X.set(cos(l),sin(l),0);P.set(...run_(H.at,t));o.l=LOW;o.r=run_(H.hold,t);o.k=1;o.sl=run_(H.L,t)*PI/180;o.sr=run_(H.R,t)*PI/180}
+  else{this.turned(f3.set(-.12,.855,-.505),U).normalize();this.turned(f3.set(.97,.18,.05),X);X.addScaledVector(U,-X.dot(U)).normalize();this.chest(f3.set(-.205,1.050,.205),P);o.l=.20;o.r=.20;o.k=0;o.sl=o.sr=0}
+  f4.crossVectors(X,U);fm.makeBasis(X,U,f4);o.q.setFromRotationMatrix(fm);o.p.copy(P).addScaledVector(U,-o.l);return o}
+ // after the body has been put in its pose, before the small bones are worked out. name: the blow, or nothing
+ frame(dt,name,t,A){if(!this.on)return;const g=this.g;g.updateMatrixWorld(true);const mode=name?'dig':'rest';if(mode!==this.mode){this.from.p.copy(this.now.p);this.from.q.copy(this.now.q);for(const j of HOWHELD)this.from[j]=this.now[j];this.age=this.mode?0:9;this.mode=mode}this.age+=dt
+  const o=this.aim(goal_,name,t),n=this.now,u=ease(this.age/(name?.16:.24));if(u<1){n.p.lerpVectors(this.from.p,o.p,u);n.q.slerpQuaternions(this.from.q,o.q,u);for(const j of HOWHELD)n[j]=mix(this.from[j],o[j],u)}else{n.p.copy(o.p);n.q.copy(o.q);for(const j of HOWHELD)n[j]=o[j]}
+  this.pick.position.copy(n.p);this.pick.quaternion.copy(n.q);const U=f0.set(0,1,0).applyQuaternion(n.q),Z=f1.set(0,0,1).applyQuaternion(n.q)
+  this.hand(this.R,this.bones[10],n.r,U,n.p,-1,1,name,n.sr);if(n.k>.01)this.hand(this.L,this.bones[4],n.l,U,n.p,1,n.k,name,n.sl)
+  if(A&&A.curl){A.curl[0]=.80;A.curl[1]=.74;if(n.k>.01){A.curl[2]=mix(A.curl[2],.80,n.k);A.curl[3]=mix(A.curl[3],.74,n.k)}}
+  this.pick.updateMatrixWorld(true)}
+ // a hand on the haft: s metres from its foot, the thumb towards the head
+ hand(arm,sh,s,U,foot,side,k,name,swing=0){const g=this.g,S=g.worldToLocal(sh.getWorldPosition(f2)),G=f3.copy(foot).addScaledVector(U,s),D=f4.copy(G).sub(S);
+  // along the fingers: away from the shoulder, but a little lower than straight, so that the wrist stays easy
+  const pole=new V(side*.62,-.72,-.42);if(!name&&side<0)pole.set(-.75,-.62,-.30);if(swing){const w=new V().copy(G).sub(S).normalize();pole.addScaledVector(w,-pole.dot(w)).normalize().multiplyScalar(cos(swing)).addScaledVector(new V().crossVectors(w,pole).normalize(),sin(swing))}
+  const e=elbow_(S,G,pole,.2100,.2000+.040),d=f5.copy(G).sub(e).normalize(),a=d.clone();a.addScaledVector(U,-a.dot(U)).normalize();const p=side>0?new V().crossVectors(a,U):new V().crossVectors(U,a)
+  // the haft lies a little aslant in the palm, as in any fist that swings a tool: so much less has the wrist to bend
+  {const l=Math.atan2(d.dot(U),d.dot(a)),b=max(-SLANT,min(SLANT,l));a.multiplyScalar(cos(b)).addScaledVector(U,sin(b))}
+  arm(new V().copy(G).addScaledVector(a,-.076).addScaledVector(p,-.021),pole,a.clone(),p,k)}
+ // the point of the pick, in the world
+ tip(o=new V()){return this.g.localToWorld(o.set(0,.732,.290).applyQuaternion(this.now.q).add(this.now.p))}
+ free(){this.mesh.parent&&this.mesh.parent.remove(this.mesh);this.ink.parent&&this.ink.parent.remove(this.ink);this.pick.parent&&this.pick.parent.remove(this.pick);this.flare.parent&&this.flare.parent.remove(this.flare);this.skin.dispose();this.line.dispose();this.skeleton.dispose&&this.skeleton.dispose()}}
+const goal_={p:new V(),q:new Q(),l:0,r:0,k:0,sl:0,sr:0}
+// where the elbow comes to be when the hand is at G
+function elbow_(S,G,pole,l1,l2){const D=new V().copy(G).sub(S),d=min(max(D.length(),.05),l1+l2-.002);D.normalize();const n=pole.clone().addScaledVector(D,-pole.dot(D)).normalize(),c=clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1);return new V().copy(S).addScaledVector(D,c*l1).addScaledVector(n,Math.sqrt(1-c*c)*l1)}
+let flareM=null
+function flare_(){if(flareM)return flareM;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,246,214,1)');g.addColorStop(.10,'rgba(255,232,170,.75)');g.addColorStop(.32,'rgba(255,196,96,.22)');g.addColorStop(1,'rgba(255,170,70,0)');x.fillStyle=g;x.fillRect(0,0,128,128);x.globalCompositeOperation='lighter';for(let i=0;i<4;i++){x.save();x.translate(64,64);x.rotate(i*PI/4+.2);const l=x.createLinearGradient(-60,0,60,0);l.addColorStop(0,'rgba(255,220,150,0)');l.addColorStop(.5,'rgba(255,240,205,'+(i%2?.35:.75)+')');l.addColorStop(1,'rgba(255,220,150,0)');x.fillStyle=l;x.fillRect(-60,-1.1,120,2.2);x.restore()}
+ const t=new T.CanvasTexture(c);return flareM=new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.8})}
+/* ---- the hero digs ---- */
+const KLING={swing(){const s=tools_();if(!s)return;const t=s.now(),k=.93+random()*.14;s.noise(t,.20,{type:'bandpass',f0:420*k,f1:1500*k,q:.8,gain:.34,attack:.09})},
+ strike(done){const s=tools_();if(!s)return;const t=s.now(),k=.95+random()*.10;s.tone(t,.07,{type:'triangle',f0:210*k,f1:70,gain:.62,attack:.001});s.noise(t,.05,{type:'highpass',f0:3800,f1:1600,q:.7,gain:.50,attack:.001});for(const [f,g,d] of [[1870,.120,.34],[2790,.075,.26],[4210,.045,.18],[5630,.028,.12]])s.tone(t,d,{type:'triangle',f0:f*k,f1:f*k*.992,gain:g,attack:.001});s.noise(t+.012,.16,{type:'bandpass',f0:900*k,f1:380,q:.7,gain:.30,attack:.004})},
+ crumble(){const s=tools_();if(!s)return;const t=s.now();s.tone(t,.34,{f0:118,f1:42,gain:.60,attack:.003});s.noise(t,.55,{type:'lowpass',f0:1500,f1:240,q:.6,gain:.55,attack:.006});for(let i=0;i<5;i++)s.noise(t+.05+i*.055+random()*.03,.05,{type:'bandpass',f0:1300+900*random(),f1:700,q:1.6,gain:.22,attack:.002});[1568,1976,2349,3136].forEach((f,i)=>s.tone(t+.09+i*.055,.55,{type:'triangle',f0:f,f1:f*.998,gain:.060-.008*i,attack:.004}))},
+ gain(rare){const s=tools_();if(!s)return;const t=s.now(),k=rare?1.26:1;for(const [f,d,g] of [[1319,0,.075],[1760,.045,.065],[2637,.09,.050]])s.tone(t+d,.32,{type:'triangle',f0:f*k,f1:f*k,gain:g,attack:.003})},
+ dress(){const s=tools_();if(!s)return;const t=s.now();s.noise(t,.22,{type:'bandpass',f0:700,f1:2600,q:.9,gain:.26,attack:.05});s.tone(t+.05,.20,{type:'triangle',f0:880,f1:1320,gain:.05,attack:.02})}}
+const HOLD=4.2 // how long the clothes stay on after the last blow
+let me_=null // the hero as a miner
+const ASFAR=8.5 // from how far he walks to a stone by himself
+const dig={spent:false,far:null,want:null,node:null,n:0,hit:false,rest:9,yaw:0,x:0,z:0,near:null,look:0,name:''}
+const isDig=n=>typeof n==='string'&&n.slice(0,3)==='dig'
+function heroMiner(){const out=got.hero,g=got.show&&got.show.hero;if(!KIT||!out||!g||!got.bones)return null;const who=worn?worn.who:'sword';if(me_&&me_.who===who&&me_.sk===out.model.skeleton)return me_;if(me_)me_.free();me_=new Miner({out,bones:got.bones,g,who});me_.sk=out.model.skeleton;return me_}
+// which body lies under the clothes just now
+function headOf(who,g){const S=who==='archer'?SHAPE:who==='healer'?HEAL:null;return bare_head(g,headBones(S?S.order:got.heroIds,S?S.extra:null))}
+const guise={get on(){return !!(me_&&me_.on)}}
+function dressUp(on){const m=on?worn&&heroMiner():me_;if(!m||m.on===on)return;m.wear(on);capBack(on);const M=MINE(),P=got.P,b=got.bones;KLING.dress();
+ // the tail of her hair comes out under the brim
+ if(m.who==='archer'&&b[88]&&SHAPE){const e=SHAPE.extra.find(e=>e[0]===88),i=m.out.model.skeleton.bones.indexOf(b[0]);b[88].position.set(e[2][0]+(on?TAIL[0]:0),e[2][1]+(on?TAIL[1]:0),e[2][2]+(on?TAIL[2]:0)).applyMatrix4(m.out.model.skeleton.boneInverses[i])}
+ if(M)for(let i=0;i<26;i++){const a=random()*6.28,r=.28+.22*random(),y=.15+1.6*random();M.spark(P.x+cos(a)*r,P.y+y,P.z+sin(a)*r,cos(a)*.5,.5+random()*.9,sin(a)*.5,.020+.026*random(),.35+.35*random(),i%3?[1.3,.95,.42]:[.55,.95,1.2],-.6,1)}if(M)for(let i=0;i<4;i++)M.puff(P.x+(random()-.5)*.5,P.y+.3+i*.35,P.z+(random()-.5)*.5,.42,.55,[.86,.80,.70],.34)}
+// the game asks, before each frame of the fight, which blow begins
+passing('makeEdges',r=>{const next=r.next;r.next=function(dt,ok,free,hit,IN){try{const n=digs(dt,ok,IN);if(n!==undefined)return n}catch(e){oops(e)}return next.apply(this,arguments)}})
+function digs(dt,ok,IN){const M=MINE(),S=got.S,P=got.P;if(!M||!M.shown||!KIT){return undefined}
+ const busy=S.act&&isDig(S.name);dig.rest+=busy?0:dt
+ // the stone he stands before
+ if(!busy&&(dig.look-=dt)<0){dig.look=.10;const free_=!S.act&&!P.down&&P.air<=0;dig.near=free_?M.near(P.x,P.z,P.yaw,2.9):null;const f=dig.near||(free_?M.near(P.x,P.z,P.yaw,ASFAR):null);dig.far=f&&(f===dig.near||placeBy(f))?f:null}
+ if(busy){const t=S.t,n=dig.node;if(S.edgeMoving&&t<.30&&dig.n>1){IN.atk=IN.held=false;return undefined}
+  IN.atk=IN.held=false;if(t>=DIG-.035&&n&&n.hp>0&&!S.edgeMoving&&ok)return strikeNext(n);return null}
+ // the stone is broken and his finger still on the button: on to the next one, or he stands
+ if(dig.spent){const f=dig.near||dig.far;if(!IN.held&&!IN.atk)dig.spent=false;else if(!(f&&f.hp>0)){IN.atk=IN.held=false;return null}}
+ if(dig.want){const n=dig.want;if(!S.walk||n.hp<=0){dig.want=null;if(n.hp>0&&dig.came&&!S.act&&hypot(n.x-P.x,n.z-P.z)<3.2){if(!ok){dig.want=n;return null}IN.atk=IN.held=false;if(dig.rest>.6||n!==dig.node)dig.n=0;return strikeNext(n)}}else{IN.atk=IN.held=false;return null}}
+ if((IN.atk||IN.held)&&ok&&!S.act){const n=dig.near;if(n&&n.hp>0){IN.atk=IN.held=false;if(dig.rest>.6||n!==dig.node)dig.n=0;return strikeNext(n)}
+  // a few steps away: he goes there first
+  const f=dig.far;if(f&&f.hp>0&&stepsTo(f)){IN.atk=IN.held=false;return null}}
+ return undefined}
+// a place before the stone where he can stand; nothing if there is none
+function placeBy(n){const P=got.P,F=got.field,M=MINE(),a0=atan2(P.x-n.x,P.z-n.z);for(const o of [0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7]){const a=a0+o,far=(M.face?M.face(n,n.x+sin(a)*2,n.z+cos(a)*2):.8*n.k)+1.15,x=n.x+sin(a)*far,z=n.z+cos(a)*far;let ok=true;for(let i=1;i<=6&&ok;i++)ok=F.allowed(P.x+(x-P.x)*i/6,P.z+(z-P.z)*i/6);if(ok)return {x,z}}return null}
+function stepsTo(n){const p=placeBy(n);if(!p)return false;dig.want=n;dig.came=false;got.S.walk={...p,stop:.30,t:0,stuck:0,most:6,then:()=>{dig.came=true}};return true}
+function strikeNext(n){dig.node=n;dig.hit=false;dig.swung=false;dig.n++;dig.name=dig.n%2?'dig1':'dig2';return dig.name}
+// the blow has begun: he turns to the stone and finds his distance
+function digBegins(name){const S=got.S,P=got.P,n=dig.node;if(!n)return;const dx=n.x-P.x,dz=n.z-P.z,d=hypot(dx,dz)||1,y=atan2(dx,dz),far=(MINE().face?MINE().face(n,P.x,P.z):.8*n.k)+reach_()-.07;S.yawLag=wrap(S.yawLag-wrap(y-P.yaw));P.yaw=S.yaw0=y;dig.yaw=y;dig.x=n.x-dx/d*far;dig.z=n.z-dz/d*far;dig.walk=.34;dressUp(true)}
+// how far before him the point of the pick comes down
+let reachD=0;function reach_(){if(!reachD&&me_||!reachD&&KIT){const m=me_||heroMiner();if(m){const o=m.aim({p:new V(),q:new Q(),l:0,r:0,k:0},'dig1',LAND);reachD=o.p.z+f0.set(0,.732,.290).applyQuaternion(o.q).z}}return reachD||1.25}
+function digFrame(dt){const S=got.S,P=got.P,M=MINE(),m=me_,on=S.act&&isDig(S.name);if(!m)return
+ if(on&&M){dig.rest=0;const t=S.t
+  if(dig.walk>0&&dt>0){const k=min(1,dt/dig.walk),x=P.x+(dig.x-P.x)*k,z=P.z+(dig.z-P.z)*k;dig.walk-=dt;if(got.field.allowed(x,z)&&hypot(x-P.x,z-P.z)<.25){P.x=x;P.z=z}}
+  if(t>.36&&!dig.swung){dig.swung=true;KLING.swing()}}
+ else if(m.on&&(dig.rest>HOLD||!M||!M.shown||P.down||S.act))dressUp(false)
+ m.frame(dt,on?S.name:null,on?S.t:0,got.show&&got.show.soul)
+ if(on&&M&&!dig.hit&&S.t>=LAND){dig.hit=true;lands(m,M)}
+ if(m.on){capBack(true);m.flare.material.opacity=.62+.10*sin(performance.now()*.013)}pickButton(!!(M&&M.shown&&KIT&&(on||dig.far||dig.want)));if(M)M.focus=on?dig.node:dig.near||(m.on&&dig.node&&hypot(dig.node.x-P.x,dig.node.z-P.z)<3?dig.node:null)}
+function lands(m,M){const S=got.S,P=got.P,n=dig.node;if(!n||n.hp<=0)return;const p=m.tip(f0),nx=P.x-n.x,nz=P.z-n.z,l=hypot(nx,nz)||1;const r=M.hit(n,p.x,p.y,p.z,1,nx/l,nz/l);S.shake=max(S.shake,.085);S.hitStop=max(S.hitStop,.045);KLING.strike();if(!r)return
+ if(r.left===0){dig.spent=true;KLING.crumble();S.shake=max(S.shake,.15);const to=()=>f3.set(P.x,P.y+1.05,P.z);M.reward(r,to,q=>{const k=q.rare?'rosegem':'diamond';KLING.gain(q.rare);if(S.bag&&S.bag.add)try{S.bag.add(k,1)}catch(e){oops(e)}})}}
+// told to the others: the way he turns to the stone, not where the stick pointed
+const digTold=()=>{const l=got.S&&got.S.link;if(!l||l.digs)return;l.digs=1;const own=l.act;l.act=function(k,n,y,...a){if(k==='a'&&isDig(n)&&dig.node&&got.P)y=+atan2(dig.node.x-got.P.x,dig.node.z-got.P.z).toFixed(2);return own.call(this,k,n,y,...a)}}
+passing('makeCombo',r=>{const own=r.begin;r.begin=function(n,...a){const v=own.call(this,n,...a);if(isDig(n)&&!inOthers)try{digBegins(n)}catch(e){oops(e)}return v}})
+let inOthers=0
+// the game has made its list of blows: two more, which hurt nobody
+function digActs(){const A=got.acts;if(!A||A.dig1)return;for(const n of ['dig1','dig2'])A[n]=got.acts0[n]={segs:[['Sword_Regular_Combo',0,DIG]],rate:1,own:1,still:1,hits:[],sw:[],free:.001,fade:.10}}
+// another hero, or none: the clothes go with him
+function noMiner(){dig.want=null;if(!me_)return;try{dressUp(false)}catch(e){oops(e)}me_.free();me_=null;capBack(false)}
+// what the game itself has put on him, and the sword on his back, are away meanwhile
+let cap_=null
+function capBack(on){const c=got.bones&&got.bones[0].children.find(c=>c.name==='Winter cap'),b=got.blade&&got.blade.parent;if(on){if(!cap_)cap_={c,v:c&&c.visible};if(c)c.visible=false;if(b)b.visible=false}else if(cap_){if(cap_.c)cap_.c.visible=cap_.v;if(b&&(!worn||worn.who==='sword'))b.visible=true;cap_=null}}
+/* ---- and the others dig ---- */
+function mateMiner(m){if(!KIT)return null;const who=m.fit?m.fit.who:'sword';let w=m.miner;if(w&&w.who===who)return w;if(w)w.free();w=m.miner=new Miner({out:m.o,bones:m.bones,g:m.g,who});w.rest=9;w.last=performance.now();if(!m.digs_){m.digs_=1;const own=m.o.frame;m.o.frame=function(A){const w=m.miner;if(w)try{mateFrame(m,w,A)}catch(e){oops(e);m.miner=null}return own.call(this,A)}}return w}
+function mateDigs(m,n,yaw){const M=MINE();if(!M||!M.shown||!mateMiner(m))return;const was=m.act;m.dart=-1;m.keep(was?.06:.13);m.act=n;m.at=0;m.yaw0=yaw;m.air=0;m.miner.hit=false;got.combo.with(m.st,()=>got.combo.begin(n,m.soul.B,m.x,m.z,m.g.rotation.y))}
+function mateWear(m,on,quiet){const w=m.miner;if(!w||w.on===on)return;w.wear(on);if(on)m.sword.visible=false;else{m.sword.visible=!(m.fit&&m.fit.bow);m.hat.visible=!!(m.look&&m.look[2])}capped(m);const n=m.form;m.form=-1;m.shape(n<0?0:n);const b=m.bones[88];if(w.who==='archer'&&b&&SHAPE){const e=SHAPE.extra.find(e=>e[0]===88),sk=m.o.model.skeleton;b.position.set(e[2][0]+(on?TAIL[0]:0),e[2][1]+(on?TAIL[1]:0),e[2][2]+(on?TAIL[2]:0)).applyMatrix4(sk.boneInverses[sk.bones.indexOf(m.bones[0])])}
+ const M=MINE();if(M&&!quiet&&m.dist<26)for(let i=0;i<14;i++){const a=random()*6.28;M.spark(m.x+cos(a)*.35,m.y+.2+1.5*random(),m.z+sin(a)*.35,cos(a)*.5,.6+random()*.8,sin(a)*.5,.022+.024*random(),.35+.3*random(),[1.3,.95,.42],-.6,1)}}
+function mateFrame(m,w,A){const now=performance.now(),gone=(now-w.last)/1000,dt=clamp(gone,.001,.2);w.last=now;const on=isDig(m.act);if(on){w.rest=0;mateWear(m,true)}else{w.rest+=gone;if(w.on&&(w.rest>HOLD||m.down))mateWear(m,false,gone>1)}if(!w.on)return;m.sword.visible=false;m.hat.visible=false;w.flare.visible=m.dist<30;w.frame(dt,on?m.act:null,on?min(m.at,DIG):0,A)
+ if(on&&!w.hit&&m.at>=LAND){w.hit=true;const M=MINE();if(M&&m.dist<30){const p=w.tip(f0),n=M.near(m.x,m.z,m.yaw0,2.6);if(n){const x=m.x-n.x,z=m.z-n.z,l=hypot(x,z)||1;M.hit(n,p.x,p.y,p.z,0,x/l,z/l)}const v=.6*max(0,1-m.dist/22);if(v>.04&&got.SFX&&got.SFX.far)got.SFX.far(v,()=>KLING.strike())}}}
+function noMate(m){const w=m.miner;if(!w)return;m.miner=null;if(w.on){w.on=false;m.sword.visible=!(m.fit&&m.fit.bow);m.hat.visible=!!(m.look&&m.look[2])}w.free()}
+// his head alone, in the size that is drawn just now
+function underHelmet(m,n){const w=m.miner;if(!w||!w.on)return;const who=w.who,o=m.o,g=o.model.geometry,k=o.ink.geometry;o.model.geometry=headOf(who,g);o.ink.geometry=k===g?o.model.geometry:headOf(who,k);w.shape(n)}
+/* ---- what is written over the way in and over the way out ---- */
+let boards=null
+function mineSigns(dt){const S=got.S,P=S&&S.post,f=got.field,c=got.cam;if(!W.MINEFILE||!P||typeof P.sign!=='function'||!f||!c)return;if(!boards)boards=[P.sign('เหมืองเพชร','ขุดหินเพชร'),P.sign('หมู่บ้านโคมลอย','วงวาปกลับ')];const at=f.place,off=P.view&&P.view.on
+ boards[0].show(dt,642.6,4.02,-3.95,at==='village'?hypot(c.position.x-642.6,c.position.z+3.95):99,at==='village'&&!off);const home=hypot(c.position.x-1800,c.position.z-30);boards[1].show(dt,1800,3.0,30,at==='mine'?home:99,at==='mine'&&!off&&home>4.6)}
+/* ---- the button: a pick, while a stone is near ---- */
+const pickFace={on:false,img:null,src:'',say:null}
+function pickButton(on){if(on===pickFace.on)return;const P_=W.PAD,b=P_&&P_.button&&P_.button('hit'),i=b&&b.querySelector('.face img');if(!i)return;pickFace.on=on;if(on){pickFace.src=i.src;pickFace.say=b.getAttribute('aria-label');i.src=pickPic_();b.setAttribute('aria-label','ขุดหินเพชร')}else{i.src=pickFace.src;pickFace.say===null?b.removeAttribute('aria-label'):b.setAttribute('aria-label',pickFace.say)}b.classList.toggle('digs',on)}
+const pickPic_=()=>W.MINEFILE&&W.MINEFILE.button||''
+/* ---- the door to the mine calls: everything is made ready while the painting is still up ---- */
+W.realmMiner=async M=>{await kit_();digActs();digTold();const m=heroMiner();if(!m||!got.r||!got.cam)return;m.mesh.visible=m.ink.visible=true;M.came=()=>{for(const t of [KIT.map,KIT.relief])if(got.r.initTexture)got.r.initTexture(t)};try{got.r.compile(got.scene,got.cam);M.came()}finally{m.mesh.visible=m.ink.visible=m.on}
+ M.left=()=>setTimeout(()=>{const M=MINE();if(KIT&&!(M&&M.shown)&&!(me_&&me_.on)){KIT.map.dispose();KIT.relief.dispose()}},1500)}
 /* ---- where the room opens. The front door (gate.js) keeps its steps: sign up, the code to keep, the name, the servers. When it asks for the name this room
    stands before its form and hands the name on to it; on the page with the servers there is a small button that opens the room again ---- */
 const door=W.realmDoor,TRY='romu.dress.try',mark=v=>{try{v?localStorage.setItem(TRY,String(Date.now())):localStorage.removeItem(TRY)}catch{}},wait=ms=>new Promise(q=>setTimeout(q,ms)),$=id=>document.getElementById(id)

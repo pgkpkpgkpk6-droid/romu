@@ -106,7 +106,7 @@ function live(dt,close){const d=off(at),here=P.x>300&&P.x<900,g=girl;if(!close&&
  wait-=dt;if(!close&&here&&d<5.2&&lastFar>=5.2&&wait<=0&&!G.busy()){g.greet();wait=14}lastFar=d
  if(reactT>0&&(reactT-=dt)<=0)g.mood('smile');g.frame(dt,to)}
 function serve(dt){const b=M.body;light(maid,true,b);b.root.visible=true;const turn=goal.az+(lies()?.18:.10),a=near(turn,b.root.rotation.y);b.root.rotation.y+=max(-2.2,min(2.2,a*3.4))*dt;b.frame(dt,eye.copy(cam.position))}
-const here_=o=>(o.isle?P.x>900:P.x>300&&P.x<900)&&o.here // the castle's island lies beyond 900
+const here_=o=>(o.isle?P.x>900&&P.x<1500:P.x>300&&P.x<900)&&o.here // the castle's island lies beyond 900
 let settled=0,gone=0
 function frame(dt){const in_=P.x>300&&P.x<900&&!document.body.classList.contains('loading')&&!document.body.classList.contains('gated');settled=in_?settled+dt:0;if(!asked&&settled>.9)fetchHer()
  // out in the fields her pictures leave the graphics chip; they go back by themselves when she is seen again

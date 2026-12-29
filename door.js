@@ -61,6 +61,7 @@ body.hud:not(.pc) #heroName{display:none}
 #road.loadMeadow .doorBar{height:12px;background:#e3eff8;border-radius:20px;box-shadow:0 0 0 3px #fff,0 2px 8px #56687988}
 #road.loadMeadow .doorBar i{inset:0 auto 0 0;width:calc(100% * var(--p));background:linear-gradient(#9fdfff,#62aff8);box-shadow:none}
 #road.loadMeadow #roadLine,#road.loadMeadow #roadPc{color:#304c78;text-shadow:0 1px 3px white,0 0 5px white;padding:0;font-weight:600}
+#road.loadMeadow.deep:not(.error) #roadLine,#road.loadMeadow.deep:not(.error) #roadPc{color:#fff;text-shadow:0 1px 2px #0a0d2c,0 0 6px #0a0d2c,0 0 12px #0a0d2c}
 #road.loadMeadow.error #roadLow{background:white;padding:14px;border-radius:14px}
 #road.loadMeadow.error #roadTip{color:#32384b;text-shadow:none}
 
@@ -143,7 +144,7 @@ api.lamp=LAMP
 // the game has really drawn: n pictures in a row without a long stop, or six seconds
 api.frames=(n,tell)=>new Promise(ok=>{let k=0,t=0;const t0=performance.now(),f=q=>{if(t){k=q-t<140?k+1:max(0,k-1)}t=q;tell&&tell(min(.98,k/n));if(k>=n||q-t0>6000)ok();else requestAnimationFrame(f)};requestAnimationFrame(f)})
 /* ---- the road: another painting each time, and a cat that walks along the bar ---- */
-const PLACES={town:{name:'หมู่บ้านโคมลอย',sub:'เทศกาลประจำแคว้น',note:'เมืองปลอดภัย'},field:{name:'ทุ่งกังหันลม',sub:'ระวังสไลม์',note:'ล่าสไลม์และราชา'},isle:{name:'ปราสาทกิลด์',sub:'เกาะลอยฟ้า',note:''}}
+const PLACES={town:{name:'หมู่บ้านโคมลอย',sub:'เทศกาลประจำแคว้น',note:'เมืองปลอดภัย'},field:{name:'ทุ่งกังหันลม',sub:'ระวังสไลม์',note:'ล่าสไลม์และราชา'},isle:{name:'ปราสาทกิลด์',sub:'เกาะลอยฟ้า',note:''},mine:{name:'เหมืองเพชร',sub:'ขุดหินเพชรใต้ภูเขา',note:''}}
 const TIPS=['ไปล่ากับ<b>ปาร์ตี้</b> ได้ EXP เต็มทุกคน แถมโบนัสอีก 10% ต่อเพื่อน 1 คน','เพื่อนล้มอยู่ ยืนข้าง ๆ สักครู่ ก็ช่วยให้ลุกขึ้นมาได้','แวะ<b>แคมป์ไฟ</b>ใต้ต้นซากุระใหญ่ในหมู่บ้าน ไปรวมปาร์ตี้กับเพื่อน','เก็บ<b>แร่ดาวตก</b>จากสไลม์ แล้วเอาไปให้ลุงบรูโน่ที่โรงตีเหล็กตีบวก','ตีบวกพลาด ของไม่พังและไม่ลดขั้น ครั้งต่อไปมีโอกาสติดมากขึ้น','ดาบที่ตีถึง <b>+7</b> จะเปล่งแสงสีฟ้า','ไป<b>ปราสาทกิลด์</b>ได้ทุกคน เหยียบวงวาปทางซ้ายของลานน้ำพุ','เหยียบ<b>วงวาป</b>ที่ซุ้มประตู จะไปโผล่ที่ทุ่งกังหันลมทันที','เดินชนของที่ตกอยู่ ของจะเข้า<b>กระเป๋า</b>ให้เอง','กดสกิลต่อกันครบ <b>4 ท่า</b> รอยฟันที่ค้างอยู่จะระเบิดพร้อมกัน','เปลี่ยนเวลาในเมืองเป็น<b>เช้า กลางวัน เย็น กลางคืน</b> ได้ในหน้าตั้งค่า','เครื่องร้อนหรือกระตุก ลองเลือก <b>30 เฟรม</b> ในหน้าตั้งค่า','ปุ่ม<b>วัด FPS</b> ในหน้าตั้งค่า บอกได้ว่าเครื่องนี้เล่นลื่นแค่ไหน']
 const road=$('div',{id:'road',className:'loadMeadow',hidden:true}),bg=$('img',{className:'bg',alt:''}),rn=$('div',{id:'roadName'}),rg=$('div',{id:'roadLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),rt=$('p',{id:'roadTip'}),rb=$('div',{className:'doorBar'},$('i')),rc=$('span',{id:'roadCat'}),rl=$('span',{textContent:'กำลังโหลดเกม…'}),rp=$('span',{id:'roadPc'}),low=$('div',{id:'roadLow'},rb,$('div',{id:'roadLine'},rl,rp),rt);rb.append(rc);road.append(bg,rn,rg,low);road.setAttribute('role','status');rc.style.setProperty('--cat',`url(${BOOT.cat})`);let booting=false,broken=false
 for(let i=0;i<9;i++){const m=$('i',{className:'mote'});for(const [k,v] of Object.entries({x:(i*37+9)%100+'%',w:9+i*5%9+'px',t:7+i*31%6+'s',d:-i*1.9+'s'}))m.style.setProperty('--'+k,v);road.append(m)}
@@ -156,7 +157,7 @@ function feet(on){clearInterval(foots);if(on)foots=setInterval(()=>{step=(step+1
 async function fade(){road.style.pointerEvents='none';road.style.transition='opacity .5s';road.style.opacity='0';await wait(520);if(booting)return;road.hidden=true;feet(false)}
 const loadArt={k:'m',src:'field-load.webp?v=23efbee7'}
 api.road=async(where,work,least=1500)=>{
- const town=where==='town';const first_=!!state;if(first_)mark(1);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(loadArt);scene(where);rl.textContent=town?'กำลังเข้าเมือง…':'กำลังเดินทาง…';document.body.classList.add('loading')
+ const town=where==='town';const first_=!!state;if(first_)mark(1);road.style.pointerEvents='';road.style.transition='none';road.style.opacity='0';road.hidden=false;picture(where==='mine'&&window.MINEFILE&&MINEFILE.load?{k:'m',src:MINEFILE.load}:loadArt);road.classList.toggle('deep',where==='mine'&&!!window.MINEFILE);scene(where);rl.textContent=town?'กำลังเข้าเมือง…':'กำลังเดินทาง…';document.body.classList.add('loading')
  await Promise.race([bg.decode?bg.decode().catch(()=>{}):0,wait(1500)]);void road.offsetWidth;road.style.transition='opacity .22s';road.style.opacity='1';feet(false);const t0=performance.now()
  await wait(260);if(state){state='';el.hidden=true;dark();await wait(220)} // the title gives its memory back before the world is drawn
  let done=0;const tell=v=>{done=max(done,v)},job=Promise.resolve(work?work(tell):0).catch(e=>console.error(e)).then(()=>{done=1})
