@@ -677,7 +677,7 @@ const skillState=(()=>{
   const vital={hp:100,max:100,quiet:9,downT:0},heroMark={x:0,y:0,z:0,lane:0,lastNumber:-9999}
   const hpText=byId('hpText'),bossBar=byId('bossBar'),bossFill=byId('bossFill'),bossName=byId('bossName'),ouch=byId('ouch'),downBox=byId('down'),toast=byId('toast')
   const maxHp=()=>Math.round((100+12*(level-1))*(S.refine?S.refine.hp():1)) // refined clothes give more on top
-  const chatting=()=>!byId('talkPanel').hidden
+  const chatting=()=>!byId('talkPanel').hidden||!!(S.chart&&S.chart.calm)
   function paintHp(){
     vital.max=maxHp();vital.hp=clamp(vital.hp,0,vital.max)
     const u=vital.hp/vital.max
@@ -2079,7 +2079,7 @@ async function speedTest(){const pw=CB.power,card=benchCard;if(samplingDisplay||
 }
 // the settings window. The world stands still behind it; now and then its picture is drawn again
 let stillFor=0
-const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen)||!!(S.redeem&&S.redeem.isOpen)||!!(S.party&&S.party.isOpen) // the lens is at the post house
+const away=()=>!!(S.post&&S.post.view.on)||!!(S.mail&&S.mail.isOpen)||!!(S.guild&&S.guild.isOpen)||!!(S.refine&&S.refine.isOpen)||!!(S.redeem&&S.redeem.isOpen)||!!(S.party&&S.party.isOpen)||!!(S.chart&&S.chart.isOpen) // the lens is at the post house
 const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const MOST_=()=>{let v=null;try{v=localStorage.getItem('romu.most')}catch{}return v===null?window.realmLight?6:14:+v}
 const menu=makeSettings({
@@ -2177,7 +2177,7 @@ r.domElement.addEventListener('click',()=>{if(auto.on&&performance.now()-dragAt>
 /* ---- the screen ---- */
 const inTown=()=>P.x>300&&P.x<900,hudHero={x:0,z:0,yaw:0,look:0},hudMaid={get x(){return inTown()?maidX:field.door().x},get z(){return inTown()?maidZ:field.door().z},get name(){return inTown()?'เมด':'วงวาปไปหมู่บ้าน (เมดรออยู่ข้างใน)'}},NO=[0,1]
 const hud=S.hud=makeHud({say:(t,ms)=>CB.say(t,ms),chime:()=>CB.chime(),name:()=>gate&&gate.name||'นักดาบ',level:()=>CB.levelNow(),coins:()=>CB.coinsNow(),
- map:()=>{if(!P.down&&!CB.power.measuring)switchView(true)},held:()=>vista||menu.isOpen||bag.isOpen||away()||P.down||CB.power.measuring||!document.getElementById('talkPanel').hidden,
+ map:()=>{if(P.down||CB.power.measuring)return;if(S.openChart)S.openChart();else switchView(true)},held:()=>vista||menu.isOpen||bag.isOpen||away()||P.down||CB.power.measuring||!document.getElementById('talkPanel').hidden,
  award:n=>CB.award(n),shot(){drawWorld();return r.domElement},
  pause(on){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;if(on){window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true}else clock.getDelta()},
  skill(k,on){if(k==='atk'){stickAttack=on&&!P.down;if(on){auto.set(false);CB.IN.atk=true}}else if(on){auto.beat=0;if(k==='jump')P.jump=true;else CB.IN[k]=true}},cool:k=>k in S.cd?[S.cd[k],CB.ACT[k].cd]:NO,cuts:()=>S.edge.hang,
@@ -2357,7 +2357,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
   give(g){if(g.coin)CB.gain(g.coin);if(g.star)S.bag.add('star',g.star);for(const k of ['crown','ore','red','blue'])if(g[k])S.bag.add(k,g[k]);if(g.gem)CB.award(g.gem)},sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,
   busy:()=>shut()||talk.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen,opened:()=>S.post.enter('mail'),closed:()=>S.post.exit(),girl:()=>S.post.fetch(),say:t=>S.post.say(t),cheer:()=>S.post.cheer()})
  S.post=makePost({plaza,T,s,cam,r,P,field,wrap:seeThrough,veilB,glass:r.domElement,talk,name:()=>gate&&gate.name||'นักเดินทาง',waiting:()=>S.mail.waiting,gifts:()=>S.mail.gifts,busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||!!(S.redeem&&S.redeem.isOpen)||!!S.act,stop,maid:{x:maidX,z:maidZ,body:maid,frame:dt=>maidFrame(dt),says:()=>maidSay.m.visible},fast:()=>frameCap===60,
-  walkTo:S.walkTo=w=>{auto.set(false);const way=route(w),go=i=>{const p=way[i],end=i===way.length-1;S.walk={x:p.x,z:p.z,stop:end?w.stop:.35,wild:w.wild,then:()=>end?w.then():go(i+1),t:0,stuck:0,most:6+hypot(p.x-P.x,p.z-P.z)/2}};go(0)},back(){hero.visible=shade.visible=true;stick=[0,0];keys={};clock.getDelta()}})
+  walkTo:S.walkTo=w=>{auto.set(false);const way=w.way||route(w),go=i=>{const p=way[i],end=i===way.length-1;S.walk={x:p.x,z:p.z,stop:end?w.stop:.35,wild:w.wild,then:()=>end?w.then():go(i+1),t:0,stuck:0,most:6+hypot(p.x-P.x,p.z-P.z)/2}};go(0)},back(){hero.visible=shade.visible=true;stick=[0,0];keys={};clock.getDelta()}})
  // the guild: its window looks at the banner court, and he stands there in it
  S.guild=makeGuild({icon:k=>pictures[k],coins:()=>CB.coinsNow(),crowns:()=>S.bag.have.crown||0,level:()=>CB.levelNow(),who:()=>{try{return JSON.parse(localStorage.getItem('nine.ids')).now||''}catch{return ''}},
   give(g){if(g.coin)CB.gain(g.coin);if(g.star)S.bag.add('star',g.star);if(g.crown)S.bag.add('crown',g.crown)},spend(c,k){if(c)CB.gain(-c);if(k)S.bag.take('crown',k)},sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,
@@ -2401,7 +2401,16 @@ if(window.makePost&&!document.body.classList.contains('pc')){
    if(at==='reef'&&field.reef&&field.reef.zone){const z=field.reef.zone(P.x,P.z);if(z===(S.zone||0))S.zoneT=0;else if((S.zoneT=(S.zoneT||0)+dt)>.8){S.zone=z;S.zoneT=0;const w=S.zones||(S.zones={}),n=performance.now();if(!(n-w[z]<40000)&&!(S.fish&&S.fish.lord.awake)){w[z]=n;field.tell(...field.reef.places[z])}}}else S.zone=0}}
   S.camp=makeCamp({T,s,cam,r,P,field,post:S.post,mates:S.mates,box:()=>S.party.box(),open:()=>S.party.open(),dusk:()=>field.hours.U.lamp.value,air:()=>S.forge&&S.forge.air,crack:v=>SFX.far(v,()=>SFX.crackle()),me:k=>{soul.stop();soul.gest=null;if(k)soul.play(k)}});S.post.folk.push(S.camp)
   S.party=makeParty({icon:k=>pictures[k],moving:()=>hypot(stick[0],stick[1])>.15||stickAttack||!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD),S,P,cam,field,link:S.link,mates:S.mates,share:S.share,camp:S.camp,T,H,me,faces:()=>santa.faces,say:(t,ms)=>CB.say(t,ms),sound:()=>SFX.tools,chime:()=>CB.chime(),name:()=>gate&&gate.name||'',busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen||!!S.act||S.post.view.on,away:()=>vista||!!(gate&&gate.isOpen),stop,crest:window.realmCrest,
-   opened(){stop();S.post.enter('party',S.camp)},closed(){S.post.exit()},signup:()=>gate.open('up'),walk:w=>{S.walkTo(w)},glass:r.domElement,travel(at){const a=Math.random()*6.283,o=.9+.7*Math.random(),dx=sin(a)*o,dz=cos(a)*o*.7,w=at==='field'?{to:'meadow',x:dx,z:47.6+dz,yaw:pi,name:'ทุ่งกังหันลม',sub:'ไปหาเพื่อน'}:at==='isle'?field.toCastle():at==='mine'?{...field.toMine(),x:1800+dx,z:26.6+dz}:at==='reef'?{...field.toReef(),x:2400+dx,z:128.4+dz}:{to:'village',x:608.7+dx,z:-35.4+dz,yaw:0,name:'หมู่บ้านโคมลอย',sub:'ไปหาเพื่อน'};S.goto=w},revive:()=>CB.revive(),down:()=>P.down})}}
+   opened(){stop();S.post.enter('party',S.camp)},closed(){S.post.exit()},signup:()=>gate.open('up'),walk:w=>{S.walkTo(w)},glass:r.domElement,travel(at){const a=Math.random()*6.283,o=.9+.7*Math.random(),dx=sin(a)*o,dz=cos(a)*o*.7,w=at==='field'?{to:'meadow',x:dx,z:47.6+dz,yaw:pi,name:'ทุ่งกังหันลม',sub:'ไปหาเพื่อน'}:at==='isle'?field.toCastle():at==='mine'?{...field.toMine(),x:1800+dx,z:26.6+dz}:at==='reef'?{...field.toReef(),x:2400+dx,z:128.4+dz}:{to:'village',x:608.7+dx,z:-35.4+dz,yaw:0,name:'หมู่บ้านโคมลอย',sub:'ไปหาเพื่อน'};S.goto=w},revive:()=>CB.revive(),down:()=>P.down})}
+ // the big map (chart.js): fetched a little after the game has begun, or at the first touch on the dial
+ if(window.CHARTFILE){let coming=null;const fetchChart=()=>coming||=new Promise((ok,no)=>{const e=document.createElement('script');e.src=CHARTFILE.code;e.async=true;e.onload=()=>{e.remove();try{S.chart=window.makeChart({files:window.CHARTFILE,P,field,H,route,level:()=>CB.levelNow(),has:k=>k==='isle'?!!window.ISLEFILE:k==='mine'?!!window.MINEFILE:k==='reef'?!!window.REEFFILE:true,
+   fish:()=>S.fish&&field.place==='reef'?S.fish.list:null,slimes:()=>field.place==='reef'?null:S.targets,nodes:()=>field.mine&&field.place==='mine'?field.mine.nodes:null,folk:()=>S.post?S.post.folk:[],shop:{x:shopX,z:shopZ},
+   friends(){const d=S.party?S.party.dots():[],o=[];let i=0;if(S.mates)for(const m of S.mates.list.values()){if(m.ghost)continue;const q=d[i++];o.push({id:m.pid,x:m.x,z:m.z,name:m.name||'',hue:q&&q.hue})}return o},
+   walk:w=>S.walkTo(w),now:()=>S.walk||null,end(){S.walk=null},off(){auto.set(false)},meet:f=>S.post.walk(f),view:()=>switchView(true),say:(t,ms)=>CB.say(t,ms),sound:()=>SFX.tools,fighting:()=>auto.on,
+   look(o){if(!S.act)P.yaw=Math.atan2(o.x-P.x,o.z-P.z);turnTo=Math.atan2(o.x-P.x,o.z-P.z)+pi;turnAt=dragAt=performance.now()},
+   held:()=>vista||menu.isOpen||bag.isOpen||hud.isOpen||away()||P.down||CB.power.measuring||field.travelling||fashion.open||!!(gate&&gate.isOpen)||!document.getElementById('talkPanel').hidden,gone:()=>vista||menu.isOpen||bag.isOpen||!!(S.post&&S.post.view.on)||!!(gate&&gate.isOpen),
+   pause(){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true},resume(){stick=[0,0];keys={}}});ok(S.chart)}catch(q){no(q)}};e.onerror=()=>{e.remove();coming=null;no(Error('chart'))};document.head.append(e)})
+  S.openChart=()=>{if(S.chart)return S.chart.open();fetchChart().then(c=>c.open(),q=>{console.warn('chart',q);switchView(true)})};setTimeout(()=>fetchChart().catch(()=>{}),4200)}}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
   touches.clear();previousTap=0;stick=[0,0];keys={};knob.style.transform=''
@@ -3018,7 +3027,7 @@ function tick(now){
 if(!document.hidden&&!samplingDisplay)observeFrame(now)
 if(document.hidden||samplingDisplay||tooSoon(now)||window.realmRenew?.busy){requestAnimationFrame(tick);return}
 ascension.frame();if(S.rate)S.rate.tick(now)
-if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.post?.view.on||CB.power.measuring)runLast=0
+if(document.hidden||menu.isOpen||hud.isOpen||bag.isOpen||vista||S.chart?.isOpen||S.post?.view.on||CB.power.measuring)runLast=0
 let raw=min(.05,clock.getDelta()),dt=raw
 if(quayFishing(now??performance.now(),raw)){runLast=0;requestAnimationFrame(tick);return}
 if(fashion.open){runLast=0;fashion.frame(raw);requestAnimationFrame(tick);return}
@@ -3028,7 +3037,7 @@ if(S.post&&S.post.view.on){ // with Letty: the village lives on, he stands and w
  mochiRide.off();const o=S.post;worldClock+=raw;time+=raw;if(o.tick(raw)){field.frame(worldClock,o.view.with.isle?o.view.with:o.at);if(S.mates)S.mates.frame(raw,{x:o.view.with.x,z:o.view.with.z,r:o.view.with.camp?17:7});const there=o.view.k<.5&&!o.view.cut,st=o.view.with.stage&&o.view.k>.5?o.view.with.stage():null;hero.visible=shade.visible=there||!!st;if(st){hero.position.set(st.x,st.y,st.z);hero.rotation.set(0,st.yaw,0);if(!o.placed){o.placed=true;soul.yaw=st.yaw;soul.spinYaw=0}shade.position.set(st.x,st.y+.02,st.z);shade.rotation.set(0,0,0);heroLens.position.copy(cam.position);posing(raw)}else if(there){heroLens.position.set(o.at.x,1.5,o.at.z);posing(raw)}if(S.party)S.party.frame(raw);sky.position.copy(cam.position);drawWorld()}
  requestAnimationFrame(tick);return}
 if(S.post)S.post.placed=false
-worldClock+=raw;if(!vista&&!field.travelling){if(touchBudget)tuneMobile(raw);else field.tune(raw,frameCap,picture.level,window.realmLight)}if(CB.power.ready&&!vista)CB.power.fx.frameTime(raw*1000,1000/(rafLimit===30?30:frameCap))
+worldClock+=raw;if(!vista&&!field.travelling&&!S.chart?.solid){if(touchBudget)tuneMobile(raw);else field.tune(raw,frameCap,picture.level,window.realmLight)}if(CB.power.ready&&!vista&&!S.chart?.solid)CB.power.fx.frameTime(raw*1000,1000/(rafLimit===30?30:frameCap))
 hero.rotation.x=0
 if(P.down){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false}
 if(vista){mochiRide.off();if(!(gate&&gate.isOpen))wideView(worldClock);requestAnimationFrame(tick);return}
@@ -3105,6 +3114,7 @@ if(window.realmChat.speaking)window.realmChat.place(speechPoint.copy(p).addScale
 if(S.plate)S.plate.frame(raw,p,0)
 if(S.party)S.party.frame(raw)
 padFrame(raw)
+if(S.chart){S.chart.frame(raw);if(S.chart.solid){if(!dead)requestAnimationFrame(tick);return}}
 {const fx=CB.skillFx,body=S.name==='dash'&&fx.gone;hero.visible=!body||fx.flick!==null;shade.visible=!body
  if(body&&fx.flick!==null){const a=S.yaw0+[2.5,-.9,.75,-2.4][fx.flick],q=1.9;p.set(S.zx+sin(a)*q,H(S.zx+sin(a)*q,S.zz+cos(a)*q),S.zz+cos(a)*q);hero.rotation.y=a+pi;hero.updateMatrixWorld(true)}}
 sky.position.copy(cam.position);dressLight()
