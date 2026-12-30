@@ -449,7 +449,7 @@ return {active:()=>!panel.hidden,close}
 
 for(const [k,t,i] of [['all','ทั้งหมด','all'],['head','หมวก','head'],['wear','สวมใส่','body'],['weapon','อาวุธ','weapon'],['use','ของใช้','use']]){const b=el('button',{type:'button',innerHTML:svg(i),title:t});b.setAttribute('role','radio');b.setAttribute('aria-label',t);b.dataset.k=k;b.onclick=()=>{kind=k;cells.scrollTop=0;const l=list();if(!l.includes(pick))pick=l[0]||null;paint(true)};kinds.append(b)}
 kinds.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const L=[...kinds.children].filter(b=>b.style.display!=="none"),n=L[(L.indexOf(document.activeElement)+d+L.length)%L.length];n.click();n.focus()}
-for(const [k,t,x,y] of SLOT){const b=el('button',{type:'button',className:'worn'});b.dataset.s=k;b.style.left=x+'%';b.style.top=y+'%';b.onclick=()=>{if(k==='weapon'&&!canSword())return;const it=ORDER.find(i=>ITEM[i].slot===k&&wearing(i));pick=it||(k==='head'?'santa':'slot:'+k);if(ITEM[pick]&&!list().includes(pick))kind='all';paint();cells.scrollTop=0};stage.append(b)}
+for(const [k,t,x,y] of SLOT){const b=el('button',{type:'button',className:'worn'});b.dataset.s=k;b.style.left=x+'%';b.style.top=y+'%';b.onclick=()=>{if(k==='weapon'&&!canSword())return;const it=ORDER.find(i=>ITEM[i].slot===k&&wearing(i));pick=it||(k==='head'?'santa':'slot:'+k);read112(it);if(ITEM[pick]&&!list().includes(pick))kind='all';paint();cells.scrollTop=0};stage.append(b)}
 for(const [dir,x] of [[-1,30],[1,75]]){
  const b=el('button',{type:'button',className:'turn89',textContent:dir<0?'↶':'↷'})
  b.style.left=x+'%';b.setAttribute('aria-label',dir<0?'หมุนซ้าย':'หมุนขวา')
@@ -476,23 +476,28 @@ function paint(fly=false){
 }else{b.replaceChildren();delete b.dataset.equipped}
 b.setAttribute('aria-label',t+' '+(it?ITEM[it].name:'ว่าง'));b.setAttribute('aria-pressed',ITEM[pick]?.slot===s||pick==='slot:'+s)}
  const at=document.activeElement?.dataset?.id;cells.textContent=''
- L.forEach((k,i)=>{const t=ITEM[k],b=el('button',{type:'button',className:'cell'}),n=count(k);b.dataset.id=k;b.dataset.r=t.rank;tint(b,RANK[t.rank][1]);b.style.setProperty('--i',i);if(!fly)b.style.animation='none';b.innerHTML=`<img alt="" src="${pic90(k)}">`+(t.type!=='wear'?`<b>${n}</b>`:plus[k]?`<b class="plus t${plus[k]>=10?3:plus[k]>=7?2:1}">+${plus[k]}</b>`:'')+(wearing(k)?`<i>${svg(t.slot,2.200)}</i>`:'')+(fresh.has(k)?'<u></u>':'');b.setAttribute('aria-pressed',pick===k);b.setAttribute('aria-label',t.name+plusOf(k)+(t.type!=='wear'?' '+n+' ชิ้น':wearing(k)?' ใส่อยู่':''));b.onclick=()=>{if(!allowed(k))return;pick=k;if(fresh.delete(k)){save();badge()}if(t.slot==='head'||(t.slot==='weapon'&&!wearing(k)))act();else paint()};cells.append(b);if(at===k)b.focus({preventScroll:true})})
+ L.forEach((k,i)=>{const t=ITEM[k],b=el('button',{type:'button',className:'cell'}),n=count(k);b.dataset.id=k;b.dataset.r=t.rank;tint(b,RANK[t.rank][1]);b.style.setProperty('--i',i);if(!fly)b.style.animation='none';b.innerHTML=`<img alt="" src="${pic90(k)}">`+(t.type!=='wear'?`<b>${n}</b>`:plus[k]?`<b class="plus t${plus[k]>=10?3:plus[k]>=7?2:1}">+${plus[k]}</b>`:'')+(wearing(k)?`<i>${svg(t.slot,2.200)}</i>`:'')+(fresh.has(k)?'<u></u>':'');b.setAttribute('aria-pressed',pick===k);b.setAttribute('aria-label',t.name+plusOf(k)+(t.type!=='wear'?' '+n+' ชิ้น':wearing(k)?' ใส่อยู่':''));b.onclick=()=>{if(!allowed(k))return;pick=k;read112(k);if(fresh.delete(k)){save();badge()}if(t.slot==='head'||(t.slot==='weapon'&&!wearing(k)))act();else paint()};cells.append(b);if(at===k)b.focus({preventScroll:true})})
  for(let i=L.length;i<CELLS;i++)cells.append(el('div',{className:'cell'}))
  card();status()
  const info=tell.querySelector('h3'),desc=tell.querySelector('p')
- tell.classList.remove('expanded')
+ tell.classList.remove('expanded','over112')
  if(info&&desc){
  const b=el('button',{type:'button',className:'info89',textContent:'ⓘ'})
  b.setAttribute('aria-label','รายละเอียดไอเทม');b.setAttribute('aria-expanded','false')
- const toggle=()=>b.setAttribute('aria-expanded',String(tell.classList.toggle('expanded')))
+ const toggle=()=>{const on=tell.classList.toggle('expanded');if(!on)reading=null;b.setAttribute('aria-expanded',String(on))}
+ if(reading&&reading===pick){const c=cells.querySelector('[data-id="'+pick+'"]');toggle();if(c&&c.offsetTop+c.offsetHeight/2-cells.scrollTop>cells.clientHeight*.5)tell.classList.add('over112')}
  b.onclick=toggle;desc.onclick=toggle;info.after(b);info.onclick=toggle
  }
 }
+// phones: the words about a thing one wears open by themselves when it is touched; first what it adds, then the rest. Where the thing lies in the lower rows they stand over the upper ones, so that it stays in sight
+let reading=null;const ADDS={weapon:'พลังโจมตี',body:'เลือดสูงสุด',head:'โอกาสคริติคอล'},read112=k=>{reading=PH&&ITEM[k]?.type==='wear'?k:null}
+if(PH)document.head.append(el('style',{textContent:`#bagWin .adds112{display:block;margin-bottom:3px;font-size:1.14em;font-weight:800;line-height:1.3;color:#c0162b}html #bagWin .tell.expanded p{line-height:1.42;cursor:pointer}
+html #bagWin .tell.expanded.over112 p{bottom:auto;top:-59.500vh;top:-59.500cqh;padding:26px 10px 10px}html #bagWin .tell.expanded.over112 h3 span{bottom:auto;top:calc(-59.500vh + 5px);top:calc(-59.500cqh + 5px)}@media(orientation:portrait){html #bagWin .tell.expanded.over112 p{top:-31.500cqh}html #bagWin .tell.expanded.over112 h3 span{top:calc(-31.500cqh + 5px)}}`}))
 function card(){
  const t=ITEM[pick];{const q=t?RANK[t.rank][1]:'#a9c0de';tell.style.setProperty('--hue',q);tell.style.setProperty('--t',[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)).join(' '))}
  if(!t){const s=SLOT.find(q=>'slot:'+q[0]===pick);tell.innerHTML=`<div class="none">${svg(s?s[0]:'bag')}</div><h3>${s?'ช่อง'+s[1]:'ยังไม่มีของ'}</h3><p>${s?'ยังไม่มีของสำหรับช่องนี้':'ปราบสไลม์แล้วเดินชนของที่ตกพื้น ของจะเข้ากระเป๋าเอง'}</p>`;return}
  const on=t.type==='wear'&&wearing(pick),full=pick==='crown'&&api.hp().now>=api.hp().max,only=on&&(t.slot==='body'||t.slot==='weapon'),gain=api.gain&&t.type==='wear'?api.gain(pick):''
- tell.innerHTML=`<img alt="" src="${pic90(pick)}"><h3>${t.name}${plusOf(pick)}<span>${RANK[t.rank][0]}</span></h3><p>${t.text}${gain?' <b class="gain">'+gain+'</b>':''}</p><button type="button" class="doit${on?' off':''}"${full||only?' disabled':''}>${t.gem?'ไปเหมืองเพชร':t.type==='mat'?'ไปหาช่างตีเหล็ก':t.type==='use'?full?'เลือดเต็มอยู่แล้ว':'ใช้ 1 ชิ้น':only?t.slot==='body'?'ใส่อยู่':'ถืออยู่':on?'ถอดออก':'สวมใส่'}</button>`
+ tell.innerHTML=`<img alt="" src="${pic90(pick)}"><h3>${t.name}${plusOf(pick)}<span>${RANK[t.rank][0]}</span></h3><p>${PH&&t.type==='wear'&&api.gain?`<b class="adds112">${gain?'เพิ่ม'+gain:'ตีบวกแล้วจะเพิ่ม'+ADDS[t.slot]}</b>${t.text}`:t.text+(gain?' <b class="gain">'+gain+'</b>':'')}</p><button type="button" class="doit${on?' off':''}"${full||only?' disabled':''}>${t.gem?'ไปเหมืองเพชร':t.type==='mat'?'ไปหาช่างตีเหล็ก':t.type==='use'?full?'เลือดเต็มอยู่แล้ว':'ใช้ 1 ชิ้น':only?t.slot==='body'?'ใส่อยู่':'ถืออยู่':on?'ถอดออก':'สวมใส่'}</button>`
  if(t.flask&&api.flask){const F=api.flask(),w=Math.ceil(F.left(pick)),no=F.why(pick),d=tell.querySelector('.doit');d.textContent=w>0?`รออีก ${w} วิ`:no||'ดื่ม 1 ขวด';d.disabled=w>0||!!no}
  const action=tell.querySelector('.doit');action.onclick=act
 }
@@ -506,7 +511,7 @@ let shown=''
 function status(){const h=api.hp(),p=Math.ceil(api.power()),L=[api.name()+' Lv.'+api.level(),'เลือด '+Math.ceil(h.now)+'/'+h.max,...(p>0?['พลัง ×1.5 · '+p+' วิ']:[])];if(L.join()===shown)return;shown=L.join();who.style.setProperty('--hp',Math.max(0,Math.min(1,h.now/h.max)).toFixed(3));who.replaceChildren(...L.map((t,i)=>el('span',{textContent:t,className:i>1?'hot':''})))}
 // the world as it was, kept as one soft picture behind the window
 function behind(){cells.scrollTop=0}
-function show(){if(open||api.busy())return;open=true;api.opened();const l=ORDER.filter(k=>allowed(k)&&count(k)>0);kind='all';pick=l.find(k=>fresh.has(k))||l[0]||null;spin=.42;api.shown&&api.shown();behind();win.hidden=false;cells.scrollTop=0;button.setAttribute('aria-expanded','true');if(pick&&fresh.delete(pick)){save();badge()}paint(true);frame(0);$('.bagCard').focus({preventScroll:true});api.chime('open')}
+function show(){if(open||api.busy())return;open=true;api.opened();const l=ORDER.filter(k=>allowed(k)&&count(k)>0);kind='all';pick=l.find(k=>fresh.has(k))||l[0]||null;spin=.42;reading=null;api.shown&&api.shown();behind();win.hidden=false;cells.scrollTop=0;button.setAttribute('aria-expanded','true');if(pick&&fresh.delete(pick)){save();badge()}paint(true);frame(0);$('.bagCard').focus({preventScroll:true});api.chime('open')}
 function hide(){if(!open)return;if(daily101.active()){daily101.close();return}if(store98.active()){store98.close();return}open=false;if(win.contains(document.activeElement))document.activeElement.blur();win.hidden=true;button.setAttribute('aria-expanded','false');api.closed();button.blur()}
 let owed=0
 function frame(dt){if(daily101.active()||store98.active())return; // he stands on the dial and breathes; thirty pictures a second are enough
