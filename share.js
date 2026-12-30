@@ -62,15 +62,16 @@ api.puppet=(t,dt)=>{if(t.rage>0)t.rage=max(0,t.rage-dt);if(t.anger>0)t.anger=max
  else{t.x=n.x;t.z=n.z;t.sq=st==='spit'?.12:st==='call'?.2+.1*sin(G.time()*30):st==='idle'?0:t.sq*exp(-6*dt);t.air=st==='idle'?.16*max(0,sin(G.time()*3+t.hx))**3:t.boss&&!t.awake?.2*max(0,sin(G.time()*2))**3:0}}
 /* ---- blows ---- */
 // mine, on a phone that follows: seen at once, counted by the other
-api.strike=(t,dmg,heavy,light,h)=>{const i=key(t);hits.push([i,dmg,(heavy?1:0)|(light?2:0),h&&h.loft?r2(h.loft):0,h&&h.hold?r2(h.hold):0,h&&h.down?r2(h.down):0]);mine.push([seq+1,i,dmg,performance.now()]);if(!light)CB.award(8);bar(t)}
+api.strike=(t,dmg,heavy,light,h)=>{const i=key(t);hits.push([i,dmg,(heavy?1:0)|(light?2:0)|(h&&h.burn?4:0),h&&h.loft?r2(h.loft):0,h&&h.hold?r2(h.hold):0,h&&h.down?r2(h.down):0]);mine.push([seq+1,i,dmg,performance.now()]);if(!light)CB.award(8);bar(t)}
 // mine, on the phone that thinks: the others see the number
-api.shown=(t,dmg,heavy,light)=>{if(api.on&&!api.follow)hits.push([key(t),dmg,(heavy?1:0)|(light?2:0),0,0,0])}
+api.shown=(t,dmg,heavy,light,h)=>{if(api.on&&!api.follow)hits.push([key(t),dmg,(heavy?1:0)|(light?2:0)|(h&&h.burn?4:0),0,0,0])}
+const EMBER={burn:1}
 /* ---- the wire ---- */
 link.listen('fight',(f,pid)=>{if(!f||typeof f!=='object')return;const m=mates.get(pid)
  if(f.u&&f.u===link.pid){if(P.down)G.rise(m?m.name:'เพื่อน');return}
  if(!api.on)return
  if(f.w&&!api.follow)full=true
- if(f.h&&Array.isArray(f.h)){for(const h of f.h.slice(0,24)){const t=S.targets[h[0]];if(!t||t.respawn>0||!(h[1]>0&&h[1]<20000))continue;if(!api.follow){t.killer=pid;t.prey=pid;t.own=false;W.trainHit(t,round(h[1]),!!(h[2]&1),!!(h[2]&2),m?of(m):W.ME);if(h[3]||h[4]||h[5])W.lift(t,{loft:h[3],hold:h[4],down:h[5]})}W.spatter(t,h[1],!!(h[2]&1))}if(!api.follow&&f.s)acks[pid]=f.s}
+ if(f.h&&Array.isArray(f.h)){for(const h of f.h.slice(0,24)){const t=S.targets[h[0]];if(!t||t.respawn>0||!(h[1]>0&&h[1]<20000))continue;if(h[2]&4&&S.boon)S.boon.burn(t,.9);if(!api.follow){t.killer=pid;t.prey=pid;t.own=false;W.trainHit(t,round(h[1]),!!(h[2]&1),!!(h[2]&2),m?of(m):W.ME,h[2]&4?EMBER:null);if(h[3]||h[4]||h[5])W.lift(t,{loft:h[3],hold:h[4],down:h[5]})}W.spatter(t,h[1],!!(h[2]&1))}if(!api.follow&&f.s)acks[pid]=f.s}
  if(pid!==link.host||!api.follow)return
  if(f.a&&f.a[link.pid]){const a=f.a[link.pid];mine=mine.filter(h=>h[0]>a)}
  if(f.all){asked=1e9;for(const c of f.all){const t=S.targets[c[0]];if(!t)continue;const dead=c[10]>0;if(dead){if(!(t.respawn>0)){t.far=true;W.unwarn(t.w);t.w=null;t.g.visible=false;t.mark.visible=false;t.anger=0}t.respawn=c[10]}else{if(t.respawn>0||t.lv!==c[7]||t.maxHp!==c[8])W.born(t);dress(t,c);W.nameTag(t);t.awake=!!c[13];be(t,c,hypot(t.x-c[1],t.z-c[2])>3)}}}

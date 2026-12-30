@@ -54,6 +54,7 @@ window.makeFish=function(G){
 const {T,scene,S,P,CB,reef,files,veilA,veilB,U,H,allowed,time,link,mates,away,cam}=G,W=CB.wild,SFX=W.sfx,V=T.Vector3,OX=reef.OX,NEAR=48,HELP=2.3,v0=new V()
 const bodies=window.makeFishBodies({T,reef,files,veilA,veilB,U}),pack=new T.Group();pack.name='fish';pack.visible=false;scene.add(pack)
 const tools=()=>SFX.tools,loud=(t,f)=>{const d=hypot(t.x-P.x,t.z-P.z),v=clamp(1.15-d/24);if(v>.05)SFX.far(v,f)}
+const EMBER={burn:1}
 /* ---- voices under water ---- all of them dull, with bubbles */
 const VOICE={blub(n=3,g=.16){const s=tools();if(!s)return;const t=s.now();for(let i=0;i<n;i++){const f=rr(220,520);s.tone(t+i*rr(.05,.11),.09,{f0:f,f1:f*rr(1.5,2.1),gain:g*rr(.5,1),attack:.012})}},
  snap(big){const s=tools();if(!s)return;const t=s.now();s.noise(t,big?.16:.07,{type:'bandpass',f0:big?1500:2600,f1:500,q:.9,gain:big?.75:.42,attack:.001});s.tone(t,big?.34:.12,{type:'triangle',f0:big?150:320,f1:big?40:110,gain:big?.85:.36,attack:.001});if(big){s.tone(t+.01,.10,{type:'square',f0:620,f1:240,gain:.10,attack:.001});s.noise(t+.04,.5,{type:'lowpass',f0:900,f1:90,q:.6,gain:.45,attack:.004})}},
@@ -342,11 +343,11 @@ const net=(()=>{const api={on:false,follow:false,n:1,level:1,bonus:1,lack:1};con
  api.puppet=(t,dt)=>{if(t.rage>0)t.rage=max(0,t.rage-dt);if(t.anger>0)t.anger=max(0,t.anger-dt);if(BUSY.includes(t.st)&&t.k){go(t,dt);if(!BUSY.includes(t.st)&&t.net){t.net.x=t.x;t.net.z=t.z}return}
   const F=FOLK[t.kind],n=t.net;if(t.st==='rest'&&t.blown&&t.pf>0){t.pf=max(0,t.pf-dt*.8);t.roll=t.pf>.12?sin(time()*15)*.35:0}else if(!BUSY.includes(t.st)){t.pf+=(0-t.pf)*(1-exp(-dt*2.4));t.roll*=exp(-6*dt);if(t.st!=='rest'){t.blown=0;t.stuck=0}}
   level(t,t.boss&&!t.awake?-.12+.05*sin(time()*.9):F.hover+.1*sin(time()*1.2+t.spin),dt,2.5);if(!n)return;const dx=n.x-t.x,dz=n.z-t.z,d=hypot(dx,dz),k=1-exp(-dt*6.5);t.x+=dx*k;t.z+=dz*k;t.want=n.yaw}
- api.strike=(t,dmg,heavy,light,h)=>{const i=key(t);if(i<0)return;hits.push([i,dmg,(heavy?1:0)|(light?2:0),h&&h.loft?r2(h.loft):0,h&&h.hold?r2(h.hold):0,h&&h.down?r2(h.down):0]);mine.push([seq+1,i,dmg,performance.now()]);if(!light)CB.award(8);life(t)}
- api.shown=(t,dmg,heavy,light)=>{if(api.on&&!api.follow&&key(t)>=0)hits.push([key(t),dmg,(heavy?1:0)|(light?2:0),0,0,0])}
+ api.strike=(t,dmg,heavy,light,h)=>{const i=key(t);if(i<0)return;hits.push([i,dmg,(heavy?1:0)|(light?2:0)|(h&&h.burn?4:0),h&&h.loft?r2(h.loft):0,h&&h.hold?r2(h.hold):0,h&&h.down?r2(h.down):0]);mine.push([seq+1,i,dmg,performance.now()]);if(!light)CB.award(8);life(t)}
+ api.shown=(t,dmg,heavy,light,h)=>{if(api.on&&!api.follow&&key(t)>=0)hits.push([key(t),dmg,(heavy?1:0)|(light?2:0)|(h&&h.burn?4:0),0,0,0])}
  if(link)link.listen('fight',(f0,pid)=>{const f=f0&&f0.sea;if(!f||typeof f!=='object')return;heard.set(pid,performance.now());if(!api.on)return;const m=mates.get(pid)
   if(f.w&&!api.follow)full=true
-  if(f.h&&Array.isArray(f.h)){for(const h of f.h.slice(0,24)){const t=FL[h[0]];if(!t||t.respawn>0||!(h[1]>0&&h[1]<20000))continue;if(!api.follow){t.killer=pid;t.prey=pid;t.own=false;W.trainHit(t,round(h[1]),!!(h[2]&1),!!(h[2]&2),m?of(m):W.ME);if(h[3]||h[4]||h[5])W.lift(t,{loft:h[3],hold:h[4],down:h[5]})}G.spatter(t,h[1],!!(h[2]&1))}if(!api.follow&&f.s)acks[pid]=f.s}
+  if(f.h&&Array.isArray(f.h)){for(const h of f.h.slice(0,24)){const t=FL[h[0]];if(!t||t.respawn>0||!(h[1]>0&&h[1]<20000))continue;if(h[2]&4&&S.boon)S.boon.burn(t,.9);if(!api.follow){t.killer=pid;t.prey=pid;t.own=false;W.trainHit(t,round(h[1]),!!(h[2]&1),!!(h[2]&2),m?of(m):W.ME,h[2]&4?EMBER:null);if(h[3]||h[4]||h[5])W.lift(t,{loft:h[3],hold:h[4],down:h[5]})}G.spatter(t,h[1],!!(h[2]&1))}if(!api.follow&&f.s)acks[pid]=f.s}
   if(pid!==boss_||!api.follow)return
   if(f.a&&f.a[link.pid]){const a=f.a[link.pid];mine=mine.filter(h=>h[0]>a)}
   if(f.all){asked=1e9;for(const c of f.all){const t=FL[c[0]];if(!t)continue;if(c[10]>0){if(!(t.respawn>0)){t.far=true;calm(t);t.g.visible=false;t.mark.visible=false;t.anger=0;t.quietEnd=1}t.respawn=c[10]}else{if(t.respawn>0||t.lv!==c[7]||t.maxHp!==c[8])W.born(t);dress(t,c);W.nameTag(t);t.awake=!!c[13];be(t,c,hypot(t.x-c[1],t.z-c[2])>3)}}}

@@ -340,6 +340,10 @@ const SFX=(()=>{
     far(v,f){soft_=Math.max(0,Math.min(1,v));try{f()}catch(e){}soft_=1},
     // wood that cracks in a fire
     crackle(){if(!ctx||muted)return;const t=now();for(let i=0;i<2+Math.random()*4;i++){const d=Math.random()*.22;noise(t+d,.018+.03*Math.random(),{type:'bandpass',f0:1800+Math.random()*3600,f1:900,q:2.4,gain:.10+.22*Math.random(),attack:.001})}noise(t,.5,{type:'lowpass',f0:420,f1:160,q:.5,gain:.05,attack:.12})},
+    // the gifts of refined things: a fire that catches, a skill given back, the shell that rings
+    kindle(){if(!ctx||muted)return;const t=now();noise(t,.34,{type:'bandpass',f0:620,f1:2300,q:.7,gain:.26,attack:.03});noise(t+.05,.5,{type:'lowpass',f0:520,f1:190,q:.5,gain:.16,attack:.08})},
+    again(){if(!ctx||muted)return;const t=now();[1318,1760,2637].forEach((f,i)=>tone(t+i*.055,.42,{type:'triangle',f0:f,f1:f*.997,gain:.060,attack:.004}))},
+    shell(){if(!ctx||muted)return;const t=now();[523,784,1046,1568].forEach((f,i)=>tone(t+i*.03,.95,{type:'sine',f0:f,f1:f*.998,gain:.075,attack:.006}));noise(t,.45,{type:'highpass',f0:3200,f1:7200,q:.6,gain:.07,attack:.06})},
     zap(){if(!ctx||muted)return;const t=now();noise(t,.10,{type:'highpass',f0:7600,f1:2600,q:.7,gain:.55,attack:.001});noise(t+.01,.42,{type:'bandpass',f0:3600,f1:420,q:1.1,gain:.50,attack:.002});tone(t,.22,{type:'sawtooth',f0:1500,f1:90,gain:.13,attack:.001});tone(t,.45,{f0:150,f1:42,gain:.5});for(let i=0;i<8;i++)noise(t+.04+Math.random()*.34,.035,{type:'highpass',f0:4200+Math.random()*3600,f1:2400,q:1.4,gain:.12+.14*Math.random(),attack:.001})},
     moonCut(){if(!ctx||muted)return;const t=now();noise(t,.52,{f0:700,f1:4200,q:1.6,gain:.42,attack:.12});noise(t+.18,.40,{f0:1200,f1:6400,q:2.2,gain:.30,attack:.08});[1318,1760,2349].forEach((f,i)=>tone(t+.10+i*.07,.55,{type:'triangle',f0:f,f1:f*.995,gain:.055,attack:.004}))},
     thunderCall(){if(!ctx||muted)return;const t=now();noise(t,.14,{type:'highpass',f0:9000,f1:2200,q:.6,gain:.62,attack:.001});noise(t+.02,1.1,{type:'lowpass',f0:2600,f1:130,q:.5,gain:.55,attack:.004});tone(t,.8,{f0:96,f1:34,gain:.45});for(let i=0;i<12;i++)noise(t+.10+Math.random()*.6,.04,{type:'highpass',f0:3800+Math.random()*4200,f1:2200,q:1.3,gain:.10+.12*Math.random(),attack:.001})},
@@ -782,7 +786,7 @@ const skillState=(()=>{
     const now=performance.now()
     target.lane=now-target.lastNumber<660?(target.lane+1)%3:0
     target.lastNumber=now
-    n.lane=target.lane;n.target=target;n.start=now;n.l=crit?945:800;n.duration=n.l
+    n.lane=target.lane;n.calm=false;n.target=target;n.start=now;n.l=crit?945:800;n.duration=n.l
     n.d.className='dn'+(crit?' crit':'')+(mate?' mate':'')
     n.d.innerHTML=String(v).split('').map(i=>digitArt[i]).join('')
     n.d.style.zIndex=crit?'2':mate?'0':'1'
@@ -801,7 +805,7 @@ const skillState=(()=>{
       const u=age/n.duration,side=[0,-1,1][n.lane]
       const bounce=sin(pi*min(1,age/245)),pop=1+.32*sin(pi*min(1,age/145))
       const x=clamp((_pv.x+1)*innerWidth*.5+unit*side*(1.96+u*.72),unit*1.65,innerWidth-unit*1.65)
-      const y=max(unit*1.65,(1-_pv.y)*innerHeight*.5-unit*(.94+u*3.2+.46*bounce))
+      const y=max(unit*1.65,(1-_pv.y)*innerHeight*.5-unit*(.94+u*(n.calm?.7:3.2)+.46*bounce))
       style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+pop+')'
       style.opacity=min(1,n.l/210)
     }
@@ -969,15 +973,15 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   }
 
   // what the red flask gives back, and a word over his head
-  function mend(n){const a=Math.max(0,Math.min(Math.round(n),Math.ceil(vital.max-vital.hp)));if(P.down)return 0;vital.hp=Math.min(vital.max,vital.hp+a);paintHp();if(a>0)over('+'+a,'heal');return a}
-  function over(text,cls){const n=num(heroMark,cls==='heal'?text:'0',false);n.d.className='dn '+cls;if(cls!=='heal')n.d.textContent=text}
+  function mend(n){const a=Math.max(0,Math.min(Math.round(n*(S.refine?S.refine.drink():1)),Math.ceil(vital.max-vital.hp)));if(P.down)return 0;vital.hp=Math.min(vital.max,vital.hp+a);paintHp();if(a>0)over('+'+a,'heal');return a}
+  function over(text,cls){const n=num(heroMark,cls==='heal'?text:'0',false);n.d.className='dn '+cls;if(cls!=='heal')n.d.textContent=text;if(cls==='boon114'){n.l=n.duration=1500;n.calm=true;n.lane=0}}
   // Damage to the hero. The leap skill and the blink pass over attacks.
   const reached=(x,z,r)=>hypot(bodyX()-x,bodyZ()-z)<r||S.slip>0&&hypot(S.dart.x0-x,S.dart.z0-z)<r
   function hurt(dmg,x,z){
     if(S.slip>0&&!P.down&&!(inv>0)){S.dart.slipped();return false}
     if(P.down||vital.guard>0||inv>0||angel.grace>.1||skillFx.gone||S.name==='dash'&&S.t<1.5||S.rootY>.7||chatting())return false
-    const d=Math.max(1,Math.round(dmg*(.9+Math.random()*.2)))
-    vital.hp-=d;vital.quiet=0;inv=1.05
+    const d=Math.max(1,Math.round(dmg*(.9+Math.random()*.2)*(S.refine?S.refine.ward():1)))
+    vital.hp-=d;vital.quiet=0;inv=1.05;if(S.boon&&vital.hp<=vital.max*.25&&S.refine.shield()){vital.hp=Math.max(vital.hp,Math.ceil(vital.max*.12));vital.guard=3;S.boon.shell(3);SFX.shell&&SFX.shell();setTimeout(()=>over('โล่กันตาย!','boon114'),260)}
     num(heroMark,d,false);FX.nums.forEach(n=>{if(n.target===heroMark)n.d.classList.add('ow')})
     SFX.hurt();soul.hurt(P.x-x,P.z-z,.7+3.2*d/vital.max);S.link&&S.link.act('h',+(P.x-x).toFixed(2),+(P.z-z).toFixed(2),+(.7+3.2*d/vital.max).toFixed(2));S.shake=Math.max(S.shake,.3);ouch.classList.remove('show');void ouch.offsetWidth;ouch.classList.add('show')
     if(!S.act){const a=Math.atan2(P.x-x,P.z-z);for(let i=0;i<4;i++){const nx=P.x+sin(a)*.14,nz=P.z+cos(a)*.14;if(hitCol(nx,nz,.3)||abs(TY(nx,nz)-P.y)>.3)break;P.x=nx;P.z=nz}P.y=TY(P.x,P.z)}
@@ -1270,12 +1274,12 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   }
   // twice in a fight the king lets hearts fall
   function spill(t){if(t.boss&&t.drops<2&&t.hp>0&&t.hp<t.maxHp*(t.drops?.35:.68)){t.drops++;const a=Math.atan2(P.x-t.x,P.z-t.z)+1.3;dropHeart(t.x+sin(a)*3.4,t.z+cos(a)*3.4,.3)}}
-  function trainHit(t,dmg,heavy,light,by=ME,h=null){
-    const sh=shared();if(sh&&by===ME){if(sh.follow){sh.strike(t,dmg,heavy,light,h);return}sh.shown(t,dmg,heavy,light);t.prey=0;t.own=true;t.killer=S.link.pid}
+  function trainHit(t,dmg,heavy,light,by=ME,h=null){const ember=!!(h&&h.burn);
+    const sh=shared();if(sh&&by===ME){if(sh.follow){sh.strike(t,dmg,heavy,light,h);return}sh.shown(t,dmg,heavy,light,h);t.prey=0;t.own=true;t.killer=S.link.pid}
     t.hp=Math.max(0,t.hp-dmg);t.hpBar.scale.x=Math.max(.001,t.hp/t.maxHp);t.hpBar.position.x=(t.hpBar.scale.x-1)*.5
     if(t.hp===0){die(t);return}
     if(!light&&by===ME)award(8);enrage(t);spill(t)
-    if(!t.boss&&!by.down){
+    if(!t.boss&&!by.down&&!ember){
       const a=Math.atan2(t.x-by.x,t.z-by.z);t.kx=sin(a)*(heavy?5.5:2.6);t.kz=cos(a)*(heavy?5.5:2.6)
       if(t.st!=='leap'&&(heavy||Math.random()<.4)){unwarn(t.w);t.w=null;t.st='stun';t.timer=heavy?.6:.32}
     }
@@ -1412,9 +1416,10 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     plateHeroDistance=body.distanceTo(camera.position);body.project(camera)
     heroMark.x=bodyX();heroMark.y=P.y;heroMark.z=bodyZ()
     if(vital.guard>0){vital.guard-=dt;inv=Math.max(inv,.02)}
-    if(vital.max!==maxHp()){vital.hp=vital.max=maxHp();paintHp()} // a new level restores the hero
-    vital.quiet+=dt;if(vital.quiet>6&&vital.hp<vital.max&&!P.down){vital.hp+=vital.max*.06*dt;paintHp()}
+    if(vital.max!==maxHp()){const m=maxHp();if(S.boon&&vital.lv===level&&vital.hp<vital.max)vital.hp=Math.min(vital.hp,m);else vital.hp=m;vital.max=m;vital.lv=level;paintHp()}else vital.lv=level // a new level restores the hero
+    vital.quiet+=dt;if(vital.quiet>6&&vital.hp<vital.max&&!P.down){vital.hp+=vital.max*.06*(S.refine?S.refine.mends():1)*dt;paintHp()}
     if(P.down)vital.downT+=dt
+    if(lit.length)smoulder(gdt)
     for(const t of S.targets){
       if(t.respawn>0){t.respawn-=gdt;if(t.respawn>0)continue;if(follow){t.respawn=.01;continue}born(t)}
       const d=hypot(bodyX()-t.x,bodyZ()-t.z);Y=sh&&!follow?sh.prey(t):ME;const dy=Y===ME?d:hypot(Y.bx-t.x,Y.bz-t.z)
@@ -1605,7 +1610,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     const t=A.edge?S.edge.pick(A.far,S.edgeMoving?inputYaw:P.yaw,S.edgeMoving):nearestTarget(A.far||6,inputYaw,1.9);S.tgt=t;const ny=t?Math.atan2(t.x-P.x,t.z-P.z):inputYaw;
     let d=(S.act?P.yaw:soul.yaw+soul.spinYaw)-ny;d=Math.atan2(Math.sin(d),Math.cos(d));S.yawLag=S.act?S.yawLag+d:d;P.yaw=ny;S.yaw0=ny;S.link&&S.link.act('a',name,+ny.toFixed(2));
     FX.trail.age.fill(9);
-    if(name in S.cd)S.cd[name]=A.cd;skillFx.mute=power.has(name);if(name==='slam'){if(!skillFx.mute)flame.start(P.x,TY(P.x,P.z),P.z);SFX.fireUp()}
+    if(name in S.cd){S.cd[name]=A.cd*(S.refine?S.refine.rest():1);if(S.boon&&S.refine.echo())again(name)}skillFx.mute=power.has(name);if(name==='slam'){if(!skillFx.mute)flame.start(P.x,TY(P.x,P.z),P.z);SFX.fireUp()}
     // where a far skill lands: on the target, or a few steps ahead
     if(A.far){const d=t?Math.min(6.5,Math.hypot(t.x-P.x,t.z-P.z)):4.2;S.zx=P.x+Math.sin(ny)*d;S.zz=P.z+Math.cos(ny)*d;S.lunge=Math.max(.7,d-1.25)}
     if(A.edge)S.edge.begin(name);if(A.edge||A.own)S.combo.begin(name,soul.B,hero.position.x,hero.position.z,hero.rotation.y);
@@ -1616,13 +1621,18 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   function curve(c,t){if(!c)return 0;if(t<=c[0][0])return c[0][1];for(let i=0;i<c.length-1;i++){const a=c[i],b=c[i+1];if(t<=b[0]){const k=(t-a[0])/(b[0]-a[0]);return lerp(a[1],b[1],1-Math.pow(1-k,2.2));}}return c[c.length-1][1];}
   function lerpCurve(c,t){if(t<=c[0][0])return c[0][1];for(let i=0;i<c.length-1;i++){const a=c[i],b=c[i+1];if(t<=b[0]){const k=(t-a[0])/(b[0]-a[0]);
     return a[1]<b[1]?lerp(a[1],b[1],1-Math.pow(1-k,2)):lerp(a[1],b[1],k*k);}}return c[c.length-1][1];}
-  function doHit(h,idx){let any=false,critAny=false,drained=0;const phase75=ascension.stage;const bx=h.at?S.zx:bodyX(),bz=h.at?S.zz:bodyZ();
+  // who burns takes a little again and again: twice a second for three seconds. It neither throws nor stuns him
+  const lit=[],EMBER={burn:1};function kindle(t,dmg){const o=lit.find(q=>q.t===t);if(S.boon.burn(t,3))SFX.kindle&&SFX.kindle();if(o){o.left=3;o.dmg=Math.max(o.dmg,dmg)}else lit.push({t,dmg,left:3,next:.5})}
+  function smoulder(dt){for(let i=lit.length;i--;){const o=lit[i],t=o.t;o.left-=dt;if(t.respawn>0||t.hp<=0||o.left<-.02){lit.splice(i,1);S.boon.quench(t);continue}if((o.next-=dt)<=0){o.next+=.5;const d=Math.max(1,Math.round(o.dmg*.12*(.9+Math.random()*.2)));num(t,d,false).d.classList.add('burn114');spark(new T.Vector3(t.x,t.y+.6*(t.size||1)+(t.air||0),t.z),4,[1,.52,.12],2.2);trainHit(t,d,false,true,ME,EMBER)}}}
+  // the moon sword gives a skill back at once
+  function again(name){S.cd[name]=.3;over('ใช้สกิลซ้ำได้!','boon114');const b=byId('b'+name[0].toUpperCase()+name.slice(1));if(b){b.classList.remove('again114');void b.offsetWidth;b.classList.add('again114');setTimeout(()=>b.classList.remove('again114'),1500)}SFX.again&&SFX.again()}
+  function doHit(h,idx){const art=!h.plain&&!!(h.skill||S.act&&S.act.edge),gifts=S.refine;let any=false,critAny=false,drained=0;const phase75=ascension.stage;const bx=h.at?S.zx:bodyX(),bz=h.at?S.zz:bodyZ();
     for(const t of S.targets){if(t.respawn>0||Math.abs(P.y-t.y)>2.35)continue;const key=idx+':'+S.targets.indexOf(t);if(S.hitDone.has(key))continue;const dx=t.x-bx,dz=t.z-bz,d=Math.max(.01,Math.hypot(dx,dz)-(t.big||0));
       let ok=false;if(h.pass)ok=h.pass(t);else if(h.type==='circle'||h.type==='dash')ok=d<h.r;else{if(d<h.r*.62){const a=Math.acos(clamp((dx*Math.sin(S.yaw0)+dz*Math.cos(S.yaw0))/Math.max(d,1e-3),-1,1))*180/Math.PI;ok=a<h.ang||d<0.9;}}
       if(!ok&&phase75>=4&&!h.demon&&S.act?.next&&d<2.75)ok=true
       if(!ok||t.hp<=0)continue;S.hitDone.add(key);any=true;
-      const crit=Math.random()<0.18+(S.refine?S.refine.crit():0);if(crit)critAny=true;const dmg=Math.round((phase75?1.10:1)*(S.refine?S.refine.atk():1)*(S.power>0?1.5:1)*(h.dmg+Math.min(80,level-1)*(h.lv===undefined?1:h.lv))*(h.mul?h.mul(t):1)*(0.9+Math.random()*0.25)*(crit?1.8:1));
-      drained+=Math.min(t.hp,dmg);trainHit(t,dmg,!!h.heavy,!h.heavy&&(h.pull||h.at),ME,S.act&&S.act.edge?h:null);if(S.act&&S.act.edge)S.edge.lift(t,h,unwarn);const hp=new THREE.Vector3(t.x,t.y+.52*(t.size||1)+(t.air||0),t.z),dir=new THREE.Vector3(dx,0,dz).normalize();
+      const crit=Math.random()<0.18+(S.refine?S.refine.crit():0);if(crit)critAny=true;const dmg=Math.round((phase75?1.10:1)*(gifts?gifts.atk()*gifts.edge(art,crit):1)*(S.power>0?1.5:1)*(h.dmg+Math.min(80,level-1)*(h.lv===undefined?1:h.lv))*(h.mul?h.mul(t):1)*(0.9+Math.random()*0.25)*(crit?1.8:1));
+      drained+=Math.min(t.hp,dmg);trainHit(t,dmg,!!h.heavy,!h.heavy&&(h.pull||h.at),ME,S.act&&S.act.edge?h:null);if(!art&&!h.demon&&S.boon&&t.hp>0&&gifts.burns())kindle(t,dmg);if(S.act&&S.act.edge)S.edge.lift(t,h,unwarn);const hp=new THREE.Vector3(t.x,t.y+.52*(t.size||1)+(t.air||0),t.z),dir=new THREE.Vector3(dx,0,dz).normalize();
       num(t,dmg,crit);const soft=!h.heavy&&(h.pull||h.at);if(!soft||Math.random()<.3)bladeFX.impact(hp.x,hp.y,hp.z,crit);spark(hp.clone().addScaledVector(dir,-0.3),h.heavy?22:soft?6:14,crit?[1,0.85,0.4]:[0.75,0.92,1],h.heavy?9:6);if(!soft)flash(hp.clone().addScaledVector(dir,-0.3),h.heavy?2.6:1.8);
       const imp=h.heavy?3.2:2.0;t.vx+=dir.x*imp*(h.pull?-.6:1);t.vz+=dir.z*imp*(h.pull?-.6:1);t.flash=soft?.05:.12;}
     if(any&&!h.demon)ascension.gain()
@@ -2334,7 +2344,8 @@ await makeBlade.ready
 hero.traverse(o=>o.layers.enable(1));s.traverse(o=>{if(o.isLight)o.layers.enable(1)})
 // the sword and the cap: the same sun and the same drawn line as his body
 swords.iron.material.uniforms.lit=outfit.lit;swords.iron.material.uniforms.tn=outfit.tB;const inks=[outfit.edge(swords.iron,0x2b2430)];sheds[1].traverse(m=>{if(m.isMesh&&m.name!=='ink'&&m.geometry.index)inks.push(m)});for(let i=1;i<inks.length;i++)inks[i]=outfit.edge(inks[i],inks[i].name==='Velvet'?0x4a0a12:0x6d6478)
-const drawWorld=()=>{if(glint)glint.time.value=performance.now()/1e3%900;dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}
+let boonAt=0,boonLook=0,boonFull=false;function boonFrame(){const n=performance.now(),dt=Math.min(.06,(n-boonAt)/1000);boonAt=n;if(n>boonLook){boonLook=n+400;boonFull=S.refine.set()===3}if(boonFull||S.boon.lit)S.boon.me.set(boonFull&&hero.visible&&!P.down&&!vista&&!(S.post&&S.post.view.on));S.boon.frame(dt,P.x+S.offX,P.y+S.rootY+P.air,P.z+S.offZ)}
+const drawWorld=()=>{if(S.boon)boonFrame();if(glint)glint.time.value=performance.now()/1e3%900;dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}
 const bag=S.bag=makeBag({daily:data=>gate.trade98(data,'daily'),trade:data=>gate.trade98(data),wallet:n=>CB.gain(n-CB.coinsNow()),canSword:()=>soul.cls==='sword',icon:k=>pictures[k],hero:heroView,touch:(p,b)=>show.touch(p,b),wore:(k,on)=>{show.wore(k,on);CB.say(on?'สวมใส่อุปกรณ์แล้ว':'ถอดอุปกรณ์แล้ว',1600)},used:()=>show.used(),shown:()=>show.open(viewer),world(){drawWorld();return r.domElement},wield,...(window.makePotions?{flask:()=>S.potions}:{}),use:k=>CB.spend(k),gain:k=>S.refine?S.refine.text(k):'',mine(){if(field.place==='mine')CB.say('อยู่ในเหมืองแล้ว เดินไปหาหินเพชร แล้วกดปุ่มอีเต้อ',3200);else setTimeout(()=>{S.goto=field.toMine()},60)},smith(){if(!S.forge)return;if(inTown())setTimeout(()=>S.post.walk(S.forge),60);else CB.say('ลุงบรูโน่อยู่ที่โรงตีเหล็กในหมู่บ้าน เหยียบวงวาปกลับไปหาลุงได้เลย',3400)},
  coins:()=>CB.coinsNow(),level:()=>CB.levelNow(),power:()=>S.power||0,hp:()=>({now:CB.vital.hp,max:CB.vital.max}),name:()=>gate&&gate.name||'นักดาบ',
  hat:{on:()=>faceButton.getAttribute('aria-pressed')==='true',flip:()=>faceButton.click()},chime:k=>k==='wear'?SFX.draw():SFX.clink(.7,.8),
@@ -2567,6 +2578,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
  // refining: the window looks at the forge at the end of the row
  S.refine=makeRefine({bag,icon:k=>pictures[k],coins:()=>CB.coinsNow(),spend:c=>CB.gain(-c),earn:c=>CB.gain(c),name:()=>gate&&gate.name||'นักเดินทาง',sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,forge:()=>S.forge,talk:()=>talk,tell:t=>CB.say(t,2600),
   busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.redeem.isOpen||!!S.act,opened:()=>{stop();S.post.enter('refine',S.forge)},closed:()=>S.post.exit(),changed(){CB.refit();shine();hud.read&&0},done:()=>hud.did('refine')})
+ S.boon=window.makeBoon&&window.FORGEART&&PHONE?makeBoon({T,scene:s}):null
  {const glints=new Map();S.forge=makeForge({T,s,cam,r,P,field,post:S.post,wrap:seeThrough,veilB,stones:CB.shapes,sound:()=>SFX.tools,box:()=>S.refine.box(),words:o=>S.refine.words(o),ready:()=>S.refine.ready(),busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen,
   glint(o,lv){for(const [k,g] of glints)if(k!==o)g.set(0);if(!o||!glint)return;let g=glints.get(o);if(!g)glints.set(o,g=glint.of(o,.10,1.012));g.set(lv)},
   // a copy of the thing itself, in the light of the forge
@@ -2581,7 +2593,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
  S.plate=makePlate({T,cam,P,body:hero,name:()=>gate&&gate.name||'นักดาบ'});if(S.guild.guild)S.plate.guild(S.guild.guild)
  // ---- the others: the line to the living server, their bodies, one meadow for a party, the camp and its window
  if(window.makeLink&&window.realmCloud&&window.realmCloud.live){const W=CB.wild,hat=bones[0].children.find(c=>c.name==='Winter cap'),r2=v=>Math.round(v*100)/100,wrap=a=>Math.atan2(sin(a),cos(a))
-  const me=()=>({lv:CB.levelNow(),look:[bag.weapon==='crystal'?1:0,S.refine.level(bag.weapon),bag.hat()?1:0,S.refine.level('santa'),S.refine.level('coat'),ascension.stage],hp:Math.max(0,CB.vital.hp),max:CB.vital.max,at:vista||gate&&gate.isOpen||document.body.classList.contains('loading')?'away':P.x<300||P.x>2100?'field':P.x<900||P.x>1500?'town':'isle',x:r2(P.x+S.offX),z:r2(P.z+S.offZ),yaw:r2(wrap(P.yaw)),mode:S.act||P.down?0:P.real>3?2:P.real>.12?1:0,rest:away()||menu.isOpen||bag.isOpen||hud.isOpen||P.x>2100?1:0})
+  const me=()=>({lv:CB.levelNow(),look:[bag.weapon==='crystal'?1:0,S.refine.level(bag.weapon)+(S.refine.set()===3?20:0),bag.hat()?1:0,S.refine.level('santa'),S.refine.level('coat'),ascension.stage],hp:Math.max(0,CB.vital.hp),max:CB.vital.max,at:vista||gate&&gate.isOpen||document.body.classList.contains('loading')?'away':P.x<300||P.x>2100?'field':P.x<900||P.x>1500?'town':'isle',x:r2(P.x+S.offX),z:r2(P.z+S.offZ),yaw:r2(wrap(P.yaw)),mode:S.act||P.down?0:P.real>3?2:P.real>.12?1:0,rest:away()||menu.isOpen||bag.isOpen||hud.isOpen||P.x>2100?1:0})
   S.link=makeLink({url:window.realmCloud.live,token:()=>window.realmCloud.pass,me});window.realmChat.market(S.link,bag,pictures)
   // the crescents of the four skills, for friends: steel and embers, measured from the blade's own way like those of the plain blows
   for(const n in EDGE_ACT)EDGE_ACT[n].cuts.forEach((c,i)=>{const b=Math.max(c.b,c.a+.06),k=combo.trace(n,c.a,b);W.slash.define(n+'.'+i,k.knots,k.first,c.a,b,120,{deep:0x3a0a08,mid:0xff6a22,tip:0xfff0dc,wide:1.15,span:3.1,hold:.42,push:1.0,size:1.08,only:true})})
@@ -3251,7 +3263,7 @@ let aim=l>.08?Math.atan2(dx,dz):P.yaw
 if(S.dart)S.dart.step(dt,aim,l>.08)
 attack=+advance(dt,raw,l>.08,aim)
 let canMove=!attack&&!S.act&&!(S.dart&&S.dart.on)
-P.speed=l>.08&&canMove?(l>.66?4.55:2.4):0
+P.speed=l>.08&&canMove?(l>.66?4.55:2.4)*(S.refine?S.refine.walk():1):0
 
 if(P.speed){let diff=aim-P.yaw;P.yaw+=Math.atan2(sin(diff),cos(diff))*(1-Math.exp(-23*dt))}
 {const wx=P.speed*dx,wz=P.speed*dz,ex=wx-P.vx,ez=wz-P.vz,e=hypot(ex,ez),most=(P.speed?44:32)*dt
@@ -3319,6 +3331,7 @@ if(S.chart){S.chart.frame(raw);if(S.chart.solid){if(!dead)requestAnimationFrame(
 sky.position.copy(cam.position);dressLight()
 plaza.frame();const town=field.village
 if(town.shown)town.clipStatic(cam)
+if(S.boon)boonFrame()
 try{
  extraView.clip(cam,S)
  if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam)

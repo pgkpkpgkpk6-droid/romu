@@ -37,7 +37,7 @@ class Mate{
   this.regalia=window.realmRegalia(this.bones,this.o,this.sword);this.dress(card)}
  dress(c){this.name=c.name;this.lv=c.lv;this.look=c.look;const phase75=c.look[5]||0
  if(phase75>this.regalia.level&&this.posed&&this.dist<24)fx.ring(this.x,this.y,this.z,phase75===5?3:1.7,.55,phase75===4?0xb436ff:0xff293e)
- this.regalia.set(phase75);this.guild=c.guild||0;this.party=c.party||0;const [w,wl,hat]=c.look;this.arms.iron.visible=!w;this.arms.crystal.visible=!!w;this.hat.visible=!!hat;if(this.glow)this.glow.set(wl);this.tag=''}
+ this.regalia.set(phase75);this.guild=c.guild||0;this.party=c.party||0;const [w,wl,hat]=c.look;this.arms.iron.visible=!w;this.arms.crystal.visible=!!w;this.hat.visible=!!hat;if(this.glow)this.glow.set(wl%20);{const B=S.boon,full=!!B&&wl>=20;if(full&&!this.halo)this.halo=B.aura();if(this.halo)this.halo.set(full)}this.tag=''}
  // the end of a blow, or its beginning: from here on the pose slides over from where it was
  keep(f){for(let i=0;i<RIG.length;i++)this.from[i].copy(this.last[i]);this.fromHip.copy(this.lastHip);this.fromBlade.copy(this.bq);this.age=0;this.fade=f}
  strike(n,yaw){const was=this.act;if(!MOVES.includes(n))return;this.dart=-1;this.keep(was?.06:edges[n]?edges[n].fade:.13);this.act=n;this.at=0;this.yaw0=yaw;this.air=0;combo.with(this.st,()=>combo.begin(n,this.soul.B,this.x,this.z,this.g.rotation.y))}
@@ -58,8 +58,8 @@ class Mate{
  // light of the place where he stands
  lamp(dt){const m=this;if((m.lightT-=dt)>0)return;m.lightT=.14;const w=(m.people||field.people)(m.x,m.z,A,B),k=m.lamped?.35:1;m.lamped=1;m.lit.lerp(w,k).normalize();m.ta.lerp(A,k);m.tb.lerp(B,k);m.o.lit.value.copy(m.lit);m.o.tone(m.ta,m.tb);m.o.screen.value.set(innerWidth,innerHeight)}
  shape(n){if(n===this.form)return;this.form=n;this.o.model.geometry=forms[n][0];this.o.ink.geometry=forms[n][1]}
- hide(){if(!this.g.visible&&!this.shade.visible)return;this.g.visible=this.shade.visible=false;if(this.wave)this.wave.frame(9,null,0,plain,0,cam.position)}
- free(){scene.remove(this.g,this.shade);this.shade.material.dispose();for(const m of [this.o.model,this.o.ink])for(const k of m.material)k.dispose();this.o.model.skeleton.dispose&&this.o.model.skeleton.dispose();if(this.wave)this.wave.free();if(this.box)this.box.remove();if(this.bub)this.bub.remove()}}
+ hide(){if(this.halo)this.halo.frame(9,false);if(!this.g.visible&&!this.shade.visible)return;this.g.visible=this.shade.visible=false;if(this.wave)this.wave.frame(9,null,0,plain,0,cam.position)}
+ free(){scene.remove(this.g,this.shade);this.shade.material.dispose();for(const m of [this.o.model,this.o.ink])for(const k of m.material)k.dispose();this.o.model.skeleton.dispose&&this.o.model.skeleton.dispose();if(this.wave)this.wave.free();if(this.halo)this.halo.free();if(this.box)this.box.remove();if(this.bub)this.bub.remove()}}
 /* ---- up a level: a ring of gold and a column of light ---- */
 function rise(m){fx.ring(m.x,m.y+.25,m.z,1.7,.6,0xffd66a);fx.spark(v.set(m.x,m.y+1,m.z),26,[1,.85,.35],4);if(d2(m)<144)SFX.gem()}
 const d2=m=>(m.x-P.x)**2+(m.z-P.z)**2
@@ -105,7 +105,7 @@ function frame(raw,clear){const now=performance.now(),dt=min(raw,.05);turn++;pm.
   // what he looks at, and what he is wary of
   const a=m.see[0],c=m.see[1];a.x=P.x;a.y=P.y+1.45;a.z=P.z;c.x=cam.position.x;c.y=cam.position.y;c.z=cam.position.z;let f=null,fd=9;if((m.x<300||m.x>2100)&&turn%8===m.n%8){for(const t of S.targets)if(t.anger>0&&!(t.respawn>0)||t.boss&&t.awake){const d=hypot(t.x-m.x,t.z-m.z);if(d<fd){fd=d;f=t}}m.foeOf=f}f=m.foeOf;if(f&&!(f.respawn>0)&&(m.x<300||m.x>2100)){m.foe.x=f.x;m.foe.y=f.y+.45*f.size;m.foe.z=f.z;m.foe.d=hypot(f.x-m.x,f.z-m.z);m.I.danger=m.foe}else m.I.danger=null
   if(turn%every===m.n%every||m.act&&every<3||!m.posed){m.pose(m.held);m.held=0;m.posed=1;m.lamp(dt*every)}
-  m.regalia.frame(now*.001,m.dist);m.place();if(m.dist<8&&m.v>3)for(const e of m.soul.events)if(e.type==='step'&&fx.foot)fx.foot(e.x,e.z,sin(m.soul.yaw),cos(m.soul.yaw))
+  m.regalia.frame(now*.001,m.dist);m.place();if(m.halo){m.halo.at(m.x,m.y+(m.rise||0)+(m.air||0),m.z);m.halo.frame(dt,m.dist<30&&!m.down)}if(m.dist<8&&m.v>3)for(const e of m.soul.events)if(e.type==='step'&&fx.foot)fx.foot(e.x,e.z,sin(m.soul.yaw),cos(m.soul.yaw))
   m.soul.events.length=0;wave(m,dt);carry(m)}
  for(let i=fade.length;i--;){const f=fade[i];f[1]-=raw;if(f[1]<=0||f[0].dist>20){f[0].free();fade.splice(i,1)}else{f[0].g.scale.setScalar(max(.01,f[1]/.35));f[0].shade.visible=false;if(f[0].box)f[0].box.classList.add('off')}}}
 // the light his blade leaves: the hero's own crescents, drawn once more for him

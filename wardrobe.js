@@ -1610,7 +1610,7 @@ class Range{constructor(bow,g,kind,drop){Object.assign(this,{bow,g,kind:LIGHT[ki
  strike(o,at,t){const S=this.S,P=this.P,h=o.h,big=o.big,D=o.D,wide=big?1.6:h.heavy?1.25:.95,x0=this.g.position.x,z0=this.g.position.z,dx=at.x-x0,dz=at.z-z0,L=hypot(dx,dz)||1
   // the last one goes through everybody who stands in its line
   const pass=q=>q===t||hypot(q.x-at.x,q.z-at.z)-(q.big||0)<wide||big&&(()=>{const u=((q.x-x0)*dx+(q.z-z0)*dz)/L;return u>.3&&u<L+2&&abs((q.x-x0)*dz-(q.z-z0)*dx)/L<.75+(q.big||0)})(),stop=S.hitStop,shake=S.shake,slow=S.slow
-  got.hit({...h,t:0,type:'circle',r:0,at:undefined,pass},o.id);S.hitStop=max(stop,big?.035:0);S.shake=max(shake,big?.20:h.heavy?.09:.05);S.slow=max(slow,big?.12:0);this.burst(at,D,o)}
+  got.hit({...h,t:0,type:'circle',r:0,at:undefined,pass,plain:1},o.id);S.hitStop=max(stop,big?.035:0);S.shake=max(shake,big?.20:h.heavy?.09:.05);S.slow=max(slow,big?.12:0);this.burst(at,D,o)}
  burst(at,D,o){at=at.clone().addScaledVector(D,-.22);const big=o.big,hue=this.hue,k=big?1.7:o.h.heavy?1.2:.9,X=this.lux;X.add(0,at,D,1.20*k,1.20*k,big?.32:.23,hue,1);X.add(0,at,D,.52*k,.52*k,big?.22:.15,[1,1,1],.9).r=.12
   const n=big?18:o.h.heavy?10:7;for(let i=0;i<n;i++){const d=new V(random()-.5,random()*.8-.1,random()-.5).multiplyScalar(1.7).addScaledVector(D,.35).normalize(),v=(2.2+3.2*random())*k;X.add(3,at,d,.42*k,.036*k,.20+.18*random(),hue,1,(u,o,dt)=>{o.p.addScaledVector(d,v*dt*(1-u));o.p.y-=u*dt*.8})}
   for(let i=0,m=big?8:o.h.heavy?4:2;i<m;i++){const v=new V(random()-.5,.4+.7*random(),random()-.5).multiplyScalar(2.6*k),z=.036*(.8+.6*random());X.add(this.bit,at,UPW,z*.8,z*1.5,.6+.4*random(),hue,1,(u,o,dt)=>{v.multiplyScalar(exp(-dt*2.2));v.y-=dt*3;o.p.addScaledVector(v,dt);o.p.x+=sin(u*8+i)*dt*.15})}}
@@ -1769,7 +1769,7 @@ Object.defineProperties(Range.prototype,Object.getOwnPropertyDescriptors({
  tone(c){const a=this.bow.mat.uniforms.tB.value;return [c[0]*min(1,a.x),c[1]*min(1,a.y),c[2]*min(1,a.z)]},
  // one blow on many: h as the game wants it, c where it comes from (they are thrown away from there). Whoever is hit stops what he was doing, as with the sword's skills.
  // The arrows of one volley arrive one after the other, and yet it is one blow: the meter of the game's own changes of form grows once by it, as with the sword
- deal(h,c,id,who,{stop=0,shake=0,slow=0,loft=0}={}){const S=this.S,k=[S.zx,S.zz,S.hitStop,S.shake,S.slow],L=[],paid=this.paid||(this.paid=new Set());S.zx=c.x;S.zz=c.z;got.hit({type:'circle',at:1,r:0,t:0,...h,demon:paid.has(id),pass:q=>{const ok=who(q);if(ok&&q.hp>0)L.push(q);return ok}},id);[S.zx,S.zz]=k;if(!L.length)return 0;if(paid.size>60)paid.clear();paid.add(id)
+ deal(h,c,id,who,{stop=0,shake=0,slow=0,loft=0}={}){const S=this.S,k=[S.zx,S.zz,S.hitStop,S.shake,S.slow],L=[],paid=this.paid||(this.paid=new Set());S.zx=c.x;S.zz=c.z;got.hit({type:'circle',at:1,r:0,t:0,skill:1,...h,demon:paid.has(id),pass:q=>{const ok=who(q);if(ok&&q.hp>0)L.push(q);return ok}},id);[S.zx,S.zz]=k;if(!L.length)return 0;if(paid.size>60)paid.clear();paid.add(id)
   S.hitStop=max(k[2],stop);S.shake=max(k[3],shake);S.slow=max(k[4],slow);for(const q of L)got.edge.lift(q,loft?{loft}:{},FELL);return L.length},
  later(h,c,id,t,o){this.due.push({h,c,id,t,o})},
  // she begins one of them: where it will fall
