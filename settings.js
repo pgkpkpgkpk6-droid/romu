@@ -47,20 +47,74 @@ body.vista #setButton{display:none}
 #setWin .setGo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:10px;font-weight:600;font-size:16px;color:#fff;text-shadow:0 1px 0 #041238;background:linear-gradient(#1c56b4,#0a2f7c 55%,#0f479f);box-shadow:inset 0 0 0 1.5px #7fd6ff,0 0 10px #2a93ff66}.setGo svg{width:23px;height:23px;color:#ffe08a}#setWin .setGo:active{transform:scale(.97);filter:brightness(1.3)}
 #setWin button:focus-visible,#setButton:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
 #setWin .setApp[hidden],#setWin .setSteps[hidden],#setWin section[hidden],#setWin .setTwo [hidden]{display:none}.setTwo{display:grid;gap:9px}.setApp{display:grid;gap:9px}#setWin .setApp .setGo{background:linear-gradient(#ffe39a,#f0b13c 60%,#d98c1f);color:#3a2204;text-shadow:none;box-shadow:inset 0 0 0 1.500px #fff3cf,0 0 12px #ffc55780}.setApp .setGo svg{color:#3a2204}.setSteps{padding:10px 14px;border-radius:10px;background:#0b2866;box-shadow:inset 0 0 0 1px #4f97e666;font-size:14px;line-height:1.550;color:#dcebff}.setSteps b{font-weight:600;color:#fff}.setSteps ol{margin:4px 0 4px;padding-left:20px}.setSteps svg{width:17px;height:17px;vertical-align:-3px;color:#8fe0ff}.setSteps small{font-size:12.500px;color:#a9c6ee}.setNote.setFull{margin:0;padding:8px 12px;border-radius:10px;background:#0b2866;box-shadow:inset 0 0 0 1px #4f97e666}.setFull b{display:block;font-weight:600;font-size:14.500px;color:#fff}
-@media(orientation:landscape) and (max-height:520px){.setBox{width:min(640px,100%)}.setBody{grid-template-columns:1fr 1fr;gap:9px 20px;padding:10px 22px 15px}.setBody>.setTwo{grid-column:1/-1;grid-template-columns:1fr 1fr;align-items:center;gap:9px 20px}#setWin .setLine{min-height:42px}.setBody>.setPair,.setBody>.setApp{grid-column:1/-1}#setWin .setPair.three{grid-template-columns:1fr 1fr 1fr}#setWin .setPair.three .setGo[data-k=code]{grid-column:auto;order:0}.setNote{margin-top:4px}.setName{margin-bottom:6px}#setWin .setGo{min-height:44px}}
+#setWin{box-sizing:border-box;overflow:hidden;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse,#09204b50,#020e30b5);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}
+#setWin [hidden]{display:none!important}
+#setWin .setBox{margin:0;width:min(456px,100%);height:min(268px,100%);min-height:0;display:flex;flex-direction:column;filter:drop-shadow(0 5px 14px #00082299) drop-shadow(0 0 4px #2a96fcaa);animation-duration:.21s}
+#setWin .setBox:before{background:linear-gradient(#0c2b62 0,#091e4c 43px,#143c78 44px,#113571 72%,#0e2d65)}
+#setWin .setTop{display:grid;grid-template-columns:auto 1fr 40px;gap:10px;padding:0 5px 0 14px;flex:0 0 44px;height:44px;border-bottom-color:#66b8ff55}
+#setWin .setTop h2{display:flex;align-items:center;gap:6px;font-size:16px;white-space:nowrap}
+#setWin .setTop h2 svg{width:18px;height:18px;color:#ffe29d}
+#setWin .setShut{position:static;width:40px;height:40px;border-radius:50%}
+#setWin .setShut svg{width:18px;height:18px}
+#setWin .setTabs{align-self:stretch;display:grid;grid-template-columns:1.2fr 1fr .9fr;min-width:0}
+#setWin .setTabs button{position:relative;inset:auto;font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;color:#bdd8ff;border-bottom:2px solid transparent}
+#setWin .setTabs [aria-selected=true]{background:linear-gradient(0deg,#298de980,transparent 96%);color:white;border-bottom-color:#8fe8ff;text-shadow:0 0 7px #57caff}
+#setWin .setTabs [aria-selected=true]:after{content:'';position:absolute;bottom:-4px;left:calc(50% - 3px);width:6px;height:6px;background:#ffda72;transform:rotate(45deg);box-shadow:0 0 5px #79eaff}
+#setWin .setPage{min-height:0;flex:1;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#76bcff #112e5b;display:flex;flex-direction:column;justify-content:space-between;gap:9px;padding:12px 16px 14px}
+#setWin .setPage>*{flex:none;min-width:0}
+#setWin .setName{font-size:14px;line-height:1.35;margin:0 0 5px;gap:6px}
+#setWin .setName svg{width:16px;height:16px}
+#setWin .setLabel{display:flex;align-items:center;justify-content:space-between;gap:2px 8px;flex-wrap:wrap;margin:0 0 5px}
+#setWin .setLabel .setName,#setWin .setLine .setName{margin:0}
+#setWin .setNote{font-size:12px;line-height:1.3;min-height:0;margin:3px 0 0;color:#c8e0ff}
+#setWin .setLabel .setNote{margin:0}
+#setWin .setSeg{grid-auto-columns:minmax(0,1fr);gap:2px;padding:3px}
+#setWin .setSeg button{font-size:14px;min-width:0;min-height:36px}
+#setWin .setPair,#setWin .setTwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#setWin .setPair .setGo:only-child,#setWin .setPair [data-k=map]:last-child{grid-column:1/-1}
+#setWin .setPair.three .setGo[data-k=code]{grid-column:auto;order:0}
+#setWin .setCard{min-height:43px;padding:5px 9px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+#setWin .setCard b{font-size:15px}
+#setWin .setCard small{font-size:12px}
+#setWin .setCard svg{width:18px;height:18px}
+#setWin .setLine,#setWin .setGo{min-height:42px;padding:4px 10px;gap:5px;border-radius:9px;font-size:15px}
+#setWin .setGo svg{height:19px;width:19px}
+#setWin .setKnob{width:40px;height:23px}
+#setWin .setKnob:after{width:17px;height:17px}
+#setWin [aria-checked=true] .setKnob:after{transform:translateX(17px)}
+#setWin .setFull{font-size:12px;padding:5px 9px;margin:0;align-self:center}
+#setWin .setFull b{display:inline;margin-right:5px;font-size:13px}
+#setWin .setGo[data-k=bench]{background:linear-gradient(#ffe8a7,#ffbe45);color:#362109;text-shadow:none;box-shadow:inset 0 0 0 1px #fff4bf,0 2px #aa5a1b}
+#setWin .setGo[data-k=bench] svg{color:#844107}
+#setWin .setApp .setGo{background:linear-gradient(#2269b4,#144481);box-shadow:inset 0 0 0 1px #82bbef;color:#fff}
+#setWin .setApp .setGo svg{color:#b2e6ff}
+#setWin .setApp{gap:6px}
+#setWin .setSteps{font-size:13px;padding:9px 12px}
+#setWin .setVer{display:flex;gap:10px;align-items:center}
+#setWin .setVer .setGo{flex:1;min-width:0;font-size:14px}
+#setWin .setVer .setNote{max-width:48%;margin:0;text-align:right}
+#setWin button:focus-visible{outline:2px solid #ffe397;outline-offset:-2px}
+#setWin .setTabs button:active,#setWin .setShut:active{background-color:#408fe555}
+#setWin .setGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(154px,100%),1fr));gap:9px}
+#setWin .setGrid section{min-width:0}
+#setWin .setGrid:has(>section[hidden]):has(>section[hidden]+section[hidden]){display:none}
+#setWin .setPage .setPair:has(>[hidden]){grid-template-columns:minmax(0,1fr)}
+#setWin .setTwo:has(>[data-k=full][hidden]):has(>[data-k=fullNote][hidden]){grid-template-columns:minmax(0,1fr)}
+#setWin #spPlay{padding-block:9px 12px;gap:6px}
+#setWin #spPlay .setName,#setWin #spPlay .setLabel{margin-bottom:3px}
+#setWin #spPlay .setLabel .setName{margin-bottom:0}
+#setWin #spPlay .setNote{margin-top:1px}
+#setWin #spSystem{justify-content:space-evenly;padding-block:10px 12px;gap:7px}
+@media(max-height:300px){#setWin .setPage{gap:6px;padding:8px 13px 10px}#setWin .setSeg button{min-height:33px}#setWin .setCard,#setWin .setLine,#setWin .setGo{min-height:38px}}
+@media(max-width:460px){#setWin .setCard{padding-inline:6px;display:grid;grid-template-columns:auto auto;column-gap:6px;row-gap:1px;justify-content:center}#setWin .setCard svg{grid-row:span 2}#setWin .setBox{height:min(315px,100%)}#setWin .setTop{padding-left:10px;gap:3px}#setWin .setTop h2{font-size:14px}#setWin .setTop h2 svg{display:none}#setWin .setTabs button{font-size:13px}#setWin .setPage{padding-inline:12px}#setWin .setSeg button{font-size:13px}#setWin .setLine .setName svg{display:none}#setWin .setLine{padding-inline:7px}#setWin .setLine .setName{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#setWin .setBox{animation:none}}
 @media(prefers-reduced-motion:reduce){#setWin,.setBox{animation:none}#setButton svg,.setKnob:after{transition:none}}
 /* the result of the FPS test wears the same glass */
 body #benchCard{z-index:39;font:400 14px/1.5 NineUI,system-ui,sans-serif;color:#eaf5ff}body #benchCard:not(.run){background:#041238cc}body #benchCard>div{border:1px solid #7fd6ff;border-radius:14px;background:linear-gradient(#0a2560,#1b468a);box-shadow:0 0 14px #2f9bff99}body #benchCard h3{font:600 18px/1.3 NineUI,system-ui,sans-serif;text-align:center;color:#fff;text-shadow:0 0 9px #4bb2ff}body #benchCard small{color:#c4dcff}body #benchCard button{border-radius:10px;border:0;color:#fff;background:linear-gradient(#1c56b4,#0a2f7c 55%,#0f479f);box-shadow:inset 0 0 0 1.5px #7fd6ff,0 0 10px #2a93ff66;min-height:44px}`
 const st=document.createElement('style');st.textContent=css;document.head.append(st)
 const gear=document.createElement('button');gear.id='setButton';gear.type='button';gear.setAttribute('aria-label','ตั้งค่า');gear.setAttribute('aria-haspopup','dialog');gear.setAttribute('aria-expanded','false');gear.innerHTML=svg('gear')
 const win=document.createElement('div');win.id='setWin';win.hidden=true
-win.innerHTML=`<div class="setBox" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="setTop">${svg('gear')}<h2 id="setTitle">ตั้งค่า</h2><button type="button" class="setShut" aria-label="ปิด">${svg('shut')}</button></div><div class="setBody">
-<section><p class="setName" id="setPic">${svg('pic')}คุณภาพภาพ</p><div class="setSeg" role="radiogroup" aria-labelledby="setPic" data-k="gfx"></div><p class="setNote" data-k="gfxNote"></p></section>
-<section><p class="setName" id="setFps">${svg('bolt')}ความลื่นของภาพ</p><div class="setPair" role="radiogroup" aria-labelledby="setFps" data-k="fps"></div></section>
-<section data-k="hourBox"><p class="setName" id="setHour">${svg('hour')}ช่วงเวลา</p><div class="setSeg" role="radiogroup" aria-labelledby="setHour" data-k="hour"></div><p class="setNote" data-k="hourNote"></p></section><section data-k="mostBox" hidden><p class="setName" id="setMost">${svg('folk')}ผู้เล่นอื่นรอบตัว</p><div class="setSeg" role="radiogroup" aria-labelledby="setMost" data-k="most"></div><p class="setNote" data-k="mostNote"></p></section><section data-k="padBox" hidden><p class="setName" id="setPad">${svg('pad')}ปุ่มสกิลตอนไม่สู้</p><div class="setSeg" role="radiogroup" aria-labelledby="setPad" data-k="pad"></div><p class="setNote" data-k="padNote"></p></section><section data-k="turnBox"><p class="setName" id="setTurn">${svg('turn')}แนวจอ</p><div class="setSeg" role="radiogroup" aria-labelledby="setTurn" data-k="turn"></div><p class="setNote" data-k="turnNote"></p></section>
-<div class="setTwo"><button type="button" class="setLine" role="switch" data-k="snd"><span class="setName"></span><span class="setKnob"></span></button><button type="button" class="setLine" role="switch" data-k="rate" hidden><span class="setName">${svg('dial')}โชว์ FPS บนจอ</span><span class="setKnob"></span></button><button type="button" class="setLine" role="switch" data-k="full"><span class="setName">${svg('full')}เต็มจอ</span><span class="setKnob"></span></button><p class="setNote setFull" data-k="fullNote" hidden></p></div>
-<div class="setPair"><button type="button" class="setGo" data-k="map">${svg('map')}ดูทั้งแมพ</button><button type="button" class="setGo" data-k="bench">${svg('dial')}วัด FPS</button><button type="button" class="setGo" data-k="code" hidden>${svg('code')}กรอกโค้ด</button></div>
-<div class="setApp" data-k="appBox" hidden><button type="button" class="setGo" data-k="app">${svg('app')}ติดตั้งเกมลงเครื่อง</button><div class="setSteps" data-k="appHow" hidden><b>ทำครั้งเดียว 3 ขั้น แล้วเปิดจากไอคอนได้เต็มจอ</b><ol><li>แตะปุ่มแชร์ ${svg('share')} ของเบราว์เซอร์</li><li>เลือก "เพิ่มไปยังหน้าจอโฮม"</li><li>แตะ "เพิ่ม" แล้วเปิดเกมจากไอคอน ROMU</li></ol><small data-k="appNote"></small></div></div></div></div>`
+win.innerHTML=`<div class="setBox" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="setTop"><h2 id="setTitle">${svg('gear')}ตั้งค่า</h2><div class="setTabs" role="tablist" aria-label="หมวดการตั้งค่า"><button type="button" role="tab" data-tab="Image" id="stImage" aria-controls="spImage">ภาพและ FPS</button><button type="button" role="tab" data-tab="Play" id="stPlay" aria-controls="spPlay">การเล่น</button><button type="button" role="tab" data-tab="System" id="stSystem" aria-controls="spSystem">ระบบ</button></div><button type="button" class="setShut" aria-label="ปิด">${svg('shut')}</button></div><div id="spImage" class="setPage" role="tabpanel" aria-labelledby="stImage"><section><div class="setLabel"><p class="setName" id="setPic">${svg('pic')}คุณภาพกราฟิก</p><p class="setNote" data-k="gfxNote"></p></div><div class="setSeg" role="radiogroup" aria-labelledby="setPic" data-k="gfx"></div></section><section><p class="setName" id="setFps">${svg('bolt')}อัตราเฟรม</p><div class="setPair" role="radiogroup" aria-labelledby="setFps" data-k="fps"></div></section><div class="setPair"><button type="button" class="setLine" role="switch" data-k="rate" hidden><span class="setName">${svg('dial')}แสดง FPS</span><span class="setKnob"></span></button><button type="button" class="setGo" data-k="bench">${svg('dial')}วัด FPS</button></div></div><div id="spPlay" class="setPage" role="tabpanel" aria-labelledby="stPlay" hidden><section data-k="hourBox"><div class="setLabel"><p class="setName" id="setHour">${svg('hour')}ช่วงเวลา</p><p class="setNote" data-k="hourNote"></p></div><div class="setSeg" role="radiogroup" aria-labelledby="setHour" data-k="hour"></div></section><div class="setGrid"><section data-k="mostBox" hidden><p class="setName" id="setMost">${svg('folk')}ผู้เล่นอื่นรอบตัว</p><div class="setSeg" role="radiogroup" aria-labelledby="setMost" data-k="most"></div><p class="setNote" data-k="mostNote"></p></section><section data-k="padBox" hidden><p class="setName" id="setPad">${svg('pad')}ปุ่มสกิลตอนไม่สู้</p><div class="setSeg" role="radiogroup" aria-labelledby="setPad" data-k="pad"></div><p class="setNote" data-k="padNote"></p></section></div><div class="setPair"><button type="button" class="setGo" data-k="map">${svg('map')}ดูทั้งแมพ</button><button type="button" class="setGo" data-k="code" hidden>${svg('code')}กรอกโค้ด</button></div></div><div id="spSystem" class="setPage setBody" role="tabpanel" aria-labelledby="stSystem" hidden><section data-k="turnBox"><div class="setLabel"><p class="setName" id="setTurn">${svg('turn')}แนวจอ</p><p class="setNote" data-k="turnNote"></p></div><div class="setSeg" role="radiogroup" aria-labelledby="setTurn" data-k="turn"></div></section><div class="setTwo"><button type="button" class="setLine" role="switch" data-k="snd"><span class="setName"></span><span class="setKnob"></span></button><button type="button" class="setLine" role="switch" data-k="full"><span class="setName">${svg('full')}เต็มจอ</span><span class="setKnob"></span></button><p class="setNote setFull" data-k="fullNote" hidden></p></div><div class="setApp" data-k="appBox" hidden><button type="button" class="setGo" data-k="app">${svg('app')}ติดตั้งเกมลงเครื่อง</button><div class="setSteps" data-k="appHow" hidden><b>ทำครั้งเดียว 3 ขั้น แล้วเปิดจากไอคอนได้เต็มจอ</b><ol><li>แตะปุ่มแชร์ ${svg('share')} ของเบราว์เซอร์</li><li>เลือก "เพิ่มไปยังหน้าจอโฮม"</li><li>แตะ "เพิ่ม" แล้วเปิดเกมจากไอคอน ROMU</li></ol><small data-k="appNote"></small></div></div></div></div>`
 document.body.append(gear,win)
 const q=k=>win.querySelector('[data-k='+k+']'),box=win.firstChild
 const GFX=[['auto','ออโต้'],['low','ต่ำ'],['mid','กลาง'],['high','สูง'],['ultra','สุด']],NOTE={low:'ลื่นสุด เหมาะกับเครื่องเก่า',mid:'สวยกับลื่นพอดีกัน',high:'แสงและสกิลสวยขึ้น',ultra:'คมชัดสุด ใช้แบตมากสุด'},TH=Object.fromEntries(GFX)
@@ -73,9 +127,25 @@ if(api.turn)radio(q('turn'),[['auto','อัตโนมัติ'],['tall','แ
 if(api.pad)radio(q('pad'),[['auto','เก็บเข้า'],['open','กางไว้']],(v,t)=>t,v=>api.pad.set(v))
 if(api.most)radio(q('most'),[['0','ซ่อน'],['6','น้อย'],['14','ปกติ']],(v,t)=>t,v=>api.most.set(+v))
 const mark=(host,v)=>{for(const b of host.children){const on=b.dataset.v===String(v);b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1}}
-function paint(){q('padBox').hidden=!api.pad;if(api.pad){const v=api.pad.get();mark(q('pad'),v);q('padNote').textContent=v==='auto'?'ตอนเดินเล่นเหลืออัญมณี 4 เม็ด พอเจอมอนก็กางออกเอง':'เห็นปุ่มสกิลกับขวดยาตลอดเวลา'}q('mostBox').hidden=!api.most;if(api.most){const n=api.most.get();mark(q('most'),n);q('mostNote').textContent=n?'เห็นคนอื่นพร้อมกันไม่เกิน '+n+' คน เพื่อนในปาร์ตี้เห็นเสมอ':'เห็นแค่เพื่อนในปาร์ตี้ เครื่องจะเบาที่สุด'}q('hourBox').hidden=!api.hour;if(api.hour){const t=api.hour.get();mark(q('hour'),t);q('hourNote').textContent=t==='auto'?'ในเกมตอนนี้ '+api.hour.text()+' น. ('+api.hour.part()+') หนึ่งชั่วโมงในเกมเท่ากับหนึ่งนาทีจริง':'หยุดเวลาไว้ที่ช่วงนี้ กด “ออโต้” ให้เวลาเดินต่อ'}const g=api.gfx.get();mark(q('gfx'),g);q('gfxNote').textContent=g==='auto'?'เลือกให้ตามเครื่องนี้'+(TH[api.gfx.now()]?' ตอนนี้ใช้ระดับ '+TH[api.gfx.now()]:''):NOTE[g];mark(q('fps'),api.fps.get());{const can=!!api.turn&&api.turn.can();q('turnBox').hidden=!can;if(can){const t=api.turn.get(),n=api.turn.now();mark(q('turn'),t);q('turnNote').textContent=n>0?'ตะแคงเครื่องไปทางซ้าย ภาพจะตั้งตรงพอดี':n<0?'ตั้งเครื่องขึ้น ภาพจะตั้งตรงพอดี':t==='auto'?'หมุนตามเครื่อง':t==='wide'?'เล่นแนวนอนเสมอ':'เล่นแนวตั้งเสมอ'}}{const f=api.full,b=q('full'),n=q('fullNote');b.hidden=!f||!f.can;n.hidden=!f||f.can||f.app;if(f&&f.can){b.setAttribute('aria-checked',f.on);b.setAttribute('aria-label','เต็มจอ '+(f.on?'เปิดอยู่':'ปิดอยู่'))}else if(f&&!f.app)n.innerHTML='<b>เต็มจอ</b>'+(api.app&&api.app.state==='steps'?'กดติดตั้งเกมลงเครื่องด้านล่าง แล้วเปิดจากไอคอน':'เบราว์เซอร์นี้ไม่ให้หน้านี้เปิดเต็มจอ');const a=api.app?api.app.state:'none';q('appBox').hidden=a!=='ready'&&a!=='steps';q('appNote').textContent=window.realmCloud&&realmCloud.state!=='none'?'เปิดจากไอคอนครั้งแรก ให้เข้าสู่ระบบด้วยไอดีเดิม ของอยู่ครบ':'ไอดีในไอคอนนี้แยกจากที่เล่นในเบราว์เซอร์'}{const b=q('rate');b.hidden=!api.rate;if(api.rate){const v=api.rate.get();b.setAttribute('aria-checked',v);b.setAttribute('aria-label','โชว์ FPS บนจอ '+(v?'เปิดอยู่':'ปิดอยู่'))}}const on=api.sound.get(),s=q('snd');s.setAttribute('aria-checked',on);s.firstChild.innerHTML=svg(on?'loud':'mute')+'เสียงในเกม';s.setAttribute('aria-label','เสียงในเกม '+(on?'เปิดอยู่':'ปิดอยู่'))}
+function paint(){q('padBox').hidden=!api.pad;if(api.pad){const v=api.pad.get();mark(q('pad'),v);q('padNote').textContent=v==='auto'?'แสดงอัตโนมัติเมื่อเจอมอน':'แสดงสกิลและยาตลอดเวลา'}q('mostBox').hidden=!api.most;if(api.most){const n=api.most.get();mark(q('most'),n);q('mostNote').textContent=n?'สูงสุด '+n+' คน และเพื่อนในปาร์ตี้':'แสดงเฉพาะเพื่อนในปาร์ตี้'}q('hourBox').hidden=!api.hour;if(api.hour){const t=api.hour.get();mark(q('hour'),t);q('hourNote').textContent=t==='auto'?'ในเกม '+api.hour.text()+' น. · '+api.hour.part()+'':'กดออโต้เพื่อให้เวลาเดินต่อ'}const g=api.gfx.get();mark(q('gfx'),g);q('gfxNote').textContent=g==='auto'?'ปรับตามเครื่อง'+(TH[api.gfx.now()]?' · ตอนนี้ใช้ระดับ'+TH[api.gfx.now()]:''):NOTE[g];mark(q('fps'),api.fps.get());{const can=!!api.turn&&api.turn.can();q('turnBox').hidden=!can;if(can){const t=api.turn.get(),n=api.turn.now();mark(q('turn'),t);q('turnNote').textContent=n>0?'ตะแคงเครื่องไปทางซ้าย ภาพจะตั้งตรงพอดี':n<0?'ตั้งเครื่องขึ้น ภาพจะตั้งตรงพอดี':t==='auto'?'หมุนตามเครื่อง':t==='wide'?'เล่นแนวนอนเสมอ':'เล่นแนวตั้งเสมอ'}}{const f=api.full,b=q('full'),n=q('fullNote');b.hidden=!f||!f.can;n.hidden=!f||f.can||f.app;if(f&&f.can){b.setAttribute('aria-checked',f.on);b.setAttribute('aria-label','เต็มจอ '+(f.on?'เปิดอยู่':'ปิดอยู่'))}else if(f&&!f.app)n.innerHTML='<b>เต็มจอ</b>'+(api.app&&api.app.state==='steps'?'เมื่อเปิดจากหน้าจอโฮม':'เบราว์เซอร์นี้ไม่ให้หน้านี้เปิดเต็มจอ');const a=api.app?api.app.state:'none';q('appBox').hidden=a!=='ready'&&a!=='steps';q('appNote').textContent=window.realmCloud&&realmCloud.state!=='none'?'เปิดจากไอคอนครั้งแรก ให้เข้าสู่ระบบด้วยไอดีเดิม ของอยู่ครบ':'ไอดีในไอคอนนี้แยกจากที่เล่นในเบราว์เซอร์'}{const b=q('rate');b.hidden=!api.rate;if(api.rate){const v=api.rate.get();b.setAttribute('aria-checked',v);b.setAttribute('aria-label','แสดง FPS บนจอ '+(v?'เปิดอยู่':'ปิดอยู่'))}}const on=api.sound.get(),s=q('snd');s.setAttribute('aria-checked',on);s.firstChild.innerHTML=svg(on?'loud':'mute')+'เสียงในเกม';s.setAttribute('aria-label','เสียงในเกม '+(on?'เปิดอยู่':'ปิดอยู่'))}
+const tabs=[...box.querySelectorAll('[role=tab]')]
+function pickTab(key,focus=false){
+ for(const button of tabs){
+  const active=button.dataset.tab===key,panel=box.querySelector('#'+button.getAttribute('aria-controls'))
+  button.tabIndex=active?0:-1
+  button.setAttribute('aria-selected',String(active));panel.hidden=!active
+  if(active){panel.scrollTop=0;if(focus)button.focus({preventScroll:true})}
+ }
+}
+tabs.forEach((b,i)=>{
+ b.onclick=()=>pickTab(b.dataset.tab)
+ b.onkeydown=e=>{
+  const n=tabs.length,j={ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n,Home:0,End:n-1}[e.key]
+  if(j!==undefined){e.preventDefault();pickTab(tabs[j].dataset.tab,true)}
+ }
+})
 let open=false
-function show(){if(open||api.busy())return;open=true;api.opened();paint();win.hidden=false;win.scrollTop=0;gear.setAttribute('aria-expanded','true');box.querySelector('.setShut').focus({preventScroll:true})}
+function show(){if(open||api.busy())return;open=true;api.opened();paint();pickTab('Image');win.hidden=false;win.scrollTop=0;gear.setAttribute('aria-expanded','true');tabs[0].focus({preventScroll:true})}
 function hide(back=true){if(!open)return;open=false;win.hidden=true;gear.setAttribute('aria-expanded','false');api.closed();if(back)gear.focus({preventScroll:true});gear.blur()}
 gear.addEventListener('pointerdown',e=>e.stopPropagation());gear.onclick=show
 for(const n of ['pointerdown','touchstart','wheel'])win.addEventListener(n,e=>e.stopPropagation(),{passive:true})
@@ -86,7 +156,7 @@ addEventListener('resize',()=>{if(open)paint()})
 q('snd').onclick=()=>{api.sound.set(!api.sound.get());paint()}
 q('rate').onclick=()=>{api.rate.set(!api.rate.get());paint()}
 q('map').onclick=()=>{hide(false);api.map()};q('code').onclick=()=>{hide(false);api.code()};if(api.code){q('code').hidden=false;q('code').parentNode.classList.add('three')}q('bench').onclick=()=>{const b=q('bench'),t=b.lastChild;if(!api.benchReady()){t.textContent='รอสักครู่…';setTimeout(()=>t.textContent='วัด FPS',1500);return}hide(false);api.bench()}
-const keys=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();hide()}else if(e.key==='Tab'){const L=[...win.querySelectorAll('button')].filter(b=>b.tabIndex>=0),i=L.indexOf(document.activeElement),n=e.shiftKey?i<=0?L.length-1:i-1:i===L.length-1?0:i+1;e.preventDefault();L[n].focus()}}
+const keys=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();hide()}else if(e.key==='Tab'){const L=[...win.querySelectorAll('button')].filter(b=>b.tabIndex>=0&&!b.disabled&&!b.closest("[hidden]")&&b.getClientRects().length),i=L.indexOf(document.activeElement),n=e.shiftKey?i<=0?L.length-1:i-1:i===L.length-1?0:i+1;e.preventDefault();L[n].focus()}}
 win.addEventListener('keydown',keys)
 // Safari does not give a pressed button the focus: the keys still belong to the window while it is open
 window.addEventListener('keydown',e=>{if(open&&!win.contains(e.target))keys(e)},true)

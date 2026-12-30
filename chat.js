@@ -162,7 +162,7 @@ const banner=document.createElement('aside');banner.id='sale86';banner.hidden=tr
 banner.innerHTML=`<svg viewBox="0 0 1200 270" aria-hidden="true"><defs><clipPath id="edge86"><path d="M76 98Q87 0 189 37Q225 40 227 68L251 55L265 58L273 33L285 38L278 61L294 47L302 55L293 65Q338 41 375 69L402 69L410 48L418 60Q427 26 484 32L524 32Q565 15 582 25L602 6L625 25Q654 17 683 32H748Q773 35 783 62L795 48L801 69H913Q934 53 962 60Q991 45 1019 54Q1068 36 1086 88Q1113 118 1104 163L1127 157L1117 192L1141 211L1111 217L1102 239L1075 243L1046 235L1019 240H137Q55 231 65 136Q40 122 62 102Z"/></clipPath></defs><image href="sale86.webp" x="-300" y="0" width="1774" height="887" clip-path="url(#edge86)"/></svg><img alt=""><div class="ink"><div><b></b>ประกาศขาย</div><div><strong></strong><span></span></div></div><button type="button" id="inspect86" aria-label="ดูไอเทม"></button>`
 document.body.append(banner)
 const keys86=['iron','crystal','coat','santa','star','crown','ore','red','blue']
-const label86=(k,l)=>(inventory.item(k)?.name||({coat:'ชุดนักเดินทาง',ore:'แร่ดาวตก',red:'ยาแดง',blue:'ยาน้ำเงิน'})[k]||k)+(l?' +'+l:'')
+const label86=(k,l)=>(inventory.item(k)?.name||({coat:'ชุดนักเดินทาง',ore:typeof PHONE!=='undefined'&&PHONE?'หินลาวา':'แร่ดาวตก',red:'ยาแดง',blue:'ยาน้ำเงิน'})[k]||k)+(l?' +'+l:'')
 switch86.onclick=()=>mode86(!talk86.classList.contains('saleMode'))
 detail.querySelector('button').onclick=()=>mode86(true)
 function inspect86(s){if(!s||!playing())return;banner.hidden=true;open();mode86(true,s)}

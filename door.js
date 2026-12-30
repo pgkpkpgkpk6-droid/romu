@@ -26,12 +26,12 @@ body.hud:not(.pc) #heroName{display:none}
 #gate.romu{font-family:NineUI,system-ui,sans-serif;color:#3a2c5e;padding:max(6px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}#gate.romu #gateIn{width:min(348px,100%)}
 #gate.romu .win{filter:none;border-radius:20px;background:radial-gradient(120% 60% at 50% 0,#fffef8,#fff0 70%),linear-gradient(#fffaf0,#fcf0d6 62%,#f2dfb6);box-shadow:0 0 0 1.5px #7b4d14,0 0 0 4px #f4cf74,0 0 0 5.5px #54330c,0 14px 34px #120a34a6,inset 0 0 0 1.5px #fffdf0,inset 0 -22px 34px #dcb87055}
 #gate.romu .win:before,#gate.romu .win:after{display:none}
-#gate.romu.signup{background:url("field-calm.webp?v=f9257aef") center/cover no-repeat,#deeffb url("field-load.webp?v=23efbee7") center/cover no-repeat}#gate.romu.realms{background:url("field-calm.webp?v=f9257aef") center/cover no-repeat,#e4f4ff url("field-load.webp?v=23efbee7") center/cover no-repeat}
+#gate.romu.realms{background:url("field-calm.webp?v=f9257aef") center/cover no-repeat,#e4f4ff url("field-load.webp?v=23efbee7") center/cover no-repeat}
 #gate.romu .bar{height:47px;border:0;border-radius:19px 19px 0 0;background:linear-gradient(#ffffff2e,#fff0 45%),linear-gradient(#5547ad,#372b86 52%,#251c66);box-shadow:inset 0 0 0 1.5px #8f80e866,0 2px 0 #f4cf74,0 3.5px 0 #7b4d14}#gate.romu .bar p{display:flex;align-items:center;gap:10px;font-size:19px;line-height:1.3;color:#fffbea;text-shadow:0 2px 0 #1a1150,0 0 10px #ffdf8a80}#gate.romu .bar p:before,#gate.romu .bar p:after{content:'';width:9px;height:9px;transform:rotate(45deg);background:${GOLD};box-shadow:0 0 0 1px #54330c}
 #gate.romu .shut{color:#ffeec0;width:46px;height:47px}#gate.romu .shut svg{width:16px;height:16px}
 #gate.romu .body{padding:15px 18px 12px}#gate.romu .rows{gap:8px}#gate.romu .row{grid-template-columns:42px 1fr;border-radius:13px;background:#fffefb;box-shadow:inset 0 2px 4px #a9803c40,0 0 0 1.5px #cfa65a}#gate.romu .row>span{background:linear-gradient(#efe6ff,#d9cbf6);border-right:1.5px solid #cdb88e}#gate.romu .row>span svg{width:19px;height:19px;fill:#4a3aa0}#gate.romu .row input{height:43px;line-height:41px;color:#2a1f55}#gate.romu .row input::placeholder{color:#75689a;line-height:41px}#gate.romu .eye{color:#6a5bb0}
 #gate.romu .row:focus-within{box-shadow:0 0 0 2.5px #7a63e0,0 0 14px #9f8bff99}#gate.romu .cell.bad .row{box-shadow:0 0 0 2px #e0405e}#gate.romu .why{color:#c22745;font-weight:600}
-#gate.romu .act{margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}#gate.romu .go{flex:0 0 auto;margin:0 calc(50% - 112px);width:224px;min-height:50px;padding:0 26px 2px;border:0;border-radius:25px;font-size:19px;color:#fff;text-shadow:0 0 2px #7a3403,0 2px 0 #8d3f05,0 0 6px #7a340366;background:linear-gradient(#fff6,#fff0 46%),linear-gradient(#ffd75c,#ffb02a 48%,#f58a12 53%,#ee7a0c);box-shadow:0 0 0 1.5px #fff0b8 inset,0 0 0 2px #7c3a08,0 5px 0 #a04d0a,0 9px 16px #3a1a0055}#gate.romu .go:active{transform:translateY(3px);box-shadow:0 0 0 1.5px #fff0b8 inset,0 0 0 2px #7c3a08,0 2px 0 #a04d0a,0 4px 8px #3a1a0055;filter:brightness(1.06)}#gate.romu .go[disabled]{filter:saturate(.5)}
+#gate.romu .act{margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}#gate.romu .go{flex:0 0 auto;min-height:41px;border:0;border-image:none;padding:0 20px 1px;background:linear-gradient(#63b9ed,#317cc3);box-shadow:0 3px #20547e;text-shadow:0 1px 2px #174b71;color:#fff}#gate.romu .go:active{transform:translateY(2px);box-shadow:0 1px #20547e;filter:brightness(1.04)}#gate.romu .go:disabled{opacity:.65}
 #gate.romu .soft{color:#6b5c8f;min-height:42px;margin-top:6px;padding:0 9px}#gate.romu .soft span{display:none}#gate.romu .soft b{color:#4936b4}#gate.romu .tip{color:#7c6d95;font-size:12px}#gate.romu .say{color:#4b3d74}#gate.romu .code{background:#2b2170;box-shadow:inset 0 0 0 1.5px #f4cf74}
 #gate.romu .me{padding:0 0 11px;gap:12px}#gate.romu .me .pic{width:58px;height:58px;border-radius:50%;border:2.5px solid #f0c25a;box-shadow:0 0 0 1.5px #6b420f,0 3px 8px #0003;background:#dff0ff}#gate.romu .me b{font-size:19px;color:#2f2368}#gate.romu .me small{font-size:14px;color:#6c5e8e}#gate.romu .bit svg{filter:drop-shadow(0 0 5px #fff6c8)}
 #gate.romu .cell,#gate.romu .menu{color:inherit}
@@ -67,6 +67,8 @@ body.hud:not(.pc) #heroName{display:none}
 
 #door>.market{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%;pointer-events:none}
 #door.form>.market,#door>.market[hidden]{display:none}
+/* The title is a sibling of the account window. Hide it synchronously, even without :has(). */
+#door.form{visibility:hidden;pointer-events:none}
 #door:not(.form) #doorLogo{left:50%;width:min(20vw,41vh,360px);transform:translate(-50%,max(2vh,env(safe-area-inset-top,0px)));filter:drop-shadow(0 3px 5px #23446666)}
 #door:not(.form) #doorDim{height:24%;background:linear-gradient(transparent,#18214d99)}
 #door:not(.form) #doorFoot{left:0;right:0;bottom:max(4vh,env(safe-area-inset-bottom,0px));gap:3px}
@@ -93,13 +95,13 @@ const market=$('img',{className:'market',alt:'',src:'market.webp?v=c68bdbf9',dra
 const marketReady=market.decode?market.decode().catch(()=>{if(!market.naturalWidth)market.hidden=true}):Promise.resolve()
 logo.append($('img',{className:'tideMark',alt:'ROMU',src:'romu-tide.webp?v=fff1c3c0',draggable:false}));el.append(first,market,dim,logo,foot);logo.style.setProperty('--m',`url(${BOOT.logo})`);tap.setAttribute('role','button');tap.tabIndex=0
 let live=null,canvas=null,state='',win=null,go=null,sized='',slow=0,ratio=min(devicePixelRatio||1,window.realmLight?1.5:2.5)
-let drawn=null // when the living picture has really been painted
+let prepared=null,drawn=null // when the living picture has really been painted
 const soft=()=>{if(!first.src&&ART&&ART.first)first.src=ART.first}
 function light(){if(live)return;ART=ART||window.TITLEART;if(!ART||!window.makeLiving)return;canvas=$('canvas');if(booting)canvas.style.transition='none';first.after(canvas);const me=live=makeLiving(canvas,ART);if(!live){canvas.remove();live={none:true};soft();return}
- sized='';lay();drawn=me.load.then(()=>{if(live!==me)return;me.plan();me.start();return api.frames(3)}).then(()=>{if(live!==me)return;el.classList.add('up');watch()}).catch(soft)}
+ sized='';lay();drawn=me.load.then(()=>{if(live!==me)return;me.plan();prepared=me;if(state==='title'&&!document.hidden)me.start();return api.frames(3)}).then(()=>{if(live!==me)return;el.classList.add('up');watch()}).catch(soft)}
 // a phone that cannot keep up gets a slightly softer picture
-function watch(){let n=0,t=0;const f=q=>{if(!live||live.none||state==='')return;if(n++===12)t=q;if(n===60){const ms=(q-t)/48;if(ms>25&&ratio>1.4){ratio=ratio>2?2:1.4;sized='';lay();n=0}else return}requestAnimationFrame(f)};requestAnimationFrame(f)}
-function dark(){if(!live)return;if(!live.none){live.end();canvas.remove()}live=canvas=null;el.classList.remove('up')}
+function watch(){let n=0,t=0;const f=q=>{if(!live||live.none||state!=='title')return;if(n++===12)t=q;if(n===60){const ms=(q-t)/48;if(ms>25&&ratio>1.4){ratio=ratio>2?2:1.4;sized='';lay();n=0}else return}requestAnimationFrame(f)};requestAnimationFrame(f)}
+function dark(){if(!live)return;if(!live.none){live.end();canvas.remove()}prepared=live=canvas=null;el.classList.remove('up')}
 /* ---- framing: the two people and the cat stay whole, the logo takes the sky that is left ---- */
 function lay(ms=0){
  if(el.hidden)return;const W=innerWidth,H=innerHeight,tall=W<H*1.05
@@ -113,7 +115,12 @@ function lay(ms=0){
  logo.classList.toggle('land',!tall);foot.classList.toggle('land',!tall);logo.style.setProperty('--w',max(60,round(lw))+'px');logo.style.setProperty('--y',round(ly)+'px')
  if(live&&!live.none){const k=W+'x'+H+'x'+ratio;if(k!==sized){sized=k;live.size(W,H,ratio);ms=0}live.view([x,y,W/s,H/s],ms)}}
 /* ---- the states ---- */
-const show=()=>{el.hidden=false;el.style.opacity='';light()}
+const show=()=>{
+ el.hidden=false;el.style.opacity=''
+ if(state==='form'){if(live&&!live.none)live.stop();return}
+ if(live&&live===prepared&&!document.hidden)live.start()
+ else light()
+}
 // stepping into the world is the heaviest moment: if the phone closes the page right there, the next start is a lighter one
 const mark=v=>{try{v?localStorage.setItem('romu.step',String(Date.now())):localStorage.removeItem('romu.step')}catch{}}
 addEventListener('visibilitychange',()=>{if(document.hidden)mark(0)});addEventListener('pagehide',()=>mark(0))
@@ -131,7 +138,7 @@ const api={el,phone,mark,get state(){return state},
 const press=()=>{if(state==='title'&&go){const f=go;go=null;f()}}
 el.addEventListener('click',press);tap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();press()}})
 let wait_=0;addEventListener('resize',()=>{clearTimeout(wait_);wait_=setTimeout(()=>{lay();},60)})
-addEventListener('visibilitychange',()=>{if(!live||live.none)return;if(document.hidden)live.stop();else if(state)live.start()})
+addEventListener('visibilitychange',()=>{if(!live||live.none)return;if(document.hidden||state!=='title')live.stop();else if(live===prepared)live.start()})
 /* ---- servers: one is open, the others are told as what they are ---- */
 const LIST=[{id:'1',name:'แสงแรก',g:gem('#b9ffd0','#1fb46a','#5dffa0')},{id:'2',name:'สายลม',g:gem('#cfe9ff','#4a90e2','#8fc8ff')},{id:'3',name:'จันทรา',g:gem('#ecd9ff','#8a5bd8','#c9a0ff')}]
 const TICK=svg('viewBox="0 0 14 14"><path d="M2 7.500 5.500 11 12 3.500" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>')
@@ -145,7 +152,7 @@ api.lamp=LAMP
 api.frames=(n,tell)=>new Promise(ok=>{let k=0,t=0;const t0=performance.now(),f=q=>{if(t){k=q-t<140?k+1:max(0,k-1)}t=q;tell&&tell(min(.98,k/n));if(k>=n||q-t0>6000)ok();else requestAnimationFrame(f)};requestAnimationFrame(f)})
 /* ---- the road: another painting each time, and a cat that walks along the bar ---- */
 const PLACES={town:{name:'หมู่บ้านโคมลอย',sub:'เทศกาลประจำแคว้น',note:'เมืองปลอดภัย'},field:{name:'ทุ่งกังหันลม',sub:'ระวังสไลม์',note:'ล่าสไลม์และราชา'},isle:{name:'ปราสาทกิลด์',sub:'เกาะลอยฟ้า',note:''},mine:{name:'เหมืองเพชร',sub:'ขุดหินเพชรใต้ภูเขา',note:''}}
-const TIPS=['ไปล่ากับ<b>ปาร์ตี้</b> ได้ EXP เต็มทุกคน แถมโบนัสอีก 10% ต่อเพื่อน 1 คน','เพื่อนล้มอยู่ ยืนข้าง ๆ สักครู่ ก็ช่วยให้ลุกขึ้นมาได้','แวะ<b>แคมป์ไฟ</b>ใต้ต้นซากุระใหญ่ในหมู่บ้าน ไปรวมปาร์ตี้กับเพื่อน','เก็บ<b>แร่ดาวตก</b>จากสไลม์ แล้วเอาไปให้ลุงบรูโน่ที่โรงตีเหล็กตีบวก','ตีบวกพลาด ของไม่พังและไม่ลดขั้น ครั้งต่อไปมีโอกาสติดมากขึ้น','ดาบที่ตีถึง <b>+7</b> จะเปล่งแสงสีฟ้า','ไป<b>ปราสาทกิลด์</b>ได้ทุกคน เหยียบวงวาปทางซ้ายของลานน้ำพุ','เหยียบ<b>วงวาป</b>ที่ซุ้มประตู จะไปโผล่ที่ทุ่งกังหันลมทันที','เดินชนของที่ตกอยู่ ของจะเข้า<b>กระเป๋า</b>ให้เอง','กดสกิลต่อกันครบ <b>4 ท่า</b> รอยฟันที่ค้างอยู่จะระเบิดพร้อมกัน','เปลี่ยนเวลาในเมืองเป็น<b>เช้า กลางวัน เย็น กลางคืน</b> ได้ในหน้าตั้งค่า','เครื่องร้อนหรือกระตุก ลองเลือก <b>30 เฟรม</b> ในหน้าตั้งค่า','ปุ่ม<b>วัด FPS</b> ในหน้าตั้งค่า บอกได้ว่าเครื่องนี้เล่นลื่นแค่ไหน']
+const TIPS=['ไปล่ากับ<b>ปาร์ตี้</b> ได้ EXP เต็มทุกคน แถมโบนัสอีก 10% ต่อเพื่อน 1 คน','เพื่อนล้มอยู่ ยืนข้าง ๆ สักครู่ ก็ช่วยให้ลุกขึ้นมาได้','แวะ<b>แคมป์ไฟ</b>ใต้ต้นซากุระใหญ่ในหมู่บ้าน ไปรวมปาร์ตี้กับเพื่อน','เก็บ<b>หินลาวา</b>กับ<b>หินหยก</b>จากมอนสเตอร์ แล้วเอาไปให้ลุงบรูโน่ที่โรงตีเหล็กตีบวก','ตีบวกพลาด ของไม่พังและไม่ลดขั้น ครั้งต่อไปมีโอกาสติดมากขึ้น','ดาบที่ตีถึง <b>+7</b> จะเปล่งแสงสีฟ้า','ไป<b>ปราสาทกิลด์</b>ได้ทุกคน เหยียบวงวาปทางซ้ายของลานน้ำพุ','เหยียบ<b>วงวาป</b>ที่ซุ้มประตู จะไปโผล่ที่ทุ่งกังหันลมทันที','เดินชนของที่ตกอยู่ ของจะเข้า<b>กระเป๋า</b>ให้เอง','กดสกิลต่อกันครบ <b>4 ท่า</b> รอยฟันที่ค้างอยู่จะระเบิดพร้อมกัน','เปลี่ยนเวลาในเมืองเป็น<b>เช้า กลางวัน เย็น กลางคืน</b> ได้ในหน้าตั้งค่า','เครื่องร้อนหรือกระตุก ลองเลือก <b>30 เฟรม</b> ในหน้าตั้งค่า','ปุ่ม<b>วัด FPS</b> ในหน้าตั้งค่า บอกได้ว่าเครื่องนี้เล่นลื่นแค่ไหน']
 const road=$('div',{id:'road',className:'loadMeadow',hidden:true}),bg=$('img',{className:'bg',alt:''}),rn=$('div',{id:'roadName'}),rg=$('div',{id:'roadLogo'},$('img',{alt:'ROMU',src:BOOT.logo})),rt=$('p',{id:'roadTip'}),rb=$('div',{className:'doorBar'},$('i')),rc=$('span',{id:'roadCat'}),rl=$('span',{textContent:'กำลังโหลดเกม…'}),rp=$('span',{id:'roadPc'}),low=$('div',{id:'roadLow'},rb,$('div',{id:'roadLine'},rl,rp),rt);rb.append(rc);road.append(bg,rn,rg,low);road.setAttribute('role','status');rc.style.setProperty('--cat',`url(${BOOT.cat})`);let booting=false,broken=false
 for(let i=0;i<9;i++){const m=$('i',{className:'mote'});for(const [k,v] of Object.entries({x:(i*37+9)%100+'%',w:9+i*5%9+'px',t:7+i*31%6+'s',d:-i*1.9+'s'}))m.style.setProperty('--'+k,v);road.append(m)}
 let last='',tipAt=Math.floor(Math.random()*TIPS.length),step=0,pct=0,foots=0

@@ -5,7 +5,7 @@
 window.makeRedeem=function(api){
 const $=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null&&x!==false));return e},{min,max,round,floor,random,sin,cos,PI}=Math,wait=ms=>new Promise(ok=>setTimeout(ok,ms)),C=window.realmCrest
 const INK='#2a1220',W='#redeemWin ',calm=matchMedia('(prefers-reduced-motion:reduce)'),stuff=window.realmStuff||{},url=s=>`url(${s})`,num=n=>n.toLocaleString('en-US'),MOST=16,LEAST=4,EMPTY=8,RIM=21
-const KIND={coin:['เหรียญทอง','#a8283e'],star:['ดาวพลัง','#2c62d8'],crown:['มงกุฎราชา','#7a3cd0'],gem:['คริสตัล EXP','#127f9c'],ore:['แร่ดาวตก','#c8641e'],red:['ยาแดง','#4f8f3a'],blue:['ยาน้ำเงิน','#b8862a']},ORDER=['crown','star','gem','ore','red','blue','coin']
+const KIND={coin:['เหรียญทอง','#a8283e'],star:['ดาวพลัง','#2c62d8'],crown:['มงกุฎราชา','#7a3cd0'],gem:['คริสตัล EXP','#127f9c'],ore:['หินลาวา','#c8641e'],jade:['หินหยก','#0f8f72'],coal:['ถ่านมังกร','#7a34b8'],gavel:['ค้อนทอง','#b07a10'],red:['ยาแดง','#4f8f3a'],blue:['ยาน้ำเงิน','#b8862a']},ORDER=['crown','gavel','star','gem','ore','jade','coal','red','blue','coin']
 const plain=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,''),cap=()=>api.cap(),pick=a=>a[random()*a.length|0]
 /* ---- drawn once: black lacquer with a band of lamps between two rims of gold, and crimson enamel with a tiger's stripes ---- */
 const sheet=(w,h=w)=>{const c=document.createElement('canvas');c.width=max(1,round(w));c.height=max(1,round(h));return c}

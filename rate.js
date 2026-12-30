@@ -31,7 +31,7 @@ body #benchCard .quickStatus{color:#ffdc88;text-align:center;flex:none;font-size
 @media(prefers-reduced-motion:reduce){#rateCard{animation:none}}`
 document.head.append(el('style',{textContent:css}))
 const big=[],num=()=>{const b=el('b',{textContent:'–'});big.push(b);return b}
-const chip=el('button',{id:'rate',type:'button'},el('span',{className:'rtP'},el('i',{className:'rtDot'}),num(),el('small',{textContent:'FPS'})));chip.setAttribute('aria-haspopup','dialog')
+const chip=el('button',{id:'rate',type:'button'},el('span',{className:'rtP'},el('i',{className:'rtDot'}),num(),el('small',{textContent:'FPS'})));chip.setAttribute('aria-haspopup','dialog');chip.setAttribute('aria-expanded','false');chip.setAttribute('aria-controls','rateCard')
 const how=el('span'),mark=el('i'),graph=el('canvas'),mean=el('b'),least=el('b'),hitch=el('b'),note=el('p'),test=el('button',{type:'button',className:'rtTest',textContent:'วัดละเอียด'}),shut=el('button',{type:'button',className:'rtShut',innerHTML:'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="m4 4 16 16M20 4 4 20"/></svg>'});shut.setAttribute('aria-label','ปิด')
 const card=el('section',{id:'rateCard',hidden:true},el('div',{className:'rtTop'},el('div',{},el('div',{className:'rtBig'},num(),el('small',{textContent:'FPS'})),el('div',{className:'rtHow'},el('i',{className:'rtDot'}),how)),graph),
  el('div',{className:'rtNums'},el('span',{},'เฉลี่ย',mean),el('span',{},mark,'ต่ำสุด',least),el('span',{},'สะดุด',hitch,'ครั้ง')),el('div',{className:'rtFoot'},note,test),shut);card.setAttribute('role','dialog');card.setAttribute('aria-label','ความลื่นของภาพ 10 วินาทีล่าสุด')

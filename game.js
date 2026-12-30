@@ -4,7 +4,8 @@ const T=THREE,V=T.Vector3,C=T.Color,pi=Math.PI,{sin,cos,abs,max,min,hypot}=Math
 let seed=48,R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const s=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.045,240),r=renderer()
 document.body.append(r.domElement)
-let pixels=window.realmLight?1.2:1.6
+const mobileRender=navigator.maxTouchPoints>0&&!document.body.classList.contains('pc')
+let pixels=window.realmLight||mobileRender?1.2:1.6
 function size(){
  const w=innerWidth,h=innerHeight,k=min(devicePixelRatio,pixels),canvas=r.domElement
  if(!w||!h)return
@@ -39,7 +40,198 @@ const batches=new Map(),dummy=new T.Object3D(),box=new T.BoxGeometry(),stone=new
 // The open field lives in meadow.js. H = ground height, allowed = where the hero may stand.
 // He starts in the village (600 metres east); the meadow's own start is fieldX, fieldZ.
 const spawnX=600,spawnZ=20.6,fieldX=0,fieldZ=44,maidX=596.857,maidZ=11.64,shopX=603.143,shopZ=11.64
-let field
+// Extra: constrain rendering to the play camera. Never change the level, collision or combat arrays.
+function makeExtra(T,field){
+ const town=field.village,grass=field.root,frustum=new T.Frustum(),vp=new T.Matrix4()
+ const ranges=[],masks=[],revert=[],boxes=new Map(),mat=new T.Matrix4(),pos=new T.Vector3()
+ const keys=['stone','plaster','wood','roof','cloth','plain','glass','pave','glow','rock','leaf','hedge','crystal']
+ // Immutable village buffers are assembled in place order. Preserve triangle order within each material.
+ for(const q of town.places)for(const part of q.A.G){
+  const m=town.parts.get(q.part+':'+keys[part.g])
+  if(!m||m.parent!==town.root||!m.frustumCulled||!m.geometry.index)continue
+  let b=boxes.get(m)
+  if(!b){b={m,geo:m.geometry,spans:[],end:0};boxes.set(m,b)}
+  const first=b.end,last=first+3*(part.t1-part.t0)
+  b.spans.push({first,last});b.end=last
+ }
+ for(const b of boxes.values()){
+  const {geo,spans}=b
+  if(spans.length<2||b.end!==geo.index.count||b.end<1200)continue
+  const index=geo.index.array,points=geo.attributes.position
+  for(const seg of spans){
+   const box=new T.Box3()
+   for(let j=seg.first;j<seg.last;j++)box.expandByPoint(pos.fromBufferAttribute(points,index[j]))
+   seg.box=box.applyMatrix4(town.root.matrixWorld).expandByScalar(.15)
+  }
+  ranges.push(b)
+ }
+ // The plain meadow batches are fixed. Include the full rotated billboard and wind excursion.
+ for(const m of grass.children){
+  if(!m.isInstancedMesh||!m.count||m.instanceColor||m.frustumCulled||m.count!==m.instanceMatrix.count)continue
+  const g=m.geometry,card=g.attributes.card
+  if(!card&&!m.material.vertexShader?.includes('p=instanceMatrix*p'))continue
+  if(!g.boundingSphere)g.computeBoundingSphere()
+  let pad=.15
+  if(card)for(let k=0;k<card.count;k++)pad=Math.max(pad,.2+1.5*card.getZ(k))
+  const bounds=[],base=m.instanceMatrix.array,cut=new Float32Array(base.length)
+  for(let i=0;i<m.count;i++){
+   const ball=g.boundingSphere.clone();ball.radius+=pad
+   bounds.push(ball.applyMatrix4(mat.fromArray(base,16*i)))
+  }
+  const visible=new T.InstancedBufferAttribute(cut,16).setUsage(T.DynamicDrawUsage)
+  masks.push({m,bounds,original:m.instanceMatrix,visible,base,cut,ids:new Int32Array(m.count).fill(-1),n:0})
+ }
+ // Sleep only hidden scenery. A newly shown group always refreshes its entire hierarchy.
+ for(const root of [grass,town.root,town.arch]){
+  if(!root)continue
+  const update=root.updateMatrixWorld
+  let slept=false
+  root.updateMatrixWorld=function(force){
+   if(!this.visible&&this.parent?.isScene){slept=true;return}
+   update.call(this,force||slept);slept=false
+  }
+ }
+ // Skip fully faded blades before vertex processing. Original attributes remain intact for other cameras.
+ const patches=[]
+ for(const m of grass.children){
+  const g=m.geometry
+  if(!m.userData.far||!g?.attributes.spot||!g.attributes.turn||!m.material.vertexShader.includes('31.*reach'))continue
+  patches.push({m,g,view:null,x:Infinity,z:Infinity,n:0})
+ }
+ const offstage=[],bound=new T.Sphere()
+ function npc(actor){
+  const root=actor?.root
+  if(!root?.visible||!root.parent?.isScene)return
+  bound.center.copy(root.position);bound.center.y+=1
+  bound.radius=4
+  if(frustum.intersectsSphere(bound))return
+  offstage.push(root);root.visible=false
+ }
+ function blades(camera){
+  const x=camera.position.x,z=camera.position.z
+  for(const p of patches){
+   const {m,g}=p
+   if(!m.visible||m.geometry!==g||!frustum.intersectsSphere(g.boundingSphere))continue
+   const dx=p.x-x,dz=p.z-z
+   if(dx*dx+dz*dz>2.25){
+    p.x=x;p.z=z
+    const spot=g.attributes.spot.array,turn=g.attributes.turn.array
+    let n=0
+    for(let i=0;i<g.instanceCount;i++){
+     const j=i*4,X=spot[j]-x,Z=spot[j+2]-z,r=32.7-turn[j+1]*7
+     if(X*X+Z*Z>=r*r)continue
+     n++
+    }
+    p.n=n
+    if(n&&n<g.instanceCount){
+     if(!p.view){
+      const view=p.view=new T.InstancedBufferGeometry()
+      view.boundingSphere=g.boundingSphere
+      view.setIndex(g.index);view.setAttribute('position',g.attributes.position)
+      for(const a of ['spot','turn'])view.setAttribute(a,new T.InstancedBufferAttribute(new Float32Array(spot.length),4).setUsage(T.DynamicDrawUsage))
+     }
+     const A=p.view.attributes.spot,B=p.view.attributes.turn
+     let k=0
+     for(let j=0;j<spot.length;j+=4){
+      const X=spot[j]-x,Z=spot[j+2]-z,r=32.7-turn[j+1]*7
+      if(X*X+Z*Z>=r*r)continue
+      for(let d=0;d<4;d++,k++){A.array[k]=spot[j+d];B.array[k]=turn[j+d]}
+     }
+     A.updateRange.count=B.updateRange.count=n*4;A.needsUpdate=B.needsUpdate=true;p.view.instanceCount=n
+    }
+   }
+   if(p.n===g.instanceCount)continue
+   if(p.n===0){m.visible=false;offstage.push(m)}
+   else {m.geometry=p.view;changed.push(p)}
+  }
+ }
+ const changed=[]
+ // Use an alternate index only when there are large hidden spans between visible ones.
+ // Cache each selection: a stationary camera does not re-upload the index.
+ function clipParts(b){
+  const {m,geo,spans}=b
+  let start=-1,last=-1,total=0
+  for(const part of spans){
+   part.inside=frustum.intersectsBox(part.box)
+   if(!part.inside)continue
+   if(start===-1)start=part.first
+   last=part.last
+   total+=part.last-part.first
+  }
+  if(start===-1){m.visible=false;revert.push(b);return}
+  if(last-start-total<3000){
+   if(start===0&&last===b.end)return
+   geo.setDrawRange(start,last-start);revert.push(b);return
+  }
+  if(!b.view){
+   const view=b.view=new T.BufferGeometry()
+   view.boundingSphere=geo.boundingSphere
+   for(const key in geo.attributes)view.setAttribute(key,geo.attributes[key])
+   view.setIndex(new T.BufferAttribute(new geo.index.array.constructor(b.end),1).setUsage(T.DynamicDrawUsage))
+  }
+  const ix=b.view.index
+  let changed=false
+  for(const q of spans)if(q.inside!==q.cached){changed=true;break}
+  if(changed){
+   let n=0
+   for(const q of spans){
+    q.cached=q.inside
+    if(!q.inside)continue
+    ix.array.set(geo.index.array.subarray(q.first,q.last),n)
+    n+=q.last-q.first
+   }
+   ix.updateRange.count=n;ix.needsUpdate=true;b.view.setDrawRange(0,n)
+  }
+  m.geometry=b.view;revert.push(b)
+ }
+ function clip(camera,S){
+  frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  if(grass.visible)blades(camera)
+  if(town.shown){
+   npc(field.greeter?.maid);npc(S?.post?.girl);npc(S?.forge?.man);npc(S?.capsule?.man)
+   for(const b of ranges){
+    const {m,geo,spans}=b
+    if(!m.visible||geo.drawRange.start!==0||geo.drawRange.count!==Infinity)continue
+    clipParts(b)
+   }
+  }
+  if(grass.visible)for(const b of masks){
+   const {m,bounds,base,cut,ids,original,visible}=b
+   if(!m.visible||m.count!==bounds.length||m.instanceMatrix!==original||original.array!==base)continue
+   let n=0,dirty=false
+   for(let i=0;i<bounds.length;i++)if(frustum.intersectsSphere(bounds[i])){
+    if(ids[n]!==i){
+     ids[n]=i;dirty=true
+     for(let d=0;d<16;d++)cut[n*16+d]=base[16*i+d]
+    }
+    n++
+   }
+   if(dirty)b.dirty=true
+   if(n===bounds.length)continue
+   if(!n)m.visible=false
+   else {
+    if(b.dirty||b.n<n){visible.updateRange.count=n*16;visible.needsUpdate=true;b.dirty=false}
+    b.n=n;m.instanceMatrix=visible;m.count=n
+   }
+   revert.push(b)
+  }
+ }
+ function restore(){
+  for(const root of offstage)root.visible=true
+  for(const p of changed)p.m.geometry=p.g
+  changed.length=offstage.length=0
+  for(const b of revert){
+   const {m}=b
+   if(!m.visible)m.visible=true
+   else if(b.geo){m.geometry=b.geo;b.geo.setDrawRange(0,Infinity)}
+   else {m.count=b.bounds.length;m.instanceMatrix=b.original}
+  }
+  revert.length=0
+ }
+ return {clip,restore}
+}
+
+let field,extraView
 const allowed=(x,z)=>field.allowed(x,z),H=(x,z)=>field.H(x,z)
 /* ==== CAMERA ====
    High and far behind the hero, tilted down, so the way ahead opens up.
@@ -120,7 +312,7 @@ function wideView(t){
 }
 async function forest(){
  await new Promise(q=>setTimeout(q,40)) // let the loading bar draw first
- field=makeWorld({T,s,cam,sky,sun,veilA,veilB,meadow:makeMeadow({T,s,cam,sky,sun,veilA,veilB,sharpness:k=>{if(pixels!==k){pixels=k;size()}}})});await field.village.ready;field.pose(true)
+ field=makeWorld({T,s,cam,sky,sun,veilA,veilB,meadow:makeMeadow({T,s,cam,sky,sun,veilA,veilB,sharpness:k=>{if(pixels!==k){pixels=k;size()}}})});await field.village.ready;extraView=makeExtra(T,field);field.pose(true)
 }
 let realShadow=mesh(new T.PlaneGeometry(.02,.02),new T.MeshBasicMaterial({color:0x382844,side:T.DoubleSide,transparent:true,opacity:.35,depthWrite:false}),s)
 realShadow.visible=false
@@ -724,7 +916,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
    if(/ตื่นแล้ว|วงแดง/.test(t))return 8
    if(/เหยื่อ/.test(t))return 4
    if(/ยาแดง|ยาน้ำเงิน|ยาหมด/.test(t)&&/หมด|ไม่พอ/.test(t))return 13
-   if(/แร่|ตีบวก|เตา|ลุงบรูโน่/.test(t))return 15
+   if(/แร่|หินลาวา|หินหยก|ถ่านมังกร|ค้อนทอง|ตีบวก|เตา|ลุงบรูโน่/.test(t))return 15
    if(/พยุง|ปาร์ตี้|เพื่อน/.test(t))return 14
    if(/ไม่ได้|ไม่มี|ยังไม่|ไม่พอ|รอให้|ผิด|ไม่สำเร็จ|ขาด|ไม่พบ|ไม่พร้อม/.test(t))return 5
    if(/โมจิ|น้องผี/.test(t))return 0
@@ -1210,7 +1402,8 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   let guide=1.6
   function practiceFrame(dt,camera){
     if(gainAge>0&&(gainAge-=dt)<=0)msg.textContent=''
-    if((guardAge-=dt)<=0){guardAge=.5;guards=['joy','bRush','bSweep','bLift','bBurst','bJump','hit','bDash','bRed','bBlue'].map(id=>document.getElementById(id)).filter(Boolean).map(e=>e.getBoundingClientRect())}
+    guardAge-=dt
+    if(guardAge<=0&&S.targets.some(o=>!o.boss&&!(o.respawn>0)&&Math.abs(o.x-P.x)<12&&Math.abs(o.z-P.z)<12)){guardAge=.5;guards=['joy','bRush','bSweep','bLift','bBurst','bJump','hit','bDash','bRed','bBlue'].map(id=>document.getElementById(id)).filter(Boolean).map(e=>e.getBoundingClientRect())}
     if(window.MINEFILE&&S.mineHint!==0&&(P.x>1500&&P.x<2100||(S.mineHint=(S.mineHint??17)-dt)<=0)){S.mineHint=0;let old='1';try{old=localStorage.getItem('romu.mine');localStorage.setItem('romu.mine','1')}catch{}if(!old&&P.x<1500)say('เหมืองเพชรเปิดแล้ว อยู่ในหมู่บ้านฝั่งตะวันออก ข้างเวที',6500)}
     if(window.REEFFILE&&S.reefHint!==0&&(P.x>2100||(S.reefHint=(S.reefHint??26)-dt)<=0)){S.reefHint=0;let old='1';try{old=localStorage.getItem('romu.sea');localStorage.setItem('romu.sea','1')}catch{}if(!old&&P.x<1500)say('นครบาดาล แมพกว้างแล้ว! เหยียบวงวาป ริมแม่น้ำในหมู่บ้าน ลงไปล่าปลาปีศาจ กับบอสยักษ์',7000)}
     if(guide>0&&(guide-=dt)<=0)say('เดินไปที่ซุ้มประตู เหยียบวงวาปเพื่อออกไปล่าสไลม์',5200)
@@ -1230,7 +1423,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
       if(t.goHome&&!follow){hopTo(t,t.hx,t.hz,4,gdt);if(hypot(t.x-t.hx,t.z-t.hz)<.5||t.awake)t.goHome=false}
       if(t.respawn>0)continue
       // bodies do not overlap
-      if(!follow&&t.st!=='leap'&&t.st!=='roll')for(const o of S.targets)if(o!==t&&!o.respawn){const x=t.x-o.x,z=t.z-o.z,m=.55*(t.size+o.size)*.92;if(t.size<=o.size&&x*x+z*z<m*m){const q=hypot(x,z)||.01;shift(t,x/q*(m-q)*.3,z/q*(m-q)*.3)}}
+      if(!follow&&t.st!=='leap'&&t.st!=='roll')for(const o of S.targets)if(o!==t&&!o.respawn&&t.size<=o.size){const x=t.x-o.x,m=.55*(t.size+o.size)*.92;if(x>=m||x<=-m)continue;const z=t.z-o.z;if(x*x+z*z<m*m){const q=hypot(x,z)||.01;shift(t,x/q*(m-q)*.3,z/q*(m-q)*.3)}}
       if(!follow&&!t.boss&&t.st!=='leap'&&d<.72&&!P.down){const q=d||.01;shift(t,(t.x-bodyX())/q*(.72-d)*.4,(t.z-bodyZ())/q*(.72-d)*.4)}
       t.y=TY(t.x,t.z);t.g.position.set(t.x,t.y,t.z)
       const turn=t.want-t.face;t.face+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-(t.turn||10)*gdt));t.g.rotation.y=t.face
@@ -1251,7 +1444,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     for(const h of hearts)if(h.on){h.t+=dt;h.s.position.set(h.x,h.y+.55+.12*sin(h.t*4),h.z);const k=.52*Math.min(1,h.t*5)*(h.t>16&&sin(h.t*16)>0?.6:1);h.s.scale.set(k,k,1)
       if(h.t>.35&&!P.down&&hypot(bodyX()-h.x,bodyZ()-h.z)<1.25){h.on=h.s.visible=false;vital.hp+=vital.max*h.heal;paintHp();SFX.draw();spark(new T.Vector3(h.x,h.y+.6,h.z),12,[1,.5,.6],3)}else if(h.t>20)h.on=h.s.visible=false}
     lootFrame(dt,camera)
-    const seen=boss.awake&&!boss.respawn;bossBar.hidden=!seen
+    const seen=boss.awake&&!boss.respawn;if(bossBar.hidden===!!seen)bossBar.hidden=!seen
     // The camera keeps the boss in front of the hero, and the boss turns glassy if it still stands in the way
     const gap=hypot(bodyX()-boss.x,bodyZ()-boss.z);S.foe=seen&&!P.down&&gap>1.4&&gap<17&&boss.st!=='leap'&&boss.st!=='roll'?boss:null
     S.arena+=((seen&&!P.down?1:0)-S.arena)*(1-Math.exp(-2*dt))
@@ -1274,7 +1467,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     gem:{name:'คริสตัล EXP',ink:'#9be6ff',light:0x39b8ff},
     star:{name:'ดาวพลัง',ink:'#ffbd8a',light:0xff7a2a},
     crown:{name:'มงกุฎราชา',ink:'#ffc6f4',light:0xff5fd2},
-    ore:{name:'แร่ดาวตก',ink:'#ffc58a',light:0xff8a34},
+    ore:{name:'หินลาวา',ink:'#ffc58a',light:0xff8a34},jade:{name:'หินหยก',ink:'#a8ffdc',light:0x2fe0a8},coal:{name:'ถ่านมังกร',ink:'#f2c8ff',light:0xc04aff},gavel:{name:'ค้อนทอง',ink:'#ffe27a',light:0xffc02a},
     red:{name:'ยาแดง',ink:'#ffb3bd',light:0xff4660},blue:{name:'ยาน้ำเงิน',ink:'#a9dcff',light:0x3f9dff}}
   const flow={value:0},loot=[],coinsText=byId('coinsText'),coinsBox=byId('coins'),powerBox=byId('power'),powerText=byId('powerText')
   let coins=0,taught=false
@@ -1301,10 +1494,12 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     const flask=(liquid,glass,sign,ink)=>fuse([[new T.SphereGeometry(.200,18,12),liquid,put(0,-.05,0)],[new T.SphereGeometry(.203,18,5,0,TAU,0,1.02),glass,put(0,-.05,0)],[new T.CylinderGeometry(.066,.084,.11,12),0xe3f4ff,put(0,.165,0)],[new T.TorusGeometry(.078,.022,6,16),0xffc02e,put(0,.135,0,1,1,1,pi/2)],[new T.CylinderGeometry(.074,.060,.10,10),0xa8652f,put(0,.262,0)],...[0,pi].map(a=>[new T.ExtrudeGeometry(sign,{depth:.03,bevelEnabled:false}),ink,put(sin(a)*.178,-.055,cos(a)*.178,1.05,1.05,1,0,a)])])
     shapes.red=flask(0xff2f48,0xffc4cc,heart,0xfff4ee);shapes.blue=flask(0x2b7dff,0xc4e6ff,bolt,0xffe14d)}
   const lootMat=new T.MeshPhongMaterial({vertexColors:true,shininess:95,specular:0xfff3c8,emissive:0x5c4c30,side:T.DoubleSide})
+  // the smith's stones, dragon coal and the golden hammer (things.js), in a paint of their own
+  const SMITH=window.FORGEKIT&&window.forgeStones?window.forgeStones(T):null,FORGED=['ore','jade','coal','gavel'];if(SMITH)for(const k of FORGED)shapes[k]=SMITH[k]
   const MAXC=72,coinMesh=new T.InstancedMesh(shapes.coin,lootMat,MAXC);coinMesh.frustumCulled=false;coinMesh.count=0;scene.add(coinMesh)
   // a dark rim keeps small things readable on bright grass
   const rim=new T.MeshBasicMaterial({color:0x4a2606,side:T.BackSide}),coinRim=new T.InstancedMesh(new T.CylinderGeometry(.192,.192,.085,20).rotateX(pi/2),rim,MAXC);coinRim.instanceMatrix=coinMesh.instanceMatrix;coinRim.frustumCulled=false;coinRim.count=0;scene.add(coinRim)
-  const RIM={gem:0x0d2f78,star:0x7a2606,crown:0x5e2a08,ore:0x1a1030,red:0x4c0616,blue:0x0a1f5e}
+  const RIM={gem:0x0d2f78,star:0x7a2606,crown:0x5e2a08,ore:0x2a0c08,jade:0x04343a,coal:0x240a48,gavel:0x4a2606,red:0x4c0616,blue:0x0a1f5e}
   // beam of light + pool of light on the ground
   const beamGeo=new T.BufferGeometry();beamGeo.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));beamGeo.setIndex([0,1,2,0,2,3])
   const glowMat=(hex,flat)=>new T.ShaderMaterial({uniforms:{hue:{value:new C(hex)},on:{value:0},t:flow},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
@@ -1313,22 +1508,22 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   const discGeo=new T.PlaneGeometry(2,2)
   function dress(o){ // light and name for the items worth a look
     const k=KIND[o.kind];o.beam=mesh(beamGeo,glowMat(k.light,false),scene);o.pool=mesh(discGeo,glowMat(k.light,true),scene);o.beam.renderOrder=o.pool.renderOrder=6;for(const m of [o.beam,o.pool]){m.frustumCulled=false;m.visible=false}
-    const g=sheet(320,64);g.textAlign='center';g.font='bold 30px sans-serif';g.lineJoin='round';g.strokeStyle='#1b1430';g.lineWidth=7;const s=k.name+(o.count>1?'  ×'+o.count:o.kind==='ore'&&o.worth>1?'  ×'+o.worth:'');g.strokeText(s,160,42);g.fillStyle=k.ink;g.fillText(s,160,42)
+    const g=sheet(320,64);g.textAlign='center';g.font='bold 30px sans-serif';g.lineJoin='round';g.strokeStyle='#1b1430';g.lineWidth=7;const s=k.name+(o.count>1?'  ×'+o.count:FORGED.includes(o.kind)&&o.worth>1?'  ×'+o.worth:'');g.strokeText(s,160,42);g.fillStyle=k.ink;g.fillText(s,160,42)
     o.tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(g.canvas),transparent:true,depthWrite:false,depthTest:false,opacity:0}));o.tag.renderOrder=7;scene.add(o.tag)
   }
   function toss(kind,x,z,worth,count=0,power=1){
     if(kind==='coin'&&loot.filter(o=>o.kind==='coin').length>=MAXC-1)return
     const a=Math.random()*TAU,sp=(.8+1.2*Math.random())*power
     const o={kind,x,z,y:TY(x,z)+.7,vx:cos(a)*sp,vz:sin(a)*sp,vy:(5.4+2.0*Math.random())*Math.sqrt(power),rx:Math.random()*6,rz:Math.random()*6,wx:8+9*Math.random(),wz:6+8*Math.random(),worth,count,state:'air',hits:0,t:0,age:0}
-    if(kind!=='coin'){o.mesh=mesh(shapes[kind],lootMat,scene);const e=mesh(shapes[kind],new T.MeshBasicMaterial({color:RIM[kind],side:T.BackSide}),o.mesh);e.scale.setScalar(1.10)}
+    if(kind!=='coin'){const own=SMITH&&FORGED.includes(kind);o.mesh=mesh(shapes[kind],own?SMITH.mat:lootMat,scene);const e=mesh(shapes[kind],new T.MeshBasicMaterial({color:RIM[kind],side:T.BackSide}),o.mesh);e.scale.setScalar(own?1.075:1.10)}
     if(kind!=='coin'||count)dress(o)
     loot.push(o)
   }
   function drop(t){
     const n=t.boss?14:t.mini?2:2+Math.floor(Math.random()*3),each=t.boss?8+t.lv:1+Math.ceil(t.lv*.5*(.7+.6*Math.random()))
     for(let i=0;i<n;i++)toss('coin',t.x,t.z,each,i?0:n,t.boss?1.5:1)
-    if(t.boss){toss('crown',t.x,t.z,150+20*t.lv,0,1.1);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('star',t.x,t.z,0,0,1.2);if(S.refine)toss('ore',t.x,t.z,8+Math.floor(Math.random()*3),0,1.2);if(S.potions){for(let i=0;i<3;i++)toss('red',t.x,t.z,1,0,1.25);for(let i=0;i<2;i++)toss('blue',t.x,t.z,1,0,1.25)}}
-    else if(!t.mini){if(Math.random()<.34)toss('gem',t.x,t.z,18+5*t.lv);if(Math.random()<.10)toss('star',t.x,t.z,0);if(S.refine&&Math.random()<.45)toss('ore',t.x,t.z,1);if(S.potions){const q=Math.random();if(q<.24)toss('red',t.x,t.z,1);else if(q<.33)toss('blue',t.x,t.z,1)}}
+    if(t.boss){toss('crown',t.x,t.z,150+20*t.lv,0,1.1);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('star',t.x,t.z,0,0,1.2);if(S.refine){for(const k of ['ore','jade'])toss(k,t.x,t.z,5+Math.floor(Math.random()*3),0,1.2);toss('coal',t.x,t.z,2,0,1.2);if(SMITH&&Math.random()<.34)toss('gavel',t.x,t.z,1,0,1.3)}if(S.potions){for(let i=0;i<3;i++)toss('red',t.x,t.z,1,0,1.25);for(let i=0;i<2;i++)toss('blue',t.x,t.z,1,0,1.25)}}
+    else if(!t.mini){if(Math.random()<.34)toss('gem',t.x,t.z,18+5*t.lv);if(Math.random()<.10)toss('star',t.x,t.z,0);if(S.refine){const q=Math.random(),sea=t.x>2100;if(q<.40)toss(sea?'jade':'ore',t.x,t.z,1);else if(q<.65)toss(sea?'ore':'jade',t.x,t.z,1);if(Math.random()<.07)toss('coal',t.x,t.z,1)}if(S.potions){const q=Math.random();if(q<.24)toss('red',t.x,t.z,1);else if(q<.33)toss('blue',t.x,t.z,1)}}
     if(!taught){taught=true;setTimeout(()=>say('ของดรอป! เดินชนแล้วเก็บเข้ากระเป๋าเอง',3600),900);try{localStorage.setItem('nine.loot','1')}catch{}}
   }
   function remove(o){for(const m of [o.mesh,o.beam,o.pool,o.tag])if(m){scene.remove(m);if(m===o.tag)m.material.map.dispose();if(m!==o.mesh)m.material.dispose()}loot.splice(loot.indexOf(o),1)}
@@ -1341,7 +1536,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
       if(o.kind==='crown'){S.bag.add('crown');S.bag.got('coin',o.worth);SFX.gem();spark(p,26,[1,.8,.5],5)}
       else{SFX.coin();gained+=o.worth;gainWait=.12}
     }else if(o.kind==='red'||o.kind==='blue'){S.bag.add(o.kind);SFX.gem();spark(p,16,o.kind==='red'?[1,.45,.5]:[.45,.75,1],4)
-    }else if(o.kind==='ore'){S.bag.add('ore',o.worth||1);SFX.gem();spark(p,18,[1,.62,.25],4)
+    }else if(FORGED.includes(o.kind)){S.bag.add(o.kind,o.worth||1);SFX.gem();spark(p,o.kind==='gavel'?40:18,{ore:[1,.62,.25],jade:[.30,1,.72],coal:[.80,.42,1],gavel:[1,.84,.36]}[o.kind],o.kind==='gavel'?7:4);if(o.kind==='gavel')say('ได้ค้อนทอง! เอาไปให้ลุงบรูโน่ ตีติดแน่นอน 1 ครั้ง',3600)
     }else if(o.kind==='gem'){award(o.worth);S.bag.got('gem',o.worth);SFX.gem();spark(p,14,[.5,.85,1],4)}
     else{S.bag.add('star');SFX.gem();spark(p,22,[1,.6,.25],5)}
   }
@@ -1538,7 +1733,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     damageFrame(cam3)
     // dummies: damped spring wobble
     S.targets.forEach(t=>{t.vx+=(-t.ax*60-t.vx*5.5)*dt;t.vz+=(-t.az*60-t.vz*5.5)*dt;t.ax+=t.vx*dt*0.12;t.az+=t.vz*dt*0.12;
-      t.pivot.rotation.set(0,0,0);const inv=-t.g.rotation.y,lx=t.ax*Math.cos(inv)-t.az*Math.sin(inv),lz=t.ax*Math.sin(inv)+t.az*Math.cos(inv);t.pivot.rotation.set(lz,0,-lx);
+      const inv=-t.g.rotation.y,lx=t.ax*Math.cos(inv)-t.az*Math.sin(inv),lz=t.ax*Math.sin(inv)+t.az*Math.cos(inv);t.pivot.rotation.set(lz,0,-lx);
       if(t.flash>0){t.flash-=dt;t.mats.forEach(m=>m.emissive.setRGB(t.flash*5,t.flash*5,t.flash*5));}else t.mats.forEach(m=>m.emissive.setRGB(0,0,0));});
     practiceFrame(dt,cam3);if(S.share)S.share.frame(dt);if(S.fish)S.fish.frame(dt);if(S.reefSign)S.reefSign(dt);flameFrame(dt);slashFrame(dt);FX.trailMesh.visible=trailLive&&S.name!=='slam'&&!(S.act&&S.act.edge)&&S.name!=='dash'&&S.name!=='leap'&&!(S.name==='cyclone'&&S.t<.42)&&!(S.act&&S.act.arcs);
     // cooldown dials
@@ -1550,7 +1745,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
       const label=left>0?String(Math.ceil(left)):''
       if(label!==dial.label){b.dataset.cd=label;dial.label=label}
       if((left>0)!==(dial.last>0)||dial.last===undefined)b.classList.toggle('cool',left>0)
-      b.style.setProperty('--cd',(100*left/ACT[dial.key].cd).toFixed(1)+'%')
+      const percent=(100*left/ACT[dial.key].cd).toFixed(1);if(percent!==dial.percent){b.style.setProperty('--cd',percent+'%');dial.percent=percent}
       dial.last=left
     }
   }
@@ -1610,7 +1805,8 @@ const ascension=(()=>{
   if(S.link&&link!==S.link){link=S.link;link.listen('eclipse75',channel)}
   const now=performance.now()
   if((stage===5&&now>=until)||P.down||gate?.isOpen||vista){if(gauge)reset();return}
-  meter.hidden=!gauge||menu.isOpen||bag.isOpen||hud.isOpen||fashion.open||field.travelling||document.body.classList.contains('atpost')
+  const hideMeter=!!(!gauge||menu.isOpen||bag.isOpen||hud.isOpen||fashion.open||field.travelling||document.body.classList.contains('atpost'))
+  if(meter.hidden!==hideMeter)meter.hidden=hideMeter
   if(!gauge)return
   rig.frame(now*.001)
   const txt=stage===5?Math.max(0,Math.ceil((until-now)/1000))+' วิ':gauge+'%'
@@ -1884,7 +2080,7 @@ const test60=new URLSearchParams(location.search).get('fps')==='60'
 if(test60)frameCap=60
 // The DOM stays at display resolution. Only change the 3D buffer after
 // persistent pressure, and allow a long recovery before stepping back up.
-const touchBudget=navigator.maxTouchPoints>0&&!document.body.classList.contains('pc')
+const touchBudget=mobileRender
 let strain=0,headroom=0,settle=0,rafLimit=0
 let pressureTime=0,pressureCount=0,pressureFast=0
 function resetPressure(){pressureTime=pressureCount=pressureFast=0}
@@ -1897,7 +2093,7 @@ function mixedFrames(dt){
  return mixed
 }
 // Limit only the automatic mobile 60 fps preset. Retest when the user measures again.
-let autoScale=(window.realmFull?.app||test60)?1.2:1.6
+let autoScale=(touchBudget||window.realmFull?.app||test60)?1.2:1.6
 function measuredScale(rows,hz){
  const [a,b]=rows.filter(x=>x.n===0)
  if(!a||!b||hz<55)return autoScale
@@ -1918,19 +2114,19 @@ function tuneMobile(dt){
  const plateau=dt>=.030&&dt<=.036
  const late=dt>.038||(target===60&&!plateau&&dt>.021)
  strain=min(1.2,max(0,strain+(late?dt:-dt*.7)))
- const ceiling=picture.level==='ultra'?2.4:picture.level==='low'||window.realmLight?1.2:picture.level==='auto'&&target===60?autoScale:1.6
+ const ceiling=picture.level==='ultra'?2.4:picture.level==='low'||window.realmLight?1.2:picture.level==='auto'?autoScale:1.6
  headroom=pixels<ceiling&&dt<1.08/target?headroom+dt:0
  // Avoid a second allocation while the skill renderer is changing tiers.
  if((strain>1.1||mixed)&&pixels>1){
-  if(picture.fx?.busy&&dt<.038)return
+  if(picture.fx?.busy||CB.skillFx.busy)return
   const next=pixels>1.6?1.6:pixels>1.2?1.2:mixed&&pixels>1.1?1.1:1
   scenePixels(next)
- }else if(headroom>=12&&pixels<ceiling&&!picture.fx?.busy){
+ }else if(headroom>=12&&pixels<ceiling&&!picture.fx?.busy&&!CB.skillFx.busy){
   scenePixels(min(ceiling,pixels<1.2?1.2:pixels<1.6?1.6:2.4))
  }else return
  settle=2;strain=headroom=0
 }
-const picture=CB.power,sharp=()=>{strain=headroom=0;settle=1;const k={ultra:2.4,low:1.2}[picture.level]||(window.realmLight?1.2:touchBudget&&picture.level==='auto'&&frameCap===60?autoScale:1.6);if(pixels!==k){pixels=k;size()}}
+const picture=CB.power,sharp=()=>{strain=headroom=0;settle=1;const k={ultra:2.4,low:1.2}[picture.level]||(window.realmLight?1.2:touchBudget&&picture.level==='auto'?autoScale:1.6);if(pixels!==k){pixels=k;size()}}
 field.power=picture;picture.open(window.NRVFX_PACK).then(()=>{window.NRVFX_PACK=null;sharp();S.edge.warm()})
 function tooSoon(now){
  if(now===undefined)return false
@@ -2145,6 +2341,8 @@ const bag=S.bag=makeBag({daily:data=>gate.trade98(data,'daily'),trade:data=>gate
  busy:()=>vista||menu.isOpen||(S.hud&&S.hud.isOpen)||away()||P.down||CB.power.measuring,
  opened(){stick=[0,0];keys={};stickAttack=false;for(const k in CB.IN)CB.IN[k]=false;window.realmChat.close();const e=document.getElementById('emotePanel');if(e)e.hidden=true},
  closed(){stick=[0,0];keys={};clock.getDelta();show.close()}})
+// the painted pictures of the smith's things and of what one wears everywhere, in letters and on the cards too
+if(bag.pic&&window.FORGEART)for(const k of ['ore','jade','coal','gavel','iron','crystal','santa','coat'])if(bag.item(k))pictures[k]=bag.pic(k)
 S.edge=makeEdges({combo,T,r,s,cam,H,P,S,hero,sword,bones,AL,RIG,bladeQ,outfit,power:CB.power,field,soul,targets:()=>S.targets,hit:(h,i)=>CB.hit(h,i),safe:t=>{inv=max(inv,t)},boom:n=>SFX.edgeBurst(n),eye:()=>yaw})
 field.sound={warp:()=>SFX.warp(),land:()=>SFX.warpOut(),bang:d=>SFX.pop(Math.min(1,70/Math.max(60,d)))}
 let worldClock=0,told=false,askedAt=-99,turnTo=null,turnAt=0
@@ -2354,7 +2552,7 @@ if(window.makePost&&!document.body.classList.contains('pc')){
   if(end<0)continue;const L=[w];for(let k=end;k!==start;k=from[k])L.push(at(k));L.push(me);L.reverse();const out=[];let a=0;while(a<L.length-1){let b=L.length-1;while(b>a+1&&!clear(L[a],L[b]))b--;out.push(L[b]);a=b}return out}return [w]}
  const talk=makeTalk({sound:()=>SFX.tools,opened:()=>S.post.enter('talk'),closed:(w,then)=>{if(then==='mail')S.mail.open().then(()=>{if(!S.mail.isOpen)S.post.exit()});else if(then==='refine'){S.refine.open();if(!S.refine.isOpen)S.post.exit()}else if(then==='redeem'){S.redeem.open();if(!S.redeem.isOpen)S.post.exit()}else S.post.exit()}})
  S.mail=makeMail({icon:k=>pictures[k],coins:()=>CB.coinsNow(),who:()=>{try{return JSON.parse(localStorage.getItem('nine.ids')).now||''}catch{return ''}},
-  give(g){if(g.coin)CB.gain(g.coin);if(g.star)S.bag.add('star',g.star);for(const k of ['crown','ore','red','blue'])if(g[k])S.bag.add(k,g[k]);if(g.gem)CB.award(g.gem)},sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,
+  give(g){if(g.coin)CB.gain(g.coin);if(g.star)S.bag.add('star',g.star);for(const k of ['crown','ore','jade','coal','gavel','red','blue'])if(g[k])S.bag.add(k,g[k]);if(g.gem)CB.award(g.gem)},sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,
   busy:()=>shut()||talk.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen,opened:()=>S.post.enter('mail'),closed:()=>S.post.exit(),girl:()=>S.post.fetch(),say:t=>S.post.say(t),cheer:()=>S.post.cheer()})
  S.post=makePost({plaza,T,s,cam,r,P,field,wrap:seeThrough,veilB,glass:r.domElement,talk,name:()=>gate&&gate.name||'นักเดินทาง',waiting:()=>S.mail.waiting,gifts:()=>S.mail.gifts,busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||!!(S.redeem&&S.redeem.isOpen)||!!S.act,stop,maid:{x:maidX,z:maidZ,body:maid,frame:dt=>maidFrame(dt),says:()=>maidSay.m.visible},fast:()=>frameCap===60,
   walkTo:S.walkTo=w=>{auto.set(false);const way=w.way||route(w),go=i=>{const p=way[i],end=i===way.length-1;S.walk={x:p.x,z:p.z,stop:end?w.stop:.35,wild:w.wild,then:()=>end?w.then():go(i+1),t:0,stuck:0,most:6+hypot(p.x-P.x,p.z-P.z)/2}};go(0)},back(){hero.visible=shade.visible=true;stick=[0,0];keys={};clock.getDelta()}})
@@ -2369,10 +2567,10 @@ if(window.makePost&&!document.body.classList.contains('pc')){
  // refining: the window looks at the forge at the end of the row
  S.refine=makeRefine({bag,icon:k=>pictures[k],coins:()=>CB.coinsNow(),spend:c=>CB.gain(-c),earn:c=>CB.gain(c),name:()=>gate&&gate.name||'นักเดินทาง',sync:()=>gate&&gate.sync&&gate.sync(),sound:()=>SFX.tools,forge:()=>S.forge,talk:()=>talk,tell:t=>CB.say(t,2600),
   busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.redeem.isOpen||!!S.act,opened:()=>{stop();S.post.enter('refine',S.forge)},closed:()=>S.post.exit(),changed(){CB.refit();shine();hud.read&&0},done:()=>hud.did('refine')})
- {const glints=new Map();S.forge=makeForge({T,s,cam,r,P,field,post:S.post,wrap:seeThrough,veilB,sound:()=>SFX.tools,box:()=>S.refine.box(),words:o=>S.refine.words(o),ready:()=>S.refine.ready(),busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen,
+ {const glints=new Map();S.forge=makeForge({T,s,cam,r,P,field,post:S.post,wrap:seeThrough,veilB,stones:CB.shapes,sound:()=>SFX.tools,box:()=>S.refine.box(),words:o=>S.refine.words(o),ready:()=>S.refine.ready(),busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen,
   glint(o,lv){for(const [k,g] of glints)if(k!==o)g.set(0);if(!o||!glint)return;let g=glints.get(o);if(!g)glints.set(o,g=glint.of(o,.10,1.012));g.set(lv)},
   // a copy of the thing itself, in the light of the forge
-  thing(k,kit){if(k==='coat')return {o:kit.make('coat'),way:'coat'};const g=new T.Group();if(k==='santa'){const c=bones[0].children.find(c=>c.name==='Winter cap').clone();c.visible=true;c.matrixAutoUpdate=false;c.matrix.identity();g.add(c);return {o:g,way:'hat'}}
+  thing(k,kit){const own=window.realmGear&&realmGear(T).thing(k);if(own)return own;if(k==='coat')return {o:kit.make('coat'),way:'coat'};const g=new T.Group();if(k==='santa'){const c=bones[0].children.find(c=>c.name==='Winter cap').clone();c.visible=true;c.matrixAutoUpdate=false;c.matrix.identity();g.add(c);return {o:g,way:'hat'}}
    if(!swords[k])return null;const c=swords[k].clone();let tone=null;c.visible=true;g.scale.set(.93,1.10,.95);if(k==='iron'){const m=c.material,u={...m.uniforms,lit:{value:new V(-.4,.7,.6)},tn:{value:new V(1,1,1)}};c.material=new T.ShaderMaterial({uniforms:u,vertexShader:m.vertexShader,fragmentShader:m.fragmentShader});tone=(a,b,d)=>{u.tn.value.copy(b);u.lit.value.copy(d)}}g.add(c);return {o:g,way:'blade',tone}}});S.post.folk.push(S.forge)}
  // codes: Tora minds a capsule machine on the way to the gate; the window looks at the two of them. The code is judged by the server
  S.redeem=makeRedeem({icon:k=>pictures[k],cap:()=>S.capsule,talk:()=>talk,name:()=>gate&&gate.name||'นักเดินทาง',who:()=>{try{return JSON.parse(localStorage.getItem('nine.ids')).now||''}catch{return ''}},signup:to=>gate.open(to||'up'),sound:()=>SFX.tools,
@@ -3013,12 +3211,13 @@ return function frame(now,dt){
  }
  if(!inside&&d<4.4){inside=true;loadDock();panel()}
  if(d>5){dismissed=false;inside=false}
- root.hidden=false
+ if(root.hidden)root.hidden=false
  const hide=!inside||dismissed
  if(spot.hidden!==hide)spot.hidden=hide
  marker.set(600,.48,53.7).project(cam)
- pin.hidden=marker.z>1||marker.z< -1||Math.abs(marker.x)>.93||Math.abs(marker.y)>.87
- if(!pin.hidden){pin.style.left=(50+marker.x*50)+'%';pin.style.top=(50-marker.y*50)+'%'}
+ const outside=marker.z>1||marker.z< -1||Math.abs(marker.x)>.93||Math.abs(marker.y)>.87
+ if(pin.hidden!==outside)pin.hidden=outside
+ if(!outside){pin.style.left=(50+marker.x*50)+'%';pin.style.top=(50-marker.y*50)+'%'}
  return false
 }
 })()
@@ -3120,7 +3319,10 @@ if(S.chart){S.chart.frame(raw);if(S.chart.solid){if(!dead)requestAnimationFrame(
 sky.position.copy(cam.position);dressLight()
 plaza.frame();const town=field.village
 if(town.shown)town.clipStatic(cam)
-try{if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam)}finally{town.restoreStatic()}
+try{
+ extraView.clip(cam,S)
+ if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam)
+}finally{extraView.restore();town.restoreStatic()}
 CB.skillFx.draw();if(quickProbe)countDraw(performance.now());if(S.rate)S.rate.beat()
 if(r.softwareContext){
  const c=r.softwareContext,w=r.domElement.width,h=r.domElement.height

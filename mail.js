@@ -7,7 +7,7 @@ window.makeMail=function(api){
 const $=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},wait=ms=>new Promise(ok=>setTimeout(ok,ms)),{min,max,round,random,sin,cos,PI,floor}=Math
 const INK='#2a1220',W='#mailWin ',calm=matchMedia('(prefers-reduced-motion:reduce)'),stuff=window.realmStuff||{}
 /* ---- what can lie in a letter ---- */
-const KIND={coin:['เหรียญทอง','#f0b429'],star:['ดาวพลัง','#4aa8ff'],crown:['มงกุฎราชา','#ffb02e'],gem:['คริสตัล EXP','#48c7e8'],ore:['แร่ดาวตก','#ff8a3c'],red:['ยาแดง','#f0524a'],blue:['ยาน้ำเงิน','#4a7cff']},ORDER=['crown','star','gem','ore','red','blue','coin']
+const KIND={coin:['เหรียญทอง','#f0b429'],star:['ดาวพลัง','#4aa8ff'],crown:['มงกุฎราชา','#ffb02e'],gem:['คริสตัล EXP','#48c7e8'],ore:['หินลาวา','#ff8a3c'],jade:['หินหยก','#1fb890'],coal:['ถ่านมังกร','#a04be0'],gavel:['ค้อนทอง','#e0a020'],red:['ยาแดง','#f0524a'],blue:['ยาน้ำเงิน','#4a7cff']},ORDER=['crown','gavel','star','gem','ore','jade','coal','red','blue','coin']
 const LOOK={gift:{seal:'red',a:'#c8323c',b:'#e6b04a',t:'ของขวัญ'},news:{seal:'blue',a:'#2b56b8',b:'#d8a243',t:'ข่าว'},feast:{seal:'green',a:'#b9242f',b:'#1f8a4c',t:'เทศกาล'},own:{seal:'gold',a:'#d8952a',b:'#3a3d8a',t:'ถึงคุณ'}}
 const look=m=>LOOK[m.kind]||LOOK.news,num=n=>n.toLocaleString('en-US'),brief=n=>n>=1e5?floor(n/1e3)+'K':num(n)
 const gifts=m=>ORDER.filter(k=>Number.isSafeInteger(m.gift?.[k])&&m.gift[k]>0).map(k=>[k,m.gift[k]]),strange=m=>Object.keys(m.gift||{}).some(k=>!KIND[k])
