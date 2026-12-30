@@ -783,7 +783,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   const reached=(x,z,r)=>hypot(bodyX()-x,bodyZ()-z)<r||S.slip>0&&hypot(S.dart.x0-x,S.dart.z0-z)<r
   function hurt(dmg,x,z){
     if(S.slip>0&&!P.down&&!(inv>0)){S.dart.slipped();return false}
-    if(P.down||inv>0||angel.grace>.1||skillFx.gone||S.name==='dash'&&S.t<1.5||S.rootY>.7||chatting())return false
+    if(P.down||vital.guard>0||inv>0||angel.grace>.1||skillFx.gone||S.name==='dash'&&S.t<1.5||S.rootY>.7||chatting())return false
     const d=Math.max(1,Math.round(dmg*(.9+Math.random()*.2)))
     vital.hp-=d;vital.quiet=0;inv=1.05
     num(heroMark,d,false);FX.nums.forEach(n=>{if(n.target===heroMark)n.d.classList.add('ow')})
@@ -792,23 +792,110 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     if(vital.hp<=0)fall()
     paintHp();return true
   }
+  downBox.setAttribute('role','dialog')
+  downBox.setAttribute('aria-modal','true')
+  downBox.setAttribute('aria-label','เลือกวิธีคืนชีพ')
+  downBox.innerHTML=`<section class="soul104">
+   <div class="wings104"></div>
+   <h2>สิ้นพลัง</h2>
+   <div class="keep104">เลเวล • EXP • ไอเทม ยังอยู่ครบ</div>
+   <button id="riseButton" type="button">เกิดใหม่ <b>HP 100%</b></button>
+   <div class="place104"></div>
+   <button class="wait104" type="button">รอเพื่อนชุบ <b>HP 50%</b></button>
+   <small>ให้เพื่อนในปาร์ตี้ยืนใกล้ ๆ เพื่อชุบที่เดิม</small>
+  </section><button class="mini104" type="button">รอเพื่อนชุบอยู่ <b>เลือกเกิดใหม่</b></button>`
+  const riseBtn=byId('riseButton'),waitBtn=downBox.querySelector('.wait104'),miniBtn=downBox.querySelector('.mini104')
+  const blessing=document.createElement('div')
+  blessing.id='blessing104';blessing.hidden=true;blessing.setAttribute('role','status')
+  document.body.append(blessing)
+  const style104=document.createElement('style')
+  style104.textContent=`
+  #down[hidden],#blessing104[hidden]{display:none!important}
+  body #down{position:fixed;inset:0;text-align:center;z-index:9100;display:grid;grid-template-columns:minmax(0,1fr);place-items:center end;box-sizing:border-box;padding:0 max(5vw,env(safe-area-inset-right)) 0 0;background:linear-gradient(90deg,#03132747,#07152b66 50%,#030b22e6),radial-gradient(ellipse at 45% 50%,transparent 22%,#09122194);font:600 16px/1.3 NineUI,system-ui;color:#ecfbff;touch-action:manipulation}
+  #down .soul104{position:relative;margin-top:49px;width:326px;box-sizing:border-box;padding:38px 18px 15px;border:2px solid #eacb88;border-radius:28px 28px 20px 20px;box-shadow:0 10px 26px #0008,inset 0 0 0 3px #0f2154,inset 0 0 0 4px #5ba9d780,inset 0 0 30px #2682cf55;background:radial-gradient(ellipse at 50% 0%,#2864a1 0%,#132d5a 42%,#091832f7 90%);animation:appear104 .4s ease-out both}
+  #down .wings104{position:absolute;top:-64px;left:4%;width:92%;height:110px;background:url(wings104.webp) center/contain no-repeat;filter:drop-shadow(0 0 9px #66dfff88);animation:wings104 3s infinite ease-in-out}
+  #down h2{display:flex;justify-content:center;align-items:center;gap:10px;margin:0;font:800 29px/1.3 NineUI,system-ui;color:#ffedbd;text-shadow:0 2px 4px #07112e}
+  #down h2:before,#down h2:after{content:'';width:61px;height:2px;background:linear-gradient(90deg,transparent,#f6d891)}
+  #down h2:after{transform:scaleX(-1)}
+  #down .keep104{font-size:14px;color:#cbebff;margin:1px auto 11px}
+  body #down button{cursor:pointer;position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:12px;inset:auto;min-height:44px;width:100%;font:700 18px/1.3 NineUI,system-ui;padding:5px 10px;box-shadow:inset 0 1px 2px #fff9,0 3px 0 #022052;border:1.5px solid #98dfff;background:linear-gradient(#296398,#15366a);color:white;border-radius:24px;touch-action:manipulation}
+  #down button b{border-radius:14px;background:#09184673;color:white;padding:4px 9px;font:bold 13px system-ui}
+  #down #riseButton{background:linear-gradient(#fff4b1,#ffcf58 52%,#ffae27);color:#532807;border-color:#ffe8ac;box-shadow:inset 0 2px 3px #fff9,0 3px 0 #aa5917,0 0 16px #fcb33344}
+  #down #riseButton b{color:#fffbd7;background:#884008}
+  #down .place104,body #down small{display:block;font:500 13px/1.4 NineUI,system-ui;margin-top:6px;color:#c2defc}
+  #down .place104{color:#ffe4a0;margin-bottom:9px}
+  #down button:active{transform:scale(.97)}
+  #down button:focus-visible{outline:2px solid white;outline-offset:3px}
+  #down .mini104,#down.waiting104 .soul104,#down.falling104 .soul104{display:none}
+  body #down.waiting104{place-items:end center;padding:0 0 max(6vh,env(safe-area-inset-bottom));background:linear-gradient(transparent 65%,#071437b3)}
+  #down.waiting104 .mini104{display:flex;width:auto;padding:6px 18px;font-size:16px}
+  #down .mini104 b{color:#442605;background:#ffda72}
+  body #down.falling104{background:radial-gradient(transparent 30%,#160328bd);animation:appear104 .55s both}
+  #blessing104{position:fixed;z-index:200;top:22%;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#063258ee 15%,#063258ee 85%,transparent);color:#ceffff;padding:7px 36px;white-space:nowrap;pointer-events:none;font:700 clamp(14px,2vw,20px) NineUI,system-ui;text-shadow:0 1px 2px #002443}
+  #blessing104:after{content:'';display:block;height:2px;background:#7ffffc;box-shadow:0 0 6px cyan;animation:shield104 3s linear forwards}
+  @keyframes shield104{to{transform:scaleX(0)}}
+  @keyframes appear104{from{opacity:0}to{opacity:1}}
+  @keyframes wings104{50%{transform:translateY(-4px)}}
+  @media(max-width:700px),(max-height:365px){body #down{padding-right:max(2vw,env(safe-area-inset-right))}#down .soul104{width:min(305px,94vw);margin-top:36px;padding:25px 13px 10px}#down .wings104{height:79px;top:-46px}#down h2{font-size:23px}#down .keep104{margin-bottom:6px}#down .place104{margin-bottom:5px}body #down button{min-height:40px;font-size:16px}}
+  @media(orientation:portrait){body #down{place-items:center;padding:0;background:#0315309c}}
+  @media(max-height:280px){#down .wings104{display:none}#down .soul104{padding-top:7px;margin-top:0}}
+  @media(prefers-reduced-motion:reduce){#down .soul104,#down .wings104{animation:none}}
+  `
+  document.head.append(style104)
+  let arrival104,shield104
+  function spawn104(){
+   if(P.x>2100)return field.toReef()
+   if(P.x>1500)return field.toMine()
+   if(P.x>900)return field.toCastle()
+   return P.x>300?{x:spawnX,z:spawnZ,name:'หมู่บ้านโคมลอย'}:{x:fieldX,z:fieldZ,name:'ทุ่งกังหันลม'}
+  }
   function fall(){
+    if(P.down)return
+    clearTimeout(arrival104);clearTimeout(shield104);blessing.hidden=true
     vital.hp=0;if(S.act)end(true)
     P.down=true;vital.downT=0;S.slow=.5
-    if(!(S.share&&S.share.on))for(const t of S.targets)if(t.rank){t.anger=0;t.st='home'} // friends fight on
+    S.walk=null;S.goto=null;P.jump=false;P.vx=P.vz=0
+    if(!(S.share&&S.share.on))for(const t of S.targets)if(t.rank){t.anger=0;t.st='home'}
     S.link&&S.link.act('d')
-    setTimeout(()=>{downBox.hidden=false},900)
+    downBox.classList.remove('waiting104');downBox.classList.add('falling104');downBox.hidden=false
+    downBox.querySelector('.place104').textContent='จุดเกิด • '+spawn104().name
+    arrival104=setTimeout(()=>{
+     if(!P.down)return
+     downBox.classList.remove('falling104');riseBtn.focus({preventScroll:true})
+    },900)
   }
-  function rise(){
+  function rise(helped=false){
     if(!P.down)return
-    const here=rise.here===true;rise.here=false;S.link&&S.link.act('u');downBox.hidden=true;P.down=false
-    if(here){vital.hp=Math.max(1,Math.round(maxHp()*.5));inv=.74;vital.guard=3;paintHp();return} // a friend helped him up
-    if(P.x>2100){P.x=2400;P.z=30.6}else if(P.x>300){P.x=spawnX;P.z=spawnZ}else{P.x=fieldX;P.z=fieldZ}P.y=TY(P.x,P.z);P.yaw=pi;yaw=0;pitch=basePitch;camDist=0
-    vital.hp=vital.max=maxHp();inv=.74;vital.guard=3;paintHp();for(const h of hearts)h.on=false
+    clearTimeout(arrival104);downBox.hidden=true;P.down=false
+    downBox.classList.remove('falling104','waiting104')
+    if(!helped){
+     const at=spawn104()
+     P.x=at.x;P.z=at.z;P.yaw=pi;yaw=0;pitch=basePitch;camDist=0
+     for(const h of hearts)h.on=false
+    }
+    P.air=P.vy=P.vx=P.vz=P.real=0;P.jump=false;P.y=TY(P.x,P.z)
+    vital.max=maxHp();vital.hp=helped?Math.max(1,Math.round(vital.max*.5)):vital.max
+    vital.quiet=0;vital.downT=0;inv=.74;vital.guard=3;paintHp()
+    S.link&&S.link.act('u')
+    ring(P.x,P.y,P.z,2.1,.84,0x7bffff);ring(P.x,P.y,P.z,1.45,.55,0xffea8e)
+    spark(new T.Vector3(P.x,P.y+.65,P.z),32,[.4,1,1],3)
+    blessing.textContent=(helped?'เพื่อนชุบชีวิต':'เกิดใหม่แล้ว')+'  •  คุ้มกัน 3 วินาที'
+    blessing.hidden=false;clearTimeout(shield104);shield104=setTimeout(()=>blessing.hidden=true,3000)
+    SFX.draw()
   }
-  byId('riseButton').onclick=rise
-  addEventListener('keydown',e=>{if(P.down&&!downBox.hidden&&(e.code==='Enter'||e.code==='Space'))rise()})
-
+  riseBtn.onclick=()=>rise()
+  waitBtn.onclick=()=>{downBox.classList.add('waiting104');miniBtn.focus({preventScroll:true})}
+  miniBtn.onclick=()=>{downBox.classList.remove('waiting104');riseBtn.focus({preventScroll:true})}
+  for(const name of ['pointerdown','pointerup','touchstart','touchend','click'])downBox.addEventListener(name,e=>e.stopPropagation())
+  addEventListener('keydown',e=>{
+   if(!P.down||downBox.hidden)return
+   e.stopImmediatePropagation()
+   if(e.repeat||downBox.classList.contains('falling104')){e.preventDefault();return}
+   const mini=downBox.classList.contains('waiting104')
+   if(e.key==='Tab'){e.preventDefault();(mini?miniBtn:document.activeElement===riseBtn?waitBtn:riseBtn).focus()}
+   else if(e.code==='Enter'||e.code==='Space'){e.preventDefault();(mini?miniBtn:document.activeElement===waitBtn?waitBtn:riseBtn).click()}
+   else if(e.key==='Escape'&&mini){e.preventDefault();miniBtn.click()}
+  },true)
   /* ---- red warning shapes on the ground ---- */
   const warnings=[]
   function warnMesh(strip){
@@ -1467,7 +1554,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
       dial.last=left
     }
   }
-  return{mend,over,rid(){if(S.act)end(true)},wild:{build,swap,hurt,reached,shift,enrage,sfx:SFX,ME,targets:S.targets,shots,warn,unwarn,born,die,trainHit,blow,hearts:spill,roar,shoot,nameTag,num,flash,spark,ring,dust,slash,lift:(t,h)=>S.edge.lift(t,h,unwarn)},revive(){rise.here=true;rise()},hit:doHit,vital,shapes,spend,say,award,refit:()=>paintHp(),chime(){SFX.gem();SFX.coin()},gain(n){coins+=n;coinsText.textContent=coins.toLocaleString('en-US');coinsBox.classList.remove('bump');void coinsBox.offsetWidth;coinsBox.classList.add('bump');try{localStorage.setItem('nine.coins',String(coins))}catch{}},coinsNow:()=>coins,levelNow:()=>level,restore(){readLevel();readCoins();if(S.bag)S.bag.read();if(S.hud)S.hud.read();if(S.mail)S.mail.read();if(S.guild)S.guild.read();if(S.refine){S.refine.read();shine();paintHp()}if(S.potions)S.potions.reset();paintXp();S.power=0;for(const t of S.targets)if(!(t.respawn>0))born(t)},get level(){return level},get coins(){return coins},measure,puff(v){dust(v.x,v.y-.26,v.z,2,.6)},skillFx,power,warm(){skillFx.warm(()=>r.render(s,cam));flame.warm(()=>r.render(s,cam));slash.warm(()=>r.render(s,cam))},S,ACT,FX,segInfo,init(){initFX();practice();bindBtn('bAtk','atk');{const b=document.getElementById('bAtk');if(b){b.addEventListener('pointerdown',()=>{IN.held=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{IN.held=false;}));}}bindBtn('bBlink','blink');bindBtn('bS1','dash');bindBtn('bS2','slam');bindBtn('bS3','cyclone');},update,pose,fxUpdate,IN,start:begin};
+  return{mend,over,rid(){if(S.act)end(true)},wild:{build,swap,hurt,reached,shift,enrage,sfx:SFX,ME,targets:S.targets,shots,warn,unwarn,born,die,trainHit,blow,hearts:spill,roar,shoot,nameTag,num,flash,spark,ring,dust,slash,lift:(t,h)=>S.edge.lift(t,h,unwarn)},revive(){rise(true)},hit:doHit,vital,shapes,spend,say,award,refit:()=>paintHp(),chime(){SFX.gem();SFX.coin()},gain(n){coins+=n;coinsText.textContent=coins.toLocaleString('en-US');coinsBox.classList.remove('bump');void coinsBox.offsetWidth;coinsBox.classList.add('bump');try{localStorage.setItem('nine.coins',String(coins))}catch{}},coinsNow:()=>coins,levelNow:()=>level,restore(){readLevel();readCoins();if(S.bag)S.bag.read();if(S.hud)S.hud.read();if(S.mail)S.mail.read();if(S.guild)S.guild.read();if(S.refine){S.refine.read();shine();paintHp()}if(S.potions)S.potions.reset();paintXp();S.power=0;for(const t of S.targets)if(!(t.respawn>0))born(t)},get level(){return level},get coins(){return coins},measure,puff(v){dust(v.x,v.y-.26,v.z,2,.6)},skillFx,power,warm(){skillFx.warm(()=>r.render(s,cam));flame.warm(()=>r.render(s,cam));slash.warm(()=>r.render(s,cam))},S,ACT,FX,segInfo,init(){initFX();practice();bindBtn('bAtk','atk');{const b=document.getElementById('bAtk');if(b){b.addEventListener('pointerdown',()=>{IN.held=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{IN.held=false;}));}}bindBtn('bBlink','blink');bindBtn('bS1','dash');bindBtn('bS2','slam');bindBtn('bS3','cyclone');},update,pose,fxUpdate,IN,start:begin};
 })();
 
  return {...CB,hitCol}
@@ -2052,7 +2139,7 @@ hero.traverse(o=>o.layers.enable(1));s.traverse(o=>{if(o.isLight)o.layers.enable
 // the sword and the cap: the same sun and the same drawn line as his body
 swords.iron.material.uniforms.lit=outfit.lit;swords.iron.material.uniforms.tn=outfit.tB;const inks=[outfit.edge(swords.iron,0x2b2430)];sheds[1].traverse(m=>{if(m.isMesh&&m.name!=='ink'&&m.geometry.index)inks.push(m)});for(let i=1;i<inks.length;i++)inks[i]=outfit.edge(inks[i],inks[i].name==='Velvet'?0x4a0a12:0x6d6478)
 const drawWorld=()=>{if(glint)glint.time.value=performance.now()/1e3%900;dressLight();if(!CB.power.draw(CB.skillFx.busy))r.render(s,cam);CB.skillFx.draw()}
-const bag=S.bag=makeBag({trade:data=>gate.trade98(data),wallet:n=>CB.gain(n-CB.coinsNow()),canSword:()=>soul.cls==='sword',icon:k=>pictures[k],hero:heroView,touch:(p,b)=>show.touch(p,b),wore:(k,on)=>{show.wore(k,on);CB.say(on?'สวมใส่อุปกรณ์แล้ว':'ถอดอุปกรณ์แล้ว',1600)},used:()=>show.used(),shown:()=>show.open(viewer),world(){drawWorld();return r.domElement},wield,...(window.makePotions?{flask:()=>S.potions}:{}),use:k=>CB.spend(k),gain:k=>S.refine?S.refine.text(k):'',mine(){if(field.place==='mine')CB.say('อยู่ในเหมืองแล้ว เดินไปหาหินเพชร แล้วกดปุ่มอีเต้อ',3200);else setTimeout(()=>{S.goto=field.toMine()},60)},smith(){if(!S.forge)return;if(inTown())setTimeout(()=>S.post.walk(S.forge),60);else CB.say('ลุงบรูโน่อยู่ที่โรงตีเหล็กในหมู่บ้าน เหยียบวงวาปกลับไปหาลุงได้เลย',3400)},
+const bag=S.bag=makeBag({daily:data=>gate.trade98(data,'daily'),trade:data=>gate.trade98(data),wallet:n=>CB.gain(n-CB.coinsNow()),canSword:()=>soul.cls==='sword',icon:k=>pictures[k],hero:heroView,touch:(p,b)=>show.touch(p,b),wore:(k,on)=>{show.wore(k,on);CB.say(on?'สวมใส่อุปกรณ์แล้ว':'ถอดอุปกรณ์แล้ว',1600)},used:()=>show.used(),shown:()=>show.open(viewer),world(){drawWorld();return r.domElement},wield,...(window.makePotions?{flask:()=>S.potions}:{}),use:k=>CB.spend(k),gain:k=>S.refine?S.refine.text(k):'',mine(){if(field.place==='mine')CB.say('อยู่ในเหมืองแล้ว เดินไปหาหินเพชร แล้วกดปุ่มอีเต้อ',3200);else setTimeout(()=>{S.goto=field.toMine()},60)},smith(){if(!S.forge)return;if(inTown())setTimeout(()=>S.post.walk(S.forge),60);else CB.say('ลุงบรูโน่อยู่ที่โรงตีเหล็กในหมู่บ้าน เหยียบวงวาปกลับไปหาลุงได้เลย',3400)},
  coins:()=>CB.coinsNow(),level:()=>CB.levelNow(),power:()=>S.power||0,hp:()=>({now:CB.vital.hp,max:CB.vital.max}),name:()=>gate&&gate.name||'นักดาบ',
  hat:{on:()=>faceButton.getAttribute('aria-pressed')==='true',flip:()=>faceButton.click()},chime:k=>k==='wear'?SFX.draw():SFX.clink(.7,.8),
  busy:()=>vista||menu.isOpen||(S.hud&&S.hud.isOpen)||away()||P.down||CB.power.measuring,
@@ -3066,7 +3153,7 @@ if(window.makeDart){const MOVES=['rush','sweep','lift','burst'],near=()=>{if(P.x
  S.mateWind=(m,yaw)=>{const q=(m.x-P.x)**2+(m.z-P.z)**2;S.dart.show(()=>m,yaw);if(q<400)SFX.far(.55*(1-q/400),()=>SFX.slip())};S.mateDrink=(m,k)=>{const q=(m.x-P.x)**2+(m.z-P.z)**2;k=k==='blue'?'blue':'red';S.potions.fizz(k,()=>m);if(q<225)SFX.far(.5*(1-q/225),()=>SFX.drink(k))}
  if(pad)pad.join({foe:near,act:()=>!!S.act&&!/^dig/.test(S.name),always:()=>padMode()==='open'})}
 const padFrame=dt=>{if(!S.dart)return;S.dart.frame(dt);S.potions.frame(dt);if(pad){pad.dial('dash',S.dart.left,S.dart.all);pad.frame(dt)}}
-gate=makeGate({KEYS:['nine.realm.forest.training.1','nine.coins','nine.loot','nine.bag','nine.quest','nine.mail','nine.market'],load:()=>{ascension.reset();CB.restore();fashion.restore();S.link&&S.link.fresh();maidFresh=true;maidMet=0;maidWait=.8},enter:map=>{const far=P.x>300;if(map==='field'&&far||map==='town'&&!far){const w=map==='field'?{x:0,z:48.2,yaw:Math.PI}:{x:608.7,z:-35.4,yaw:0};P.x=w.x;P.z=w.z;P.y=H(P.x,P.z);P.yaw=w.yaw;P.vx=P.vz=0;P.real=0;yaw=w.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false)}switchView(false)},chime:()=>{try{SFX.win()}catch{}},stop:()=>switchView(true),
+gate=makeGate({KEYS:['nine.realm.forest.training.1','nine.coins','nine.loot','nine.bag','nine.quest','nine.mail','nine.market'],load:()=>{ascension.reset();CB.restore();fashion.restore();S.link&&S.link.fresh();maidFresh=true;maidMet=0;maidWait=.8},enter:map=>{bag.attend();const far=P.x>300;if(map==='field'&&far||map==='town'&&!far){const w=map==='field'?{x:0,z:48.2,yaw:Math.PI}:{x:608.7,z:-35.4,yaw:0};P.x=w.x;P.z=w.z;P.y=H(P.x,P.z);P.yaw=w.yaw;P.vx=P.vz=0;P.real=0;yaw=w.yaw-pi;turnTo=null;camDist=0;camLift=0;stick=[0,0];keys={};stickAttack=false;auto.set(false)}switchView(false)},chime:()=>{try{SFX.win()}catch{}},stop:()=>switchView(true),
  badge(save){let level=1;try{level=JSON.parse(save['nine.realm.forest.training.1']).level||1}catch{}return {level,coins:(+save['nine.coins']||0).toLocaleString('en-US'),pic:document.getElementById('pic').src}}})
 window.realmThrift?.watch(r);gate.open();tick()}
 start().catch(e=>{if(!/3 มิติ/.test(hint.textContent))hint.textContent=e.message;window.realmDoor?.fail?.(hint.textContent)})

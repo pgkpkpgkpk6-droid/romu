@@ -164,6 +164,179 @@ document.head.append(el('style',{textContent:`#bagWin #open98,#bagWin #market98,
 #bagWin #market98 .toast98{width:87%}
 }
 `}))
+const daily101=(()=>{
+ const gift=el('button',{id:'gift101',type:'button',title:'ล็อกอิน 7 วัน'})
+ const panel=el('section',{id:'daily101',hidden:true})
+ panel.innerHTML='<div class="snowStage"><button type="button" aria-label="กลับ"></button><strong aria-live="polite"></strong><button type="button" class="take101"></button></div>'
+ panel.setAttribute('aria-label','ล็อกอินต่อเนื่อง 7 วัน')
+ const stage=panel.firstChild,back=stage.firstChild,msg=stage.children[1],take=stage.lastChild
+ const tiles=Array.from({length:7},(_,i)=>{
+  const tile=el('div',{className:'snowDay'})
+  tile.style.left=(i===6?520:[56,213,364][i%3])+'px'
+  tile.style.top=(i===6?120:i<3?119:270)+'px'
+  if(i===6)tile.style.cssText+=';width:287px;height:291px;border-radius:36px'
+  stage.append(tile);return tile
+ })
+ win.append(panel)
+ document.head.append(el('style',{textContent:`
+.hud #menuBar #gift101{order:0;position:relative;align-self:center;background:transparent url(gift101.webp) center/92% auto no-repeat;width:var(--tile);height:var(--tile);border:none;box-shadow:none;filter:drop-shadow(0 2px 2px #07142eaa);touch-action:manipulation}
+.hud #menuBar #gift101:active{transform:scale(.91)}
+.hud #menuBar #gift101.due:after{content:"";position:absolute;inset:1% 1% auto auto;width:23%;height:23%;background:#fa3346;box-shadow:0 0 0 2px #091941,0 0 7px #ffe4a3;border-radius:50%;opacity:1}
+.hud.tall #menuBar:has(#gift101){gap:4px}
+.hud.wide #menuBar:has(#gift101){--tile:clamp(32px,5.65vw,52px)}
+
+html.phone body.snow102,body.snow102{background:#92c5f4}
+html #bagWin #daily101{position:fixed;inset:0;overflow:hidden;background:#113566;z-index:100;touch-action:manipulation}
+#bagWin #daily101:before,#bagWin #daily101:after{content:"";position:absolute;top:-1%;bottom:-1%;left:-1%;width:52%;background:linear-gradient(#05124caa,#24549644 45%,#93cbfa33),url(winter89.webp) left center/auto 100% no-repeat;filter:blur(2px);pointer-events:none}
+#bagWin #daily101:after{left:auto;right:-1%;transform:scaleX(-1)}
+#bagWin #daily101 .snowStage{z-index:1;box-shadow:0 0 25px #052963aa;border-radius:14px;overflow:hidden}
+#bagWin #daily101 .snowStage button.take101:not(:empty){left:467px;top:421px;width:278px;height:48px;background:linear-gradient(#fff89f,#ffd61a 45%,#ffbc01 55%,#ffe747);color:#101c55;box-shadow:inset 0 2px 1px #ffffc4,inset 0 -2px 1px #e99402;text-shadow:0 1px 1px #fff;font:bold 25px/1 NineUI,system-ui}
+#bagWin #daily101 .snowStage .snowDay:after{width:25px;height:25px;min-width:0;box-sizing:border-box;padding:0;right:2px;top:2px;border:1.5px solid #d9faff;border-radius:50%;background:linear-gradient(#2258a6,#102858);box-shadow:0 1px 3px #00184988;font:700 17px/1 system-ui}
+#bagWin #daily101 .snowStage .snowDay.done:after{background:linear-gradient(#34cf86,#008052)}
+#bagWin #daily101 .snowStage .snowDay.current:after{width:auto;border-radius:15px;top:-6px;right:-2px;background:linear-gradient(#ff5b49,#ba1028);padding:0 7px;font-size:15px}
+#bagWin #daily101 .snowStage .snowDay[data-state="lock"]:after{content:"";background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 9V6a4 4 0 0 1 8 0v3' stroke='%23fff6bb' fill='none' stroke-width='2'/%3E%3Crect fill='%23ffda66' x='3' y='8' width='14' height='10' rx='2'/%3E%3Ccircle fill='%23674412' cx='10' cy='13' r='1.7'/%3E%3C/svg%3E") center/72% no-repeat,linear-gradient(#2258a6,#102858)}
+#bagWin #daily101[hidden]{display:none}
+#bagWin .snowStage{position:absolute;left:50%;top:50%;width:860px;height:484px;background:url(ice100.webp) center/100% 100% no-repeat;color:white;font:bold 20px/1.1 system-ui,sans-serif}
+#bagWin #daily101 button,#bagWin #daily101 strong{position:absolute;inset:auto;display:grid;place-items:center;background:none;color:white;font:inherit;box-shadow:none;border:0;margin:0;padding:0;cursor:pointer}
+#bagWin #daily101 strong{left:287px;top:82px;width:269px;height:31px;text-shadow:0 2px 2px #061941;cursor:auto}
+#bagWin #daily101 button:first-child{left:2px;top:0;width:65px;height:58px}
+#bagWin #daily101 button.take101{left:459px;top:416px;width:295px;height:60px;border-radius:40px;font-size:26px}
+#bagWin #daily101 button.take101:not(:empty){background:linear-gradient(#2aa8ec,#103e99);box-shadow:inset 0 0 0 3px #ffe89a,0 2px 4px #441620;text-shadow:0 2px 2px #022866}
+#bagWin #daily101 button:active{filter:brightness(.8);background-color:#071a4c26}
+#bagWin #daily101 .snowDay{position:absolute;width:150px;height:142px;border-radius:22px;box-sizing:border-box;pointer-events:none}
+#bagWin #daily101 .snowDay:after{content:attr(data-state);position:absolute;right:0;top:0;min-width:28px;height:28px;padding:0 2px;display:grid;place-items:center;background:#13347a;color:white;border-radius:24px;border:2px solid white;box-shadow:0 2px 4px #04163180;font-size:17px}
+#bagWin #daily101 .snowDay.current{box-shadow:inset 0 0 0 4px #ffc01c,inset 0 0 16px #ffdb45,0 0 9px #ff9e00}
+#bagWin #daily101 .snowDay.current:after{background:#db2030;top:-9px;padding:0 9px}
+#bagWin #daily101 .snowDay.done:after{background:#079258;font-size:23px}
+#bagWin #daily101 .snowDay:not([data-state]):after{display:none}
+#bagWin #daily101 .snowStage{border-radius:0}
+#bagWin #daily101:before,#bagWin #daily101:after{display:none}
+#bagWin #daily101 .take101:empty{overflow:hidden}
+#bagWin #daily101 .take101:empty:after{content:"";position:absolute;inset:7px 0;transform:translateX(-110%);background:linear-gradient(112deg,transparent 35%,#fff8 49%,transparent 61%);animation:gleam103 3s infinite}
+#bagWin #daily101 .snowStage .snowDay.current:after{animation:hop103 1.65s infinite}
+.fx103{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx103>i{position:absolute;top:-10px;aspect-ratio:1;border-radius:100%;background:white;box-shadow:0 0 4px #fff;animation:fall103 linear infinite}
+.fx103 b{position:absolute;display:block;margin:-12px;width:24px;height:24px;background:radial-gradient(white 25%,#fff196 50%,#ffc32a);clip-path:polygon(50% 0,59% 38%,100% 50%,59% 60%,50% 100%,41% 60%,0 50%,41% 38%);animation:shine103 2.35s ease-in-out infinite}
+.fx103 .win103{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse,#002361ee,#00183870 60%,transparent);animation:prize103 1.8s both}
+.fx103 .win103 b{left:50%;top:44%;animation:burst103 1s both}
+.fx103 .win103 .medal103{width:116px;height:78px;border-radius:50%;background:url(ice100.webp) no-repeat;background-size:860px 484px;box-shadow:0 0 0 3px #fffbd9,0 0 0 7px #ffbd23,0 0 40px 12px #fff8b2;animation:fly103 .55s both;transform:scaleX(var(--ratio))}
+.fx103 .win103 .medal103+div{padding:8px 30px;border:2px solid #ffdc78;border-radius:40px;background:linear-gradient(#154089,#081744);font:800 24px/1.3 NineUI,system-ui;color:#fff8c7;box-shadow:0 4px 10px #032654;animation:fly103 .42s .12s both}
+@keyframes gleam103{55%,100%{transform:translateX(110%)}}
+@keyframes hop103{50%{transform:translateY(-4px)}}
+@keyframes fall103{0%{opacity:0}20%,80%{opacity:.8}100%{transform:translate(28px,505px);opacity:0}}
+@keyframes shine103{0%,100%{opacity:0;transform:scale(.1)}50%{opacity:1;transform:rotate(90deg) scale(1.2)}}
+@keyframes burst103{0%{opacity:0;transform:scale(.1)}30%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(160deg);opacity:0}}
+@keyframes prize103{0%,100%{opacity:0}15%,80%{opacity:1}}
+@keyframes fly103{0%{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0}65%{transform:scaleX(var(--ratio)) scale(1.13)}100%{transform:scaleX(var(--ratio));opacity:1}}
+@media(prefers-reduced-motion:reduce){.fx103>i,.fx103 b,#bagWin #daily101 .take101:empty:after{display:none}#bagWin #daily101 .snowStage .snowDay.current:after,.fx103 .win103 div{animation:none}}
+`}))
+ let state=null,timer,busy=false,error='',generation=0,entered=false
+ const effects=el('div',{className:'fx103'})
+ effects.setAttribute('aria-hidden','true')
+ stage.append(effects)
+ for(let i=0;i<28;i++){
+  const dot=el('i')
+  dot.style.cssText='left:'+((i*53)%86+7)+'%;width:'+ (2+i%4)+'px;animation-duration:'+(6+i%7)+'s;animation-delay:-'+(i*3.71)+'s'
+  effects.append(dot)
+ }
+ for(const [x,y] of [[429,20],[538,192],[762,332],[598,280],[75,164],[492,358],[354,66],[799,36],[174,46]]){
+  const spark=el('b')
+  spark.style.cssText='left:'+x+'px;top:'+y+'px;animation-delay:-'+x%7*.39+'s'
+  effects.append(spark)
+ }
+ function celebrate(r){
+  if(!active())return
+  const i=r.streak-1,t=tiles[i],x=t.offsetLeft+t.offsetWidth/2,y=t.offsetTop+t.offsetHeight/2
+  const prize=el('div',{className:'win103'})
+  const icon=el('div',{className:'medal103'}),label=el('div',{textContent:msg.textContent})
+  icon.style.backgroundPosition=i===6?'50% 50%':((58-x)+'px '+(31-y)+'px')
+  if(i===6)icon.style.cssText='background-position:-587px -273px;background-size:860px 484px'
+  prize.style.setProperty('--dx',(x-430)+'px')
+  prize.style.setProperty('--dy',(y-242)+'px')
+  prize.append(icon,label)
+  for(let j=0;j<18;j++){
+   const a=j*Math.PI/9,star=el('b'),d=105+45*(j%3)
+   star.style.cssText='--x:'+Math.cos(a)*d+'px;--y:'+Math.sin(a)*d+'px;animation-delay:'+(0.24+j%3*.06)+'s'
+   prize.append(star)
+  }
+  effects.append(prize)
+  setTimeout(()=>prize.remove(),1900)
+ }
+ const active=()=>!panel.hidden
+ function fit(){
+  if(!active())return
+  const v=window.visualViewport,w=v?.width||innerWidth,h=v?.height||innerHeight,turn=h>w
+  Object.assign(panel.style,{width:w+'px',height:h+'px',left:(v?.offsetLeft||0)+'px',top:(v?.offsetTop||0)+'px'})
+  const sx=Math.max(w,h)/860,sy=Math.min(w,h)/484;stage.style.setProperty('--ratio',sy/sx)
+  stage.style.transform='translate(-50%,-50%) rotate('+(turn?90:0)+'deg) scale('+sx+','+sy+')'
+ }
+ window.visualViewport?.addEventListener('resize',fit)
+ window.visualViewport?.addEventListener('scroll',fit)
+ function render(note){
+  const n=state?.streak,ready=!!n&&!(state.flags&(1<<(n-1)))
+  gift.classList.toggle('due',ready)
+  gift.setAttribute('aria-label',ready?'ล็อกอิน 7 วัน รับของขวัญวันนี้':'ล็อกอิน 7 วัน')
+  msg.textContent=note||(n?'เข้าเกมแล้ว '+n+' / 7 วัน':error||'กำลังตรวจสอบ…')
+  take.disabled=busy||!!n&&!ready||error==='กรุณาเข้าสู่ระบบ'
+  take.textContent=busy?'กำลังรับ…':n?ready?'':'✓ รับแล้ววันนี้':error==='กรุณาเข้าสู่ระบบ'?'เข้าสู่ระบบก่อน':error?'ลองอีกครั้ง':'กำลังโหลด…'
+  take.setAttribute('aria-label',take.textContent||'รับรางวัลวันนี้')
+  tiles.forEach((t,i)=>{
+   const done=n&&state.flags&(1<<i)
+   t.className='snowDay'+(done?' done':n===i+1?' current':'')
+   if(n)t.dataset.state=done?'✓':n===i+1?'วันนี้':n>i+1?'–':'lock'
+   else delete t.dataset.state
+  })
+ }
+ async function refresh(){
+  if(!entered||busy||document.hidden)return
+  const seq=++generation
+  clearTimeout(timer)
+  let r
+  try{r=await api.daily({op:'visit'})}catch{}
+  if(seq!==generation)return
+  state=r?.ok?r:null
+  error=state?'':r?.why==='login'?'กรุณาเข้าสู่ระบบ':'เชื่อมต่อไม่ได้'
+  render()
+  if(state||r?.why!=='login')timer=setTimeout(refresh,state?state.left+300:30000)
+ }
+ function attend(){
+  document.getElementById('menuBar')?.append(gift)
+  entered=true;state=null;error='';render();refresh()
+ }
+ function close(){
+  if(busy)return
+  effects.querySelector('.win103')?.remove();document.body.classList.remove('snow102');panel.hidden=true;$('.bagCard').inert=false;hide();gift.focus({preventScroll:true})
+ }
+ gift.addEventListener("pointerdown",e=>e.stopPropagation())
+ gift.onclick=()=>{
+  if(open)return
+  show();if(!open)return
+  $('.bagCard').inert=true;document.body.classList.add("snow102");panel.hidden=false;fit();render();back.focus({preventScroll:true});refresh()
+ }
+ panel.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close()}
+ back.onclick=close
+ take.onclick=async()=>{
+  if(busy)return
+  if(!state){refresh();return}
+  ++generation;busy=true;render()
+  let r
+  try{r=await api.daily({op:'claim',daynum:state.daynum,streak:state.streak})}catch{}
+  busy=false
+  if(r?.ok){
+   state=r;clearTimeout(timer);timer=setTimeout(refresh,r.left+300)
+   render('ได้รับ '+['เหรียญ','ยาแดง','แร่','ยาฟ้า','ดาว','มงกุฎ','เพชรสีชมพู'][r.streak-1]+' × '+r.qty)
+   api.wallet(r.coins);read();api.chime('wear');celebrate(r)
+  }else{
+   await refresh()
+   if(state)render(({full:'กระเป๋าเต็ม',stale:'กำลังซิงก์ ลองอีกครั้ง',taken:'รับแล้ววันนี้',refresh:'เปลี่ยนวันแล้ว'})[r?.why]||'โปรดลองอีกครั้ง')
+  }
+ }
+ window.addEventListener('resize',fit)
+ window.addEventListener('online',refresh)
+ document.addEventListener('visibilitychange',refresh)
+ return {active,attend,close}
+})()
+
 const store98=(()=>{
 const launch=el('button',{type:'button',id:'open98',textContent:'ตลาด'})
 $('.bagCard').append(launch)
@@ -333,9 +506,9 @@ function status(){const h=api.hp(),p=Math.ceil(api.power()),L=[api.name()+' Lv.'
 // the world as it was, kept as one soft picture behind the window
 function behind(){cells.scrollTop=0}
 function show(){if(open||api.busy())return;open=true;api.opened();const l=ORDER.filter(k=>allowed(k)&&count(k)>0);kind='all';pick=l.find(k=>fresh.has(k))||l[0]||null;spin=.42;api.shown&&api.shown();behind();win.hidden=false;cells.scrollTop=0;button.setAttribute('aria-expanded','true');if(pick&&fresh.delete(pick)){save();badge()}paint(true);frame(0);$('.bagCard').focus({preventScroll:true});api.chime('open')}
-function hide(){if(!open)return;if(store98.active()){store98.close();return}open=false;if(win.contains(document.activeElement))document.activeElement.blur();win.hidden=true;button.setAttribute('aria-expanded','false');api.closed();button.blur()}
+function hide(){if(!open)return;if(daily101.active()){daily101.close();return}if(store98.active()){store98.close();return}open=false;if(win.contains(document.activeElement))document.activeElement.blur();win.hidden=true;button.setAttribute('aria-expanded','false');api.closed();button.blur()}
 let owed=0
-function frame(dt){if(store98.active())return; // he stands on the dial and breathes; thirty pictures a second are enough
+function frame(dt){if(daily101.active()||store98.active())return; // he stands on the dial and breathes; thirty pictures a second are enough
  owed+=dt;if(dt&&owed<.031)return;const box=view.getBoundingClientRect();if(box.width<4)return
  if(drag===null&&Math.abs(push)>.01){spin+=push*owed;push*=Math.exp(-3.500*owed)}
  api.hero(view,box.width,box.height,spin,Math.min(.05,owed));owed=0}
@@ -363,5 +536,5 @@ read()
 const take=(k,n=1)=>{if((have[k]||0)<n)return false;have[k]-=n;if(!have[k]){delete have[k];fresh.delete(k)}save();badge();return true}
 // what the smith needs to know, and what he changes. pay() leaves the mark for new things as it is
 const keepAll=()=>{save();badge()}
-return {get isOpen(){return open},open:show,close:hide,frame,add,take,got,read,get have(){return {...have}},get weapon(){return weapon},paint,
+return {get isOpen(){return open},attend:daily101.attend,open:show,close:hide,frame,add,take,got,read,get have(){return {...have}},get weapon(){return weapon},paint,
  item:k=>ITEM[k],count,plus:k=>plus[k]||0,heat:k=>heat[k]||0,wears:k=>!!ITEM[k]&&wearing(k),hat:()=>api.hat.on(),marked:k=>marks.includes(k),mark(k){if(!marks.includes(k)){marks.push(k);save()}},pay:(k,n)=>take(k,n),refine(k,n,h){if(n)plus[k]=Math.min(TOP,n);if(h>0)heat[k]=h;else delete heat[k];keepAll()}}}

@@ -72,16 +72,17 @@ async function nameIt(name){if(!mine())return nameHere(name);const r=await cloud
 async function asGuest(){if(!book.now)return;if(mine()){await sync();const r=await cloud.call('logout');book.out=!r.ok}stash();put(book.guest);book.now='';keepBook();load()}
 // send what has changed. rev = the last save seen from the server, so that another phone's newer one is never overwritten
 let trading98=false
-async function trade98(data){
+async function trade98(data,route='market'){
  const a=mine(),id=book.now
  if(!a||away||relog||!online())return {why:a?'net':'login'}
+ if(route==='daily'&&data.op==='visit')return cloud.call(route,data)
  if(data.op==='list')return cloud.call('market',data)
  if(trading98)return {why:'busy'}
  await sync()
  if(trading98||a!==mine()||away||relog||!online()||text(live())!==a.sent)return {why:'stale'}
  trading98=true
  try{
-  const r=await cloud.call('market',{...data,account:id,rev:a.rev})
+  const r=await cloud.call(route,{...data,account:id,rev:a.rev})
   if(a!==mine())return {why:'stale'}
   if(!r.ok){
    if(r.why==='net'||r.why==='stale'){
