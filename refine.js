@@ -11,7 +11,7 @@ const STEP=[[1,50,100,0],[1,100,100,0],[2,150,100,0],[2,200,100,0],[3,300,100,0]
 // which stone for what, and what helps: coal once more in a hundred, the golden hammer for certain
 const STONE={weapon:'ore',body:'jade',head:'jade'},COAL=20,AID=['coal','gavel'],MANY={ore:'หินลาวา',jade:'หินหยก'}
 const GAIN={weapon:[0,3,6,9,12,16,20,26,33,41,50],body:[0,3,6,9,12,15,18,22,27,33,40],head:[0,.5,1,1.5,2,2.5,3,4,5,6.5,8]},WHAT={weapon:'พลังโจมตี',body:'เลือดสูงสุด',head:'โอกาสคริติคอล'}
-const bag=api.bag,lvOf=k=>bag.plus(k),kindOf=k=>bag.item(k).slot,gainOf=(k,n)=>GAIN[kindOf(k)][n],heatOf=k=>bag.heat(k),chance=k=>{const s=STEP[lvOf(k)];return s?min(100,s[2]+heatOf(k)):100},text=k=>{const n=lvOf(k);return n?`${WHAT[kindOf(k)]} +${gainOf(k,n)}%`:''}
+const bag=api.bag,lvOf=k=>bag.plus(k),kindOf=k=>bag.item(k).slot,gainOf=(k,n)=>(GAIN[kindOf(k)]||[])[n]||0,heatOf=k=>bag.heat(k),chance=k=>{const s=STEP[lvOf(k)];return s?min(100,s[2]+heatOf(k)):100},text=k=>{const n=lvOf(k);return n?`${WHAT[kindOf(k)]} +${gainOf(k,n)}%`:''}
 /* ---- what a thing gives beside its number ---- at +4, at +7 and at +10 a gift of its own, no two alike; and one more for weapon, clothes and hat together, as far as the lowest of the three. Phones only, and only what one wears */
 const GIFTS=typeof PHONE!=='undefined'&&PHONE&&!!window.FORGEART,MILE=[4,7,10],PERK={
  iron:[['ตีธรรมดาแรงขึ้น 10%','ตีธรรมดา +10%'],['คริติคอลแรงขึ้น 20%','คริติคอลแรงขึ้น 20%'],['มีโอกาส 20% ตีแล้วไฟลุก 3 วินาที','ตีแล้วมีโอกาสไฟลุก']],

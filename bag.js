@@ -30,9 +30,7 @@ const P={neck:"<path d=\"M3 4Q2 11 12 15Q22 11 21 4\" stroke=\"#fee287\" fill=\"
  shut:'<path d="m5.500 5.500 13 13M18.500 5.500l-13 13"/>',turn:'<path d="M4 12c0-2.500 3.600-4.500 8-4.500s8 2 8 4.500-3.600 4.500-8 4.500M12 13.700 9.200 16.500 12 19.300"/>'}
 const svg=(k,w=1.7)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${P[k]}</svg>`
 const SLOT=[['head','หมวก',18,23],['weapon','อาวุธ',18,40],['ring','แหวน',18,57],['neck','สร้อยคอ',18,74],['body','ชุด',85,23],['hand','ถุงมือ',85,40],['foot','รองเท้า',85,57],['cape','ผ้าคลุม',85,74]]
-const nine=(R,r)=>Array.from({length:18},(_,i)=>{const a=i*Math.PI/9-Math.PI/2,q=i%2?r:R;return (q*Math.cos(a)).toFixed(1)+' '+(q*Math.sin(a)).toFixed(1)}).join('L')
-const dial=`<svg class="dial" aria-hidden="true" viewBox="-110 -110 220 220"><g fill="none" stroke="#bfeeff"><circle r="104" stroke-width="1" opacity=".55"/><circle r="97" stroke-width="5" stroke-dasharray="1.200 9" opacity=".5"/><circle r="72" stroke-width="1.200" opacity=".8"/><path d="M${nine(92,50)}Z" stroke-width="1.300" opacity=".75"/><path d="M${nine(60,30)}Z" stroke="#ffe3a0" stroke-width="1.200" opacity=".8"/></g><g fill="#ffe3a0">${Array.from({length:9},(_,i)=>{const a=i*Math.PI/4.5-Math.PI/2;return `<circle cx="${(104*Math.cos(a)).toFixed(1)}" cy="${(104*Math.sin(a)).toFixed(1)}" r="3.200"/>`}).join('')}</g></svg>`
-const sky=`<svg class="sky" aria-hidden="true" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice"><g stroke="#9fdcff" stroke-width=".8" opacity=".34" fill="none"><path d="M18 62 62 28 108 58 86 104 30 118ZM342 70 296 34 262 66 300 112 348 128M108 58 150 24M262 66 214 30"/></g><g fill="#e9f8ff">${[[18,62,1.6],[62,28,2.4],[108,58,1.6],[86,104,1.4],[30,118,1.8],[342,70,1.8],[296,34,2.2],[262,66,1.4],[300,112,1.6],[348,128,1.4],[150,24,1.8],[214,30,1.4],[182,14,1],[44,190,1],[322,196,1.2],[128,140,.8],[238,150,.8],[12,240,1],[350,250,1]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g></svg>`
+
 const css=`
 #bagButton{position:fixed;z-index:8;top:calc(max(4%,env(safe-area-inset-top)) + 56px);right:var(--edge,15px);left:auto;bottom:auto;width:46px;height:46px;aspect-ratio:1;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid #ffe3a0;background:radial-gradient(circle at 50% 18%,#3f78b8d9,#0c2541e6 68%);color:#ffe9bd;box-shadow:0 2px 9px #06142970,inset 0 0 0 3px #07182e66;touch-action:manipulation;cursor:pointer}
 #bagButton svg{width:25px;height:25px}#bagButton:after{content:"";position:absolute;inset:-5px}#bagButton:active{filter:brightness(1.3)}#bagButton.hop{animation:bagHop .45s cubic-bezier(.3,1.6,.5,1)}@keyframes bagHop{35%{transform:scale(1.24) rotate(-9deg)}}
@@ -40,33 +38,144 @@ const css=`
 body.vista #bagButton{display:none}
 #bagWin{position:fixed;inset:0;z-index:38;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));font:400 14px/1.45 NineUI,system-ui,sans-serif;color:#eaf4ff;overflow:hidden}#bagWin[hidden]{display:none}
 #bagWin *{box-sizing:border-box}#bagWin button{position:static;aspect-ratio:auto;width:auto;margin:0;padding:0;font:inherit;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#bagWin .still{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);filter:blur(7px) saturate(1.1) brightness(.72)}
-.bagCard{position:relative;outline:none;display:grid;grid-template:auto auto auto minmax(0,1fr) auto/minmax(0,1fr);width:min(430px,100%);height:min(780px,100%);border-radius:30px;background:linear-gradient(168deg,#234f93f2,#132d66f5 34%,#0b1b47f8 78%);box-shadow:inset 0 0 0 1px #a9dcff4d,inset 0 1px 0 #f0faff99,0 26px 60px #020820b8;animation:bagIn .36s cubic-bezier(.2,1.1,.4,1) both}@keyframes bagIn{0%{opacity:0;transform:translateY(26px) scale(.97)}}
-/* the crest: one gold line with a nine-pointed star */
-.bagCard:before{content:"";position:absolute;left:16%;right:16%;top:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffe3a000,#ffe3a0 34%,#fff6dd 50%,#ffe3a0 66%,#ffe3a000)}.crest{position:absolute;left:50%;top:-11px;width:22px;height:22px;margin-left:-11px;filter:drop-shadow(0 1px 3px #02082080)}
-.bagTop{display:flex;align-items:center;gap:9px;padding:9px 6px 5px 18px}.bagTop h2{margin:0;font:600 20px/1.2 NineUI,system-ui,sans-serif;color:#fff}.bagTop>small{font-size:13px;color:#a9c8ee;margin-right:auto}
-.purse{display:flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 4px;border-radius:14px;background:#081538a6;font-weight:600;color:#ffe7ad}.purse img{width:22px;height:22px}
-#bagWin .bagShut{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;color:#d6e9ff}.bagShut svg{width:21px;height:21px}
-.stage{position:relative;height:clamp(188px,37vh,322px);margin:0 12px;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse 58% 56% at 50% 60%,#8fe4ff5c,#4aa2f02e 52%,transparent 74%),linear-gradient(#1a3f86,#2a69b8 72%,#3f8bd0);box-shadow:inset 0 0 0 1px #bfe6ff33,inset 0 -26px 40px #0b1f5259}
-.stage .sky{position:absolute;inset:0;width:100%;height:100%}.dialBox{position:absolute;left:50%;top:85%;width:min(66%,240px);aspect-ratio:1;transform:translate(-50%,-50%) perspective(460px) rotateX(74deg)}.dial{display:block;width:100%;height:100%;animation:dialTurn 60s linear infinite;filter:drop-shadow(0 0 5px #9fe6ff)}@keyframes dialTurn{to{transform:rotate(360deg)}}
-.stage.lit .dialBox{animation:dialLit .7s ease-out}@keyframes dialLit{30%{filter:brightness(2.4)}}
-.stage canvas{position:absolute;left:50%;top:0;height:100%;width:64%;transform:translateX(-50%);touch-action:none;cursor:grab}
-#bagWin .worn{position:absolute;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#cfe6ff;background:radial-gradient(circle at 50% 30%,#2b5ea6cc,#0c2152d9);box-shadow:inset 0 0 0 1.500px #a9d8ff8c,0 3px 9px #06123566}.worn svg{width:25px;height:25px;opacity:.62}.worn img{width:47px;height:47px}
-#bagWin .worn.full{box-shadow:inset 0 0 0 2px var(--hue),0 0 12px rgb(var(--h)/45%),0 3px 9px #06123566}#bagWin .worn[aria-pressed=true]{outline:2px solid #ffe3a0;outline-offset:2px}
-.who{position:absolute;left:0;right:0;bottom:7px;display:flex;justify-content:center;gap:6px;pointer-events:none}.who span{white-space:nowrap;padding:2px 10px;border-radius:12px;background:#0a1a47bf;font-size:12.500px;line-height:1.500;color:#dcecff}.who .hot{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#7a3410e6;color:#ffe0b8}
-.kinds{display:flex;gap:7px;padding:11px 14px 6px}#bagWin .kinds button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:20px;background:#0a1a479e;color:#b5cff2;font-size:14px}.kinds svg{width:18px;height:18px}#bagWin .kinds button[aria-checked=true]{background:#dff1ff;color:#123168;font-weight:600}
-.cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-content:start;padding:5px 14px 12px;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}.cells::-webkit-scrollbar{display:none}#bagWin .cells,#bagWin .cells *{touch-action:pan-y}
-#bagWin .cell{position:relative;aspect-ratio:1;border-radius:16px;background:#0918419c;box-shadow:inset 0 0 0 1px #8dbdf02e}
-#bagWin button.cell{display:grid;place-items:center;background:linear-gradient(transparent 38%,rgb(var(--h)/52%)),#122b60;box-shadow:inset 0 0 0 1.500px rgb(var(--h)/70%);animation:cellIn .3s cubic-bezier(.3,1.3,.5,1) both;animation-delay:calc(var(--i)*28ms)}@keyframes cellIn{0%{opacity:0;transform:scale(.7)}}
-.cell img{width:86%;height:86%;pointer-events:none}.cell b{position:absolute;right:6px;bottom:2px;font-weight:600;font-size:14px;color:#fff;text-shadow:0 1px 2px #041034,0 0 4px #041034}.cell i{position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#dff1ff;color:#123168}.cell i svg{width:14px;height:14px}.cell u{position:absolute;right:5px;top:5px;width:10px;height:10px;border-radius:50%;background:#f2495c;box-shadow:0 0 0 2px #122b60}
-#bagWin button.cell[aria-pressed=true]{outline:2.500px solid #ffe3a0;outline-offset:1.500px}
-.tell{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;align-items:center;margin:0 12px 12px;padding:11px 13px 12px;min-height:143px;border-radius:20px;background:linear-gradient(100deg,rgb(var(--h)/30%),transparent 58%),#12295c;box-shadow:inset 0 0 0 1px #a9d8ff33}
-.tell>img,.tell>.none{width:62px;height:62px;grid-row:span 2;align-self:start}.tell>.none{display:grid;place-items:center;border-radius:50%;background:#0a1a479e;color:#b5cff2}.none svg{width:32px;height:32px}
-.tell>.none~p{align-self:start}.tell h3{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 17px/1.25 NineUI,system-ui,sans-serif;color:#fff}.tell h3 span{padding:1px 9px;border-radius:10px;font-size:12px;line-height:1.500;color:#0a1a47;background:var(--hue)}.tell p{margin:0;font-size:13.500px;line-height:1.400;color:#cfe2fb;min-height:2.800em}
-#bagWin .doit{grid-column:1/-1;margin-top:8px;min-height:46px;border-radius:23px;font-weight:600;font-size:16px;color:#3a2404;background:linear-gradient(#fff0c4,#ffcf6b);box-shadow:inset 0 1px 0 #fffbe9,0 4px 12px #0410347a}#bagWin .doit:active{transform:scale(.98);filter:brightness(1.08)}#bagWin .doit.off{color:#dcecff;background:#2a5597;box-shadow:inset 0 0 0 1px #a9d8ff66}#bagWin .doit[disabled]{color:#93afd6;background:#0a1a479e;box-shadow:none;cursor:default}
-#bagWin button:focus-visible,#bagButton:focus-visible{outline:2.500px solid #ffe3a0;outline-offset:2px}
-@media(max-height:620px) and (orientation:portrait){.bagTop{padding-top:5px}.stage{height:33vh}.kinds{padding:8px 14px 7px}.tell{padding:8px 12px 9px;margin-bottom:9px;min-height:128px}#bagWin .worn{width:44px;height:44px}.worn img{width:38px;height:38px}.worn svg{width:21px;height:21px}.tell>img,.tell>.none{width:50px;height:50px}}
-@media(orientation:landscape) and (max-height:560px){.bagCard{width:min(860px,100%);height:min(420px,100%);grid-template:auto auto minmax(0,1fr)/minmax(0,.92fr) minmax(0,1.12fr) minmax(0,.86fr)}.bagTop{grid-column:1/-1;padding:4px 4px 2px 18px}#bagWin .bagShut{height:44px}.stage{grid-row:2/4;height:auto;margin:0 0 12px 12px}.kinds{grid-column:2;padding:0 12px 8px}#bagWin .kinds button{min-height:38px;font-size:13px;gap:4px}.cells{grid-column:2;grid-row:3;gap:7px;padding:5px 12px 12px}.tell{grid-column:3;grid-row:2/4;margin:0 12px 12px 0;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto 1fr;justify-items:center;text-align:center;gap:6px;background:linear-gradient(rgb(var(--h)/34%),transparent 62%),#12295c}.tell>img,.tell>.none{width:78px;height:78px;grid-row:auto;align-self:center}.tell h3{justify-content:center}#bagWin .doit{width:100%;margin-top:0;align-self:end}#bagWin .worn{width:48px;height:48px}.worn img{width:41px;height:41px}}
+#bagWin{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:linear-gradient(#121c30,#293751 35%,#b3b8b6 75%,#151f31);color:#f7f3e9;font:500 14px/1.32 NineUI,system-ui,sans-serif;isolation:isolate}
+#bagWin .bagCard{position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;outline:none;container-type:size;isolation:isolate;background:linear-gradient(#10192c 0,#283448 23%,#7a8592 57%,#efe5c7 78%,#808999 100%);--iv:#fff1d5;--gold:#ffd385;--rule:#bba680;--ink:#182133;--paper:linear-gradient(#fff9ec,#efe1c6);--fz:clamp(10px,min(1.57cqw,3.13cqh),25px);--sm:clamp(9px,min(1.32cqw,2.68cqh),21px);--big:clamp(12px,min(1.88cqw,3.6cqh),28px)}
+#bagWin .bagCard *{font-family:NineUI,system-ui,sans-serif;min-height:0;min-width:0;letter-spacing:0}
+#bagWin .bagCard [hidden]{display:none!important}
+#bagWin .bagCard :is(h2,h3,h4,p){padding:0;margin:0;font-weight:600}
+#bagWin .bagCard button{position:relative;inset:auto;display:flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap;line-height:1.22;font-size:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#bagWin .bagCard :is(button,select):active:not(:disabled){filter:brightness(1.18)}
+#bagWin .bagCard button:disabled{opacity:.64;cursor:default}
+#bagWin .bagCard button:focus-visible{outline:2px solid #ffdc85;outline-offset:-2px}
+#bagWin .bagTop{position:absolute;inset:0 0 auto;height:8.7%;z-index:2;background:linear-gradient(105deg,#121a2b,#212b3f 50%,#10192a);display:flex;align-items:center;gap:1cqw;padding:0 1.65%;font-size:var(--fz);box-shadow:0 2px 8px #09142422}
+#bagWin .bagTop:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,#efd8a128,#f4dfaf 49%,transparent 49.5%,transparent 50.5%,#f4dfaf 51%,#efd8a128)}
+#bagWin .bagTop:before{content:"";position:absolute;left:50%;bottom:0;width:.46cqw;aspect-ratio:1;background:#ffe2a5;transform:translate(-50%,50%) rotate(45deg)}
+#bagWin #bagTitle{color:var(--iv);font-size:clamp(15px,min(2.45cqw,4.9cqh),40px);display:flex;align-items:center;gap:.5em;line-height:1.3;padding-right:1em}
+#bagWin #bagTitle svg{color:#ffda91;width:1em}
+#bagWin .bagTop small{font-size:var(--fz);color:#ece5d7;border-left:1px solid #f2e3c66b;padding-left:1.4em}
+#bagWin .bSpacer{flex:1}
+#bagWin .bagCard .bagTop :is(.purse,.bGem),#bagWin .bagCard #open98{height:64%;display:flex;align-items:center;gap:.35em;padding:0 .7em 0 .42em;background:#0b1424b8;border:1px solid #fff2cb44;border-radius:3em;font-weight:600;color:#fff3dd;font-size:var(--sm);line-height:1.1}
+#bagWin .bagTop img{height:84%;aspect-ratio:1;object-fit:contain}
+#bagWin .bagCard #open98{position:relative;inset:auto;height:82%;font-size:var(--fz);color:#ffde99;box-shadow:none;background:linear-gradient(#383b42,#212837);padding:0 .95em}
+#bagWin #open98 svg{width:1.12em}
+#bagWin .bagTop .bagShut{height:100%;width:max(5.1cqw,34px);color:#111827}
+#bagWin .bagShut svg{height:70%;aspect-ratio:1;background:var(--paper);border-radius:100%;padding:.4em;box-shadow:0 1px 3px #0006}
+#bagWin .stage{position:absolute;top:8.7%;bottom:0;left:0;width:32.8%;font-size:var(--fz);overflow:hidden;isolation:isolate;line-height:1.3}
+#bagWin .bScene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bagWin .stage canvas{position:absolute;display:block;top:8%;left:15%;width:71%;height:65%;touch-action:none;cursor:grab;filter:drop-shadow(0 .35em .3em #1c1d3348)}
+#bagWin .stage canvas:active{cursor:grabbing}
+#bagWin .bID{position:absolute;left:6%;top:3%;width:51%;text-shadow:0 2px 4px #071428ab;color:var(--iv);z-index:1;pointer-events:none}
+#bagWin .bID strong{display:block;white-space:nowrap;font-size:1.61em;overflow:hidden;text-overflow:ellipsis;line-height:1.27}
+#bagWin .bID div{font-size:var(--sm);color:#fff;white-space:pre}
+#bagWin .bPose,#bagWin .bChips{display:flex;background:#121c2dc4;border:1px solid #e7decb42;border-radius:5em;align-items:stretch;padding:1px}
+#bagWin .bPose{position:absolute;z-index:2;right:4%;top:3%;width:39%;height:8%;max-height:2.45em;font-size:var(--sm)}
+#bagWin .bPose button,#bagWin .bChips button{flex:1;border-radius:3em;color:#dddfe4}
+#bagWin .bPose button[aria-pressed=true],#bagWin .bChips button[aria-pressed=true]{color:#171d2b;background:var(--paper);font-weight:700;box-shadow:0 1px 5px #0003}
+#bagWin .bagCard [data-r=legend]{--b1:#724623;--b2:#e7af53;--bc:#ffe2a0}
+#bagWin .bagCard [data-r=epic]{--b1:#45325b;--b2:#ab88d2;--bc:#e1c8ff}
+#bagWin .bagCard [data-r=rare]{--b1:#304565;--b2:#6fa7cd;--bc:#b7deff}
+#bagWin .bagCard [data-r=good]{--b1:#284750;--b2:#68a99a;--bc:#b6f1da}
+#bagWin .bagCard [data-r=common]{--b1:#394357;--b2:#8c9ab0;--bc:#d8e2f0}
+#bagWin .bagCard [data-r=empty]{--b1:#18243488;--b2:#3a495572;--bc:#f5e5bd99}
+#bagWin .bagCard button:is(.worn,.cell){position:relative;border-radius:.43em;display:flex;flex-direction:column;align-items:center;justify-content:end;background:linear-gradient(145deg,var(--b1) 4%,var(--b2) 77%);box-shadow:inset 0 0 0 1px #ffedd32b,0 .14em .3em #03071661;overflow:visible;color:#fff}
+#bagWin .stage button.worn{position:absolute;transform:translate(-50%,-50%);width:16.1%;height:14.4%;font-size:var(--sm);border:1px solid var(--bc)}
+#bagWin .bagCard button:is(.worn,.cell) img{flex:1;width:96%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 .11em .07em #070f2480);padding:3%}
+#bagWin .bagCard button.worn svg{width:45%;flex:1;color:#f0f2ed9c}
+#bagWin .bagCard .worn span,#bagWin .bagCard .cell span{padding:.06em 0 0;width:100%;display:flex;align-items:center;justify-content:center;line-height:1.25;flex:none;height:24%;min-height:1.22em;border-radius:0 0 .4em .4em;background:var(--paper);color:#161c29;font-weight:650;text-align:center}
+#bagWin .bagCard button.worn[data-r=empty] span{background:#202b3aab;color:#f2f1e4;font-weight:500}
+#bagWin .bagCard button:is(.worn,.cell)[aria-pressed=true]{outline:1.5px solid #ffedba;outline-offset:2px;box-shadow:inset 0 0 0 1px #fff4cf,0 0 .76em #ffd78877}
+#bagWin .bagCard button:is(.worn,.cell)[aria-pressed=true]:after{content:"";position:absolute;top:-.4em;left:-.4em;width:.89em;height:.89em;background:#ffe19a;clip-path:polygon(50% 0,62% 35%,100% 50%,62% 65%,50% 100%,38% 65%,0 50%,38% 35%)}
+#bagWin .who{position:absolute;inset:auto 4% 4% 6%;height:18%;background:linear-gradient(#172133f5,#10192ad9);border-radius:.58em;padding:.42em .85em;display:flex;justify-content:space-evenly;flex-direction:column;box-shadow:0 1px 0 #fff2c533 inset;font-size:var(--sm)}
+#bagWin .bHP,#bagWin .bMeter,#bagWin .bStats>div,#bagWin .bBuff>div{display:flex;align-items:center;justify-content:space-between;gap:.35em}
+#bagWin .bHP{color:var(--gold);font-size:1.13em;font-weight:650}
+#bagWin .bHP b{font-size:1.1em;color:var(--iv)}
+#bagWin .bRail{width:100%;height:.39em;background:#111a29;border-radius:1em;overflow:hidden;box-shadow:0 1px #c8d1db30}
+#bagWin .bRail i{display:block;height:100%;background:linear-gradient(#ffe6ae,#dfb368);border-radius:1em}
+#bagWin .bBuff{display:grid;grid-template-columns:1fr 1fr;gap:.12em 1.25em;color:#d4dfed}
+#bagWin .bBuff b,#bagWin .bStats .green{color:#c9ed84}
+#bagWin .bStats .red{color:#ff977e}
+#bagWin .bFrame{position:absolute;top:10.5%;bottom:6.6%;background:linear-gradient(135deg,#2d3546,#222b3d 55%,#1a2333);border:1px solid #bfa982;box-shadow:inset 0 0 0 2px #151d2d,inset 0 0 0 3px #ffe3a918,0 4px 10px #07112080;display:flex;flex-direction:column;isolation:isolate;font-size:var(--fz)}
+#bagWin .bFrame:before,#bagWin .bFrame:after{position:absolute;content:"";z-index:3;left:-2px;right:-2px;height:6px;background:radial-gradient(circle at 3px 50%,#ffe3a8 1.7px,transparent 2px),radial-gradient(circle at calc(100% - 3px) 50%,#ffe3a8 1.7px,transparent 2px);pointer-events:none}
+#bagWin .bFrame:before{top:-2px}#bagWin .bFrame:after{bottom:-2px}
+#bagWin .bLibrary{left:32.7%;width:38.1%;padding:0 .95cqw 1.2cqh}
+#bagWin .kinds{display:flex;height:11%;flex:none;align-items:stretch}
+#bagWin .kinds button{flex:1;font-size:var(--sm);color:#c3cbd9;gap:.35em;font-weight:550;border-bottom:1px solid #afc0db14}
+#bagWin .kinds button svg{width:1.19em}
+#bagWin .kinds button[aria-checked=true]{color:var(--gold);text-shadow:0 0 .6em #f7c660a1}
+#bagWin .kinds button[aria-checked=true]:after{content:"";position:absolute;bottom:6%;left:5%;width:90%;height:1.5px;background:#f7d391;box-shadow:0 0 .45em #fac26b}
+#bagWin .bTools{flex:none;height:11%;padding:1.3% 0;display:grid;grid-template-columns:1.67fr .95fr 1fr;gap:.43em}
+#bagWin .bTools :is(label,select,input){display:flex;align-items:center;color:#f2f0e7;background:#101929d9;border:1px solid #a5afc038;outline:0;border-radius:.36em;font:500 var(--sm)/1.2 NineUI,system-ui,sans-serif;touch-action:manipulation}
+#bagWin .bTools select{width:100%;height:100%;padding:0 .37em;cursor:pointer}
+#bagWin .bTools option{background:#1a2133;color:white}
+#bagWin .bTools input{background:none;flex:1;padding:0 .32em 0 .4em;border:0;user-select:text;-webkit-user-select:text;appearance:none;height:100%;width:60%}
+#bagWin .bTools label:focus-within,#bagWin .bTools select:focus{box-shadow:0 0 0 1px #fbe0a3}
+#bagWin .bTools input::placeholder{color:#bbc5d6}
+#bagWin .bTools svg{width:1.25em;stroke:#d6cfbf;fill:none;stroke-width:2;margin-left:.57em;flex:none}
+#bagWin .bTools .bFilter{border-radius:2em;background:#40495d;border:1px solid #e1e9ff4f}
+#bagWin .bFilter select{background:transparent;padding:0 .12em;border:0}
+#bagWin .bTools .filtered{border-color:#ffe098;background:#79633c}
+#bagWin .bChips{height:8.4%;flex:none;margin:.3% 0 1.4%;font-size:var(--sm)}
+#bagWin .cells{position:relative;flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:1.45cqh .78cqw;padding:1.45cqh .75cqw;background:linear-gradient(120deg,#111928,#0e1524);box-shadow:0 1px #94b1d947,inset 0 1px 5px #02071460;border-radius:.38em;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;font-size:var(--sm)}
+#bagWin .cells .cell{width:100%;height:100%;background:#ffffff07;border-radius:.42em;box-shadow:inset 0 0 0 1px #ced7ee10}
+#bagWin .cells div.cell:after{content:"✦";height:100%;display:grid;place-items:center;font-size:.9em;color:#b5c5e924}
+#bagWin .cell i,#bagWin .cell u{position:absolute;top:.23em;padding:0 .25em;border-radius:1em;font:bold .82em/1.44 system-ui,sans-serif;color:#ffe7ae;background:#162030d9;text-decoration:none}
+#bagWin .cell i{right:.2em}
+#bagWin .cell u{left:-.15em;top:-.23em;background:#fff1cd;border-radius:.25em;color:#182238;box-shadow:0 1px 3px #0004}
+#bagWin .cells .bEmpty{grid-area:1/1/5/6;color:#ffdfa1;font-size:var(--fz)}
+#bagWin .tell{left:71.8%;right:2%;padding:2px}
+#bagWin .tell header{position:relative;height:30%;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 5%;overflow:hidden;background:radial-gradient(circle at 83% 12%,#ffe6a574,transparent 56%),linear-gradient(115deg,var(--b1),var(--b2));box-shadow:inset 0 -1.5px #f4d999ab}
+#bagWin .tell header:before{content:"";position:absolute;width:60%;aspect-ratio:1;right:-6%;top:50%;transform:translateY(-50%);border-radius:100%;border:1px dashed #fff0ce66;box-shadow:0 0 0 .35em #ffe7a022,0 0 0 .4em #fff4bf51,inset 0 0 0 .7em #ffdda61a}
+#bagWin .tell header:after{content:"✧";font:100 12em/1 serif;color:#fff1c63b;position:absolute;top:52%;right:24%;transform:translate(50%,-50%);pointer-events:none}
+#bagWin .tell header>div{position:relative;z-index:1;width:62%;text-shadow:0 1px 3px #0e112293}
+#bagWin .tell header :is(img,svg){width:42%;max-height:92%;position:relative;z-index:1;object-fit:contain;filter:drop-shadow(0 .18em .16em #060e2255)}
+#bagWin .tell small{font-size:var(--sm);color:#fff7df}
+#bagWin .tell h3{font-size:1.26em;color:#fff8e2;margin:.21em 0;line-height:1.24;overflow-wrap:anywhere}
+#bagWin .bStars{font-family:system-ui,sans-serif;font-size:.94em;color:#ffda78;text-shadow:0 1px 2px #411b0a99;letter-spacing:.08em}
+#bagWin .bRead{flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#f4dc9980 transparent;padding:.76em 6% .3em}
+#bagWin .bRead *{touch-action:pan-y}
+#bagWin .bMeter{margin-bottom:.28em}
+#bagWin .bRead h4{font-size:.97em;color:#fdd88d;display:flex;gap:.5em;align-items:center;margin:.6em 0 .32em}
+#bagWin .bRead h4:before{content:"◆";font-size:.62em}
+#bagWin .bRead h4:after{content:"";height:1px;background:linear-gradient(90deg,#e8d6ae6e,transparent);flex:1}
+#bagWin .bRead h4:first-child{margin-top:0}
+#bagWin .bStats{background:#121b2b;border-radius:.34em;padding:.16em .72em;font-size:.96em}
+#bagWin .bStats>div{padding:.3em 0}
+#bagWin .bStats>div+div{border-top:1px solid #c0cfe521}
+#bagWin .bRead p{font-weight:400;color:#e2e6ef;font-size:.94em;line-height:1.48;overflow-wrap:anywhere}
+#bagWin .gift115{display:flex;align-items:center;gap:.55em;padding:.16em 0;font-size:.92em;line-height:1.3;color:#8d98ad}#bagWin .gift115 b{flex:none;min-width:2.7em;padding:.1em .3em;border-radius:1em;font-weight:700;font-size:.86em;text-align:center;color:#c9d0dd;background:#39435a}#bagWin .gift115.on{color:#f3efe4}#bagWin .gift115.on b{color:#fff}#bagWin .gift115.on b.t1{background:linear-gradient(#ffb84a,#dd6410)}#bagWin .gift115.on b.t2{background:linear-gradient(#5cb8ff,#1a56c8)}#bagWin .gift115.on b.t3{background:linear-gradient(#e08cff,#7a28c8)}
+#bagWin .tell footer{height:16%;padding:3% 5%;flex:none;display:flex;gap:.5em;align-items:stretch;box-shadow:0 -1px #d6e1ff19}
+#bagWin .tell footer button{border:1px solid #ddd6bd90;border-radius:3em;flex:1;padding:0 .48em;font-size:.97em;color:#fff0d2;background:#3d465b;font-weight:600}
+#bagWin .tell footer .doit{flex:1.6;background:var(--paper);color:#192134;border-color:#f3e6c9;font-size:1.04em}
+#bagWin .tell footer .doit:not(:disabled):before{content:"✓";font:600 .83em/1.48 system-ui;background:#1c2636;border-radius:50%;width:1.48em;margin-right:.45em;color:#ffedc1}
+#bagWin .bHints{position:absolute;bottom:1.55%;right:2%;display:flex;gap:1.7em;align-items:center;font-size:var(--sm);color:white;text-shadow:0 1px 3px #142035}
+#bagWin .bHints span:before{content:"◆";font-size:.7em;margin-right:.6em;color:#ffe5ad}
+@container(max-height:360px){#bagWin .tell footer{padding:1.8% 4%}#bagWin .tell footer .doit:before{display:none}#bagWin .bTools{padding:.75% 0}#bagWin .bRead{padding-top:.45em}#bagWin .bRead h4{margin-top:.4em}#bagWin .bStats>div{padding:.2em 0}}
+@container(max-width:700px){#bagWin .kinds button{gap:.15em}#bagWin .bFilter svg{display:none}#bagWin .bBuff{column-gap:.7em}#bagWin .bTools select{padding:0 .2em}#bagWin .bTools label svg{margin-left:.25em}#bagWin .tell footer .doit:before{display:none}#bagWin .tell footer button{padding:0 .18em}#bagWin .tell footer{gap:.25em}}
+@container(max-width:560px){#bagWin .kinds button svg{display:none}#bagWin .bPose{width:41%}#bagWin .bTools label svg{display:none}#bagWin .who{padding:.15em .4em}#bagWin .bID div{font-size:8px}#bagWin .bRead{font-size:9.5px}#bagWin .tell footer button{font-size:9.5px}#bagWin .tell footer .doit{font-size:10px}}
+@container(min-aspect-ratio: 21/10){#bagWin .stage button.worn{width:14.4%}#bagWin .bTools{padding:.75% 0}#bagWin .tell footer{padding-block:.48em}}
+@container(max-aspect-ratio: 3/2){#bagWin .cells{gap:.6cqw}#bagWin .bHints{bottom:3%}#bagWin .stage canvas{top:11%;height:60%}}
+#bagWin .bRead{font-size:.94em;padding:.46em 5% .15em}
+#bagWin .bStats>div{padding:.19em 0}
+#bagWin .bRead h4{margin:.42em 0 .24em}
+#bagWin .bRead p{line-height:1.38;font-size:.98em}
+#bagWin .bRail{flex-shrink:0}
+#bagWin .bagCard button.worn[data-r=empty] svg{filter:grayscale(1);opacity:.65}
+#bagWin .stage .who{height:19.2%;bottom:3.8%}
+#bagWin .tell footer{height:15%}
+#bagWin .bTools :is(input,select){line-height:1.35}
+@container(max-height:340px){#bagWin .bRead{font-size:max(9px,.91em);padding:.42em 4% .12em}#bagWin .bRead h4{margin:.32em 0 .19em}#bagWin .bStats>div{padding:.105em 0}}
+/* Leave urgent combat warnings visible. Routine bag feedback stays below the panes. */
+body:has(#bagWin:not([hidden])) :is(#toast.r73:not([data-danger="1"]),#placeSign.r73){visibility:hidden}
+#bagWin .bHints[data-feedback="1"]{color:#fffaee;font-weight:650;border-radius:3em;padding:.15em 1.1em;background:#1d283cdc;bottom:.75%}
+#bagWin .bHints[data-feedback="1"] span:before{content:"✓";color:#c5ef99;margin-right:.65em;font:700 1em system-ui}
+#bagWin .tell[data-type=weapon] header{background:radial-gradient(circle at 77% 44%,#ffdc8c94,transparent 55%),linear-gradient(112deg,#614427 0%,#957043 56%,#c18c43 100%)}
+#bagWin .stage canvas{top:5%;height:72%;left:12%;width:76%}
+#bagWin .bagCard .worn[data-r=empty] svg{opacity:.56}
+#bagWin .bagTop .bagShut svg{width:auto;max-width:100%;padding:0;box-sizing:border-box;border:.42em solid #fff3db}
+#bagWin .bagTop .bagShut svg path{stroke:#1a2133}
+#bagWin .bagCard .worn span{font-size:.95em}
+@media(prefers-reduced-motion:no-preference){#bagWin .stage.lit canvas{animation:bWear .32s ease-out}@keyframes bWear{0%{filter:brightness(1.42) drop-shadow(0 0 .55em #ffdf96)}100%{filter:brightness(1) drop-shadow(0 .35em .3em #1c1d3348)}}}
+
 /* what was picked up: soft cards that slide in on the left */
 #gotList{position:fixed;z-index:5;left:max(4vw,env(safe-area-inset-left));top:calc(max(5%,env(safe-area-inset-top)) + 168px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .gotCard{position:relative;display:flex;align-items:center;gap:9px;width:max-content;min-width:158px;height:44px;padding:0 26px 0 3px;border-radius:22px 6px 6px 22px;background:linear-gradient(90deg,#0f2658eb 62%,#0f265800);color:#fff;font:600 14.500px/1.200 NineUI,system-ui,sans-serif;text-shadow:0 1px 3px #03103080;animation:gotIn .34s cubic-bezier(.2,1.2,.4,1) both;transition:opacity .35s,transform .35s,margin .35s}@keyframes gotIn{0%{opacity:0;transform:translateX(-34px)}}
@@ -83,25 +192,65 @@ const tint=(e,c)=>{e.style.setProperty('--hue',c);e.style.setProperty('--h',[1,3
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e}
 /* ---- what is in it ---- */
 const canSword=()=>api.canSword?.()!==false,allowed=k=>ITEM[k]?.slot!=='weapon'||canSword()
-const KEY='nine.bag',SET=2;let old=0,have={},weapon='iron',fresh=new Set(),plus={},heat={},marks=[]
-function read(){have={};weapon='iron';fresh=new Set();plus={};heat={};marks=[];old=0;let turned=false;try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'){const num=v=>Number.isSafeInteger(v)&&v>0?v:0;old=num(d.o);if(d.s!==SET){turned=true;old+=num(d.n?.ore);d.n={...d.n};delete d.n.ore;if(Array.isArray(d.f))d.f=d.f.filter(k=>k!=='ore')}for(const k of ['iron','crystal','coat','santa']){const r=d.r?.[k],h=d.h?.[k];if(Number.isSafeInteger(r)&&r>0)plus[k]=Math.min(TOP,r);if(Number.isSafeInteger(h)&&h>0)heat[k]=Math.min(80,h)}if(Array.isArray(d.m))marks=d.m.filter(k=>typeof k==='string').slice(0,20);for(const k of ['star','crown','ore','jade','coal','gavel','red','blue','diamond','rosegem'])if(Number.isSafeInteger(d.n?.[k])&&d.n[k]>0)have[k]=Math.min(999,d.n[k]);if(ITEM[d.w]?.slot==='weapon')weapon=d.w;for(const k of Array.isArray(d.f)?d.f:[])if(have[k]&&(ITEM[k]||k==='red'||k==='blue'))fresh.add(k)}}catch{turned=false}
- if(turned)save();if(canSword())api.wield(weapon);badge();if(open)paint()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,s:SET,...(old?{o:old}:{}),n:have,w:weapon,f:[...fresh],...(Object.keys(plus).length?{r:plus}:{}),...(Object.keys(heat).length?{h:heat}:{}),...(marks.length?{m:marks}:{})}))}catch{}}
+const KEY='nine.bag',SET=2;let old=0,have={},weapon='iron',fresh=new Set(),plus={},heat={},marks=[],cards=null
+function read(){have={};weapon='iron';fresh=new Set();plus={};heat={};marks=[];cards=null;old=0;let turned=false;try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'){const num=v=>Number.isSafeInteger(v)&&v>0?v:0;old=num(d.o);if(d.s!==SET){turned=true;old+=num(d.n?.ore);d.n={...d.n};delete d.n.ore;if(Array.isArray(d.f))d.f=d.f.filter(k=>k!=='ore')}for(const k of ['iron','crystal','coat','santa']){const r=d.r?.[k],h=d.h?.[k];if(Number.isSafeInteger(r)&&r>0)plus[k]=Math.min(TOP,r);if(Number.isSafeInteger(h)&&h>0)heat[k]=Math.min(80,h)}if(d.c&&typeof d.c==='object'&&!Array.isArray(d.c))cards=d.c;if(Array.isArray(d.m))marks=d.m.filter(k=>typeof k==='string').slice(0,20);for(const k of ['star','crown','ore','jade','coal','gavel','red','blue','diamond','rosegem'])if(Number.isSafeInteger(d.n?.[k])&&d.n[k]>0)have[k]=Math.min(999,d.n[k]);if(ITEM[d.w]?.slot==='weapon')weapon=d.w;for(const k of Array.isArray(d.f)?d.f:[])if(have[k]&&(ITEM[k]||k==='red'||k==='blue'))fresh.add(k)}}catch{turned=false}
+ if(turned)save();if(canSword())api.wield(weapon);badge();if(typeof own113!=='undefined'&&own113.recall)own113.recall();if(open)paint()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,s:SET,...(old?{o:old}:{}),n:have,w:weapon,f:[...fresh],...(Object.keys(plus).length?{r:plus}:{}),...(Object.keys(heat).length?{h:heat}:{}),...(marks.length?{m:marks}:{}),...(cards?{c:cards}:{})}))}catch{}}
 const count=k=>ITEM[k].type==='wear'?1:have[k]||0,wearing=k=>ITEM[k].slot==='weapon'?canSword()&&weapon===k:k==='coat'||k==='santa'&&api.hat.on(),plusOf=k=>plus[k]?' +'+plus[k]:''
-const list=()=>ORDER.filter(k=>allowed(k)&&count(k)>0&&(kind==='all'||ITEM[k].slot===kind||(ITEM[k].type==='mat'?'use':ITEM[k].type)===kind))
-/* ---- the button on the screen ---- */
+const tradeIds=['red','blue','star','ore','crown','diamond','rosegem'].filter(k=>ITEM[k])
 const button=el('button',{id:'bagButton',type:'button',innerHTML:svg('bag',1.8)+'<b hidden></b>'});button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false')
 const dot=button.lastChild
-function badge(){const n=[...fresh].reduce((a,k)=>a+(have[k]&&ITEM[k]?1:0),0);dot.hidden=!n;dot.textContent=n;button.setAttribute('aria-label','กระเป๋า'+(n?' มีของใหม่ '+n+' อย่าง':''))}
+function badge(){const n=[...fresh].reduce((a,k)=>a+(have[k]&&ITEM[k]?1:0),0)+(own113.book?own113.book.news:0);dot.hidden=!n;dot.textContent=n;button.setAttribute('aria-label','กระเป๋า'+(n?' มีของใหม่ '+n+' อย่าง':''))}
 /* ---- the window ---- */
 const win=el('div',{id:'bagWin',hidden:true});let open=false,kind='all',pick=null,spin=.42,drag=null
-win.innerHTML=`<canvas class="still" aria-hidden="true"></canvas><div class="bagCard" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bagTitle"><svg class="crest" aria-hidden="true" viewBox="-12 -12 24 24"><path d="M${nine(11,5.600)}Z" fill="#fff3cf" stroke="#d99b35" stroke-width="1"/><circle r="2.600" fill="#58b8ff"/></svg>
-<div class="bagTop"><h2 id="bagTitle">กระเป๋า</h2><small></small><span class="purse"><img alt="เหรียญทอง"><span></span></span><button type="button" class="bagShut" aria-label="ปิดกระเป๋า">${'<svg viewBox="0 0 24 24"><path d="M10 5 3 12l7 7M4 12h16" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/></svg>'}</button></div>
-<div class="stage">${sky}<div class="dialBox">${dial}</div><canvas aria-label="ตัวละคร ลากเพื่อหมุนดู"></canvas><div class="who"></div></div>
-<div class="kinds" role="radiogroup" aria-label="ชนิดของ"></div><div class="cells"></div><div class="tell" aria-live="polite"></div></div>`
+win.innerHTML=`<div class="bagCard" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+<div class="bagTop"><h2 id="bagTitle">${svg('bag')}กระเป๋า</h2><small></small><span class="bSpacer"></span><span class="bGem"><img alt="เพชร"><b></b></span><span class="purse"><img alt="เหรียญทอง"><span></span></span><button type="button" class="bagShut" aria-label="ปิดกระเป๋า">${svg('shut',3)}</button></div>
+<div class="stage"><svg class="bScene" viewBox="0 0 540 900" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="bDusk" x2="0%" y2="100%"><stop stop-color="#19263c"/><stop offset=".28" stop-color="#687683"/><stop offset=".59" stop-color="#e3d9bc"/><stop offset=".78" stop-color="#a9b4b3"/><stop offset="1" stop-color="#111a2c"/></linearGradient>
+<linearGradient id="bRidge" x2=".1" y2="1"><stop stop-color="#53647a"/><stop offset=".8" stop-color="#e1ddc9"/></linearGradient>
+<linearGradient id="bOrb" x2="0" y2="1"><stop stop-color="#fff5cf"/><stop offset="1" stop-color="#f9e5b1" stop-opacity=".26"/></linearGradient>
+<radialGradient id="bGlow"><stop stop-color="#fff6ce" stop-opacity=".84"/><stop offset=".66" stop-color="#ffeda6" stop-opacity=".26"/><stop offset="1" stop-color="#ffeaad" stop-opacity="0"/></radialGradient>
+<path id="bird114" d="M0 4Q3 -2 9 4Q11 -2 20 0Q11 1 10 7L8 7Q4 2 0 4" fill="#303e52"/>
+<path id="spark114" d="M0 -9L1.8 -1.7 8 0 1.6 1.7 0 9 -1.7 1.6 -8 0 -1.6 -1.6Z" fill="#fff5c9"/>
+</defs>
+<path fill="url(#bDusk)" d="M0 0h540v900H0z"/>
+<g opacity=".45" fill="#96a1ae"><path d="M0 150Q48 135 69 149Q106 126 128 147L181 153 0 159M330 168Q390 147 428 151Q462 113 515 136L540 124V147Z"/><path fill="#f9e9bb" opacity=".2" d="M0 113L408 34 270 72 0 133M150 104L540 43 540 68Z"/></g>
+<g fill="#334967" opacity=".63"><path d="M0 204L142 195 104 226 68 314 47 290Z"/><path d="M20 204V189H36V174L43 163 49 174V192H58V154L65 141 72 154V183H79V170L85 164 91 171V197Z"/></g>
+<circle cx="270" cy="362" r="338" fill="url(#bGlow)"/>
+<circle cx="270" cy="362" r="194" fill="url(#bOrb)"/>
+<g stroke="#fff0c9" fill="none"><circle cx="270" cy="362" r="209" opacity=".62"/><circle cx="270" cy="362" r="222" opacity=".45" stroke-dasharray="1.5 7.218" stroke-width="9"/><circle cx="270" cy="362" r="222" opacity=".81" stroke-dasharray="2 56.12" stroke-width="14"/><circle cx="270" cy="362" r="237" opacity=".25"/><path d="M0 240C60 155 330 160 540 87M0 468Q84 470 170 500" opacity=".25"/></g>
+<path fill="#ffe093" d="M270 119l7 20-7 11-7-11z"/><use href="#spark114" x="270" y="155"/><use href="#spark114" x="441" y="101"/><use href="#spark114" x="104" y="309"/><use href="#spark114" x="387" y="279"/>
+<use href="#bird114" x="146" y="296"/><use href="#bird114" transform="translate(121 312)scale(.75)"/><use href="#bird114" transform="translate(362 337)scale(.75)"/><use href="#bird114" x="384" y="323"/>
+<path d="M0 488L141 376 221 460 335 390 391 445 540 323V670H0" fill="#818993" opacity=".42"/>
+<path d="M0 509L95 424 226 566 349 411 433 486 540 365V695H0" fill="url(#bRidge)" opacity=".72"/>
+<path d="M0 542L130 482 252 590 461 487 540 531V778H0" fill="url(#bRidge)"/>
+<path fill="url(#bRidge)" d="M56 549V468Q86 431 116 468V576H100V482Q86 463 72 482V547Z"/>
+<path d="M0 530Q140 544 301 653L540 530V900H0" fill="#516076" opacity=".64"/>
+<path d="M0 605L100 581 168 567 272 558 387 563 427 590 540 605V900H0" fill="#293348"/>
+<path d="M0 611L202 573 324 568 540 601V900H0" fill="#121b2c"/>
+<path fill="url(#bDusk)" opacity=".22" d="M76 580Q273 540 480 574L249 597Z"/>
+<use href="#spark114" x="412" y="550"/><use href="#spark114" x="163" y="513"/><use href="#spark114" x="59" y="560"/>
+</svg>
+
+<div class="bID"><strong></strong><div></div></div>
+<div class="bPose"><button type="button" data-face="back">หลัง</button><button type="button" data-face="front">หน้า</button></div>
+<canvas aria-label="ตัวละคร ลากเพื่อหมุนดู"></canvas>
+<div class="who"></div></div>
+<section class="bLibrary bFrame">
+<div class="kinds" role="radiogroup" aria-label="ชนิดของ"></div>
+<div class="bTools"><label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="ค้นหาไอเทม" aria-label="ค้นหาไอเทม" autocomplete="off" maxlength="36"></label>
+<select class="bSort" aria-label="เรียงตาม"><option value="rarity">ระดับ</option><option value="amount">จำนวน</option><option value="step">ตีบวก</option><option value="name">ชื่อ</option></select>
+<label class="bFilter"><svg viewBox="0 0 24 24"><path d="M2 4H22L14 13V19L10 21V13Z"/></svg><select aria-label="กรองระดับ"><option value="">กรอง</option>${Object.entries(RANK).reverse().map(([id,[label]])=>'<option value="'+id+'">'+label+'</option>').join('')}</select></label></div>
+<div class="bChips" role="group" aria-label="ตัวกรองด่วน"><button data-match="all">ทั้งหมด</button><button data-match="on">ใส่อยู่</button><button data-match="forge">ตีบวกได้</button><button data-match="sale">ขายได้</button></div>
+<div class="cells"></div></section>
+<section class="tell bFrame" aria-live="polite"></section>
+<div class="bHints"><span>ลากตัวละครเพื่อหมุน</span><span>แตะไอเทมเพื่อดูรายละเอียด</span></div>
+</div>`
+
 document.body.append(button,win)
 const gotList=el('div',{id:'gotList'});gotList.setAttribute('role','status');document.body.append(gotList)
-const $=q=>win.querySelector(q),stage=$('.stage'),view=$('.stage canvas'),still=$('.still'),cells=$('.cells'),tell=$('.tell'),who=$('.who'),kinds=$('.kinds')
+const $=q=>win.querySelector(q),stage=$('.stage'),view=$('.stage canvas'),cells=$('.cells'),tell=$('.tell'),who=$('.who'),kinds=$('.kinds')
 document.head.append(el('style',{textContent:`#bagWin #open98,#bagWin #market98,#bagWin #market98 *{box-sizing:border-box;font-family:NineUI,system-ui,sans-serif}
 #bagWin #open98{position:absolute;z-index:10;pointer-events:auto;left:36%;top:2%;height:8%;padding:0 1.4%;font-size:clamp(13px,2.2vw,27px);color:white;border-radius:30px;box-shadow:0 2px 4px #4f183788,inset 0 0 0 2px white,inset 0 0 0 4px #ffc44f;background:linear-gradient(#f8434d,#b4000d);font-weight:bold}
 #bagWin #market98{position:fixed;inset:0;z-index:9999;background:#163056 url(snow98.webp) center/100% 100% no-repeat;color:#201333;--f:min(2vw,3.8vh);font-size:var(--f);font-weight:750;line-height:1.18;touch-action:manipulation}
@@ -340,7 +489,8 @@ html #bagWin #daily101{position:fixed;inset:0;overflow:hidden;background:#113566
 
 const store98=(()=>{
 const launch=el('button',{type:'button',id:'open98',textContent:'ตลาด'})
-$('.bagCard').append(launch)
+launch.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11v10h18V11M2 9l3-6h14l3 6q-2 4-5 1-2 3-5 0-2 3-5 0-3 3-5-1M10 21v-6h5v6"/></svg>ตลาด'
+$('.bSpacer').after(launch)
 const panel=el('section',{id:'market98',hidden:true})
 panel.setAttribute('aria-label','ตลาดผู้เล่น')
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
@@ -356,7 +506,7 @@ panel.innerHTML=`<div class="top98"><button aria-label="กลับกระเ
 <div class="shade98" hidden><div class="box98" role="dialog"><strong></strong><div><button>ย้อนกลับ</button><button class="crimson">ยืนยัน</button></div></div></div><div class="toast98" role="status" hidden></div>`
 win.append(panel)
 const q=s=>panel.querySelector(s),qa=s=>[...panel.querySelectorAll(s)],tabs=qa('.tabs98 button'),grid=q('.items98'),[prev,next]=qa('.pages98 button'),[qty,price]=qa('.line98 input'),[label,amount,sum]=qa('.line98 b'),search=q('.tools98 input'),sort=q('select'),action=q('.gold98'),shade=q('.shade98'),toast=q('.toast98')
-const ids=['red','blue','star','ore','crown','diamond','rosegem'].filter(k=>ITEM[k]),fmt=n=>n.toLocaleString('en-US')
+const ids=tradeIds,fmt=n=>n.toLocaleString('en-US')
 let tab=0,page=0,seq=0,rows=[],choice=null,total=0,lock=false,deb,timer,pending
 const why={net:'เชื่อมต่อไม่ได้ กรุณาตรวจร้านอีกครั้ง',login:'กรุณาเข้าสู่ระบบเพื่อซื้อขาย',stale:'ข้อมูลเปลี่ยน กรุณาเข้าเกมใหม่',short:'ของในกระเป๋าไม่พอ',full:'กระเป๋าเต็ม รับได้สูงสุด 999 ชิ้นต่อชนิด',poor:'เหรียญไม่พอ',owner:'ซื้อของตัวเองไม่ได้',gone:'รายการนี้ไม่พร้อมแล้ว',limit:'ร้านเต็มหรือข้อมูลเปลี่ยน กรุณารีเฟรช',invalid:'ตรวจสอบกระเป๋าอีกครั้ง'}
 function msg(t){clearTimeout(timer);toast.hidden=false;toast.textContent=t;timer=setTimeout(()=>toast.hidden=true,2700)}
@@ -447,99 +597,152 @@ confirm.onclick=async()=>{
 return {active:()=>!panel.hidden,close}
 })()
 
-for(const [k,t,i] of [['all','ทั้งหมด','all'],['head','หมวก','head'],['wear','สวมใส่','body'],['weapon','อาวุธ','weapon'],['use','ของใช้','use']]){const b=el('button',{type:'button',innerHTML:svg(i),title:t});b.setAttribute('role','radio');b.setAttribute('aria-label',t);b.dataset.k=k;b.onclick=()=>{kind=k;cells.scrollTop=0;const l=list();if(!l.includes(pick))pick=l[0]||null;paint(true)};kinds.append(b)}
-kinds.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const L=[...kinds.children].filter(b=>b.style.display!=="none"),n=L[(L.indexOf(document.activeElement)+d+L.length)%L.length];n.click();n.focus()}
-for(const [k,t,x,y] of SLOT){const b=el('button',{type:'button',className:'worn'});b.dataset.s=k;b.style.left=x+'%';b.style.top=y+'%';b.onclick=()=>{if(k==='weapon'&&!canSword())return;const it=ORDER.find(i=>ITEM[i].slot===k&&wearing(i));pick=it||(k==='head'?'santa':'slot:'+k);read113(it);if(ITEM[pick]&&!list().includes(pick))kind='all';paint();cells.scrollTop=0};stage.append(b)}
-for(const [dir,x] of [[-1,30],[1,75]]){
- const b=el('button',{type:'button',className:'turn89',textContent:dir<0?'↶':'↷'})
- b.style.left=x+'%';b.setAttribute('aria-label',dir<0?'หมุนซ้าย':'หมุนขวา')
- b.onclick=()=>{push=0;spin+=dir*Math.PI/4;frame(.04)}
+const own113={},query=$('.bTools input'),sortBy=$('.bSort'),rankBy=$('.bFilter select')
+const types={weapon:'อาวุธ',body:'ชุด',head:'หมวก'},benefits={weapon:'พลังโจมตี',body:'พลังชีวิต',head:'โอกาสคริติคอล'}
+const score=k=>Object.keys(RANK).indexOf(ITEM[k].rank),fmt=n=>n.toLocaleString('en-US'),wornIn=s=>ORDER.find(k=>allowed(k)&&ITEM[k].slot===s&&wearing(k))
+const candidates=()=>ORDER.filter(k=>allowed(k)&&count(k)>0)
+const worth=(k,n=plus[k]||0)=>k&&own113.worth?own113.worth(k,n):0
+const current=s=>worth(wornIn(s))
+const detailType=t=>types[t.slot]||(t.flask?'ยา':t.gem?'อัญมณี':t.type==='mat'?'วัตถุดิบ':'ของใช้')
+let match='all'
+function list(){
+ const q=query.value.trim().toLowerCase()
+ const rows=candidates().filter(k=>{
+  const t=ITEM[k]
+  if(kind!=='all'&&!(kind==='wear'?['head','body'].includes(t.slot):t.slot===kind||t.type===kind))return false
+  if(rankBy.value&&rankBy.value!==t.rank)return false
+  if(match==='on'&&!wearing(k)||match==='sale'&&!tradeIds.includes(k)||match==='forge'&&(t.type!=='wear'||plus[k]>=TOP))return false
+  return !q||(t.name+' '+detailType(t)).toLowerCase().includes(q)
+ })
+ return rows.sort((a,b)=>sortBy.value==='name'?ITEM[a].name.localeCompare(ITEM[b].name,'th'):sortBy.value==='amount'?count(b)-count(a):sortBy.value==='step'?(plus[b]||0)-(plus[a]||0):score(b)-score(a)||(plus[b]||0)-(plus[a]||0))
+}
+function resetFilters(){match=kind='all';query.value=rankBy.value='';sortBy.value='rarity'}
+function filter(){cells.scrollTop=0;const l=list();if(!l.includes(pick))pick=l[0]||null;paint()}
+query.oninput=filter;rankBy.onchange=sortBy.onchange=filter
+for(const b of $('.bChips').children)b.onclick=()=>{match=b.dataset.match;filter()}
+$('.bChips [data-match=forge]').hidden=!PH
+$('.bChips [data-match=sale]').hidden=!api.trade
+for(const [k,t,i] of [['all','ทั้งหมด','all'],['weapon','อาวุธ','weapon'],['wear','ชุดเกราะ','body'],['use','ของใช้','use'],['mat','วัสดุ','rock']]){
+ if(!PH&&k==='mat')continue
+ const icon=i==='rock'?' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 11 7 7 10 10 14 2 19 6 17 11 22 8 21 17 12 22 5 20Z M10 10 12 22 17 11M2 11 12 22"/></svg>':svg(i)
+ const b=el('button',{type:'button',innerHTML:icon+'<span>'+t+'</span>',title:t});b.setAttribute('role','radio');b.setAttribute('aria-label',t);b.dataset.k=k
+ b.onclick=()=>{resetFilters();kind=k;filter()};kinds.append(b)
+}
+function moveTab(d){const tabs=[...kinds.children].filter(b=>!b.hidden),i=tabs.findIndex(b=>b.dataset.k===kind),n=tabs[(i+d+tabs.length)%tabs.length];n.click();n.focus({preventScroll:true})}
+kinds.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();moveTab(d)}}
+for(const b of $('.bPose').children)b.onclick=()=>{push=0;spin=b.dataset.face==='back'?Math.PI:0;pose();frame(.04)}
+function pose(){const side=Math.cos(spin)<0?'back':'front';if(stage.dataset.face===side)return;stage.dataset.face=side;for(const b of $('.bPose').children)b.setAttribute('aria-pressed',b.dataset.face===side)}
+const coords={head:[25,22],weapon:[13,38],ring:[13,54],neck:[25,70],body:[75,22],hand:[87,38],foot:[87,54],cape:[75,70]}
+for(const [k,t] of SLOT){
+ const b=el('button',{type:'button',className:'worn'});b.dataset.s=k
+ const [x,y]=coords[k];b.style.left=x+'%';b.style.top=y+'%'
+ b.onclick=()=>{if(k==='weapon'&&!canSword())return;resetFilters();pick=wornIn(k)||(k==='head'?'santa':'slot:'+k);paint();cells.scrollTop=0;const sel=cells.querySelector('[aria-pressed=true]');if(sel)sel.scrollIntoView({block:'nearest'})}
  stage.append(b)
 }
-function paint(fly=false){
- const showSword=canSword()
- const tab=kinds.querySelector('[data-k=weapon]')
- tab.style.display=showSword?'':'none'
- kinds.style.gridTemplateColumns=showSword?'':'repeat(4,1fr)'
- if(!showSword&&kind==='weapon')kind='all'
- if(!allowed(pick))pick=list()[0]||null
-
- const L=list(),all=ORDER.filter(k=>allowed(k)&&count(k)>0).length
- $('.bagTop>small').textContent=all+' / '+CELLS;$('.purse img').src=api.icon('coin');$('.purse span').textContent=api.coins().toLocaleString('en-US')
+function selectItem(k){
+ if(!allowed(k)||!count(k))return
+ pick=k;if(fresh.delete(k)){save();badge()}
+ for(const b of cells.querySelectorAll('[data-id]')){b.setAttribute('aria-pressed',b.dataset.id===pick);if(b.dataset.id===pick)b.querySelector('u')?.remove()}
+ updateSlots();card()
+}
+function updateSlots(){
+ for(const b of stage.querySelectorAll('.worn')){
+  const s=b.dataset.s,[,t]=SLOT.find(q=>q[0]===s),it=wornIn(s)
+  b.disabled=s==='weapon'&&!canSword()
+  b.dataset.r=it?ITEM[it].rank:'empty'
+  b.setAttribute('aria-pressed',ITEM[pick]?.slot===s||pick==='slot:'+s)
+  b.setAttribute('aria-label',t+' '+(it?ITEM[it].name+plusOf(it):'ว่าง'))
+  const gem=own113.book&&(it||s==='weapon')?own113.book.rank(s):0,token=(it||'-')+plusOf(it)+'/'+gem
+  if(b.dataset.token===token)continue
+  b.dataset.token=token
+  b.innerHTML=(it?'<img alt="" src="'+pic90(it)+'">':svg(s))+'<span>'+t+(it?plusOf(it):'')+'</span>'+(gem?'<em class="gem115 r'+gem+'"></em>':'')
+ }
+}
+function paint(){
+ const tab=kinds.querySelector('[data-k=weapon]');tab.hidden=!canSword()
+ if(tab.hidden&&kind==='weapon')kind='all'
+ const L=list()
+ if(!String(pick).startsWith('slot:')&&!L.includes(pick))pick=L[0]||null
+ $('.bagTop>small').textContent=candidates().length+' / '+CELLS
+ $('.purse img').src=api.icon('coin');$('.purse span').textContent=fmt(api.coins())
+ $('.bGem').hidden=!ITEM.diamond
+ if(ITEM.diamond){$('.bGem img').src=pic90('diamond');$('.bGem b').textContent=fmt(count('diamond'))}
  for(const b of kinds.children){const on=b.dataset.k===kind;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1}
- for(const b of win.querySelectorAll('.worn')){const s=b.dataset.s,[,t]=SLOT.find(q=>q[0]===s),it=ORDER.find(i=>ITEM[i].slot===s&&wearing(i));b.disabled=s==='weapon'&&!showSword;b.className='worn'+(it?' full':'');tint(b,it?RANK[ITEM[it].rank][1]:'#a9c0de');if(it){
- if(b.dataset.equipped!==it){
- const icon=el('img',{alt:'',src:pic90(it)})
- b.replaceChildren(icon);b.dataset.equipped=it
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)icon.animate?.([{transform:'scale(.65)'},{transform:'scale(1.09)',offset:.68},{transform:'scale(1)'}],{duration:210})
+ for(const b of $('.bChips').children)b.setAttribute('aria-pressed',b.dataset.match===match)
+ $('.bFilter').classList.toggle('filtered',!!rankBy.value)
+ updateSlots();pose()
+ const at=document.activeElement?.dataset?.id,scroll=cells.scrollTop
+ cells.replaceChildren()
+ for(const k of L){
+  const t=ITEM[k],b=el('button',{type:'button',className:'cell'}),n=count(k),on=wearing(k)
+  b.dataset.id=k;b.dataset.r=t.rank;b.setAttribute('aria-pressed',pick===k)
+  b.setAttribute('aria-label',t.name+plusOf(k)+(t.type!=='wear'?' '+n+' ชิ้น':on?' ใส่อยู่':''));b.title=t.name
+  b.innerHTML=`<img alt="" src="${pic90(k)}"><span>${t.type==='wear'?(PH?'+'+(plus[k]||0):detailType(t)):'× '+fmt(n)}</span>`+(on?'<i>✓</i>':'')+(fresh.has(k)?'<u>NEW</u>':'')
+  b.onclick=()=>selectItem(k)
+  cells.append(b);if(at===k)b.focus({preventScroll:true})
  }
-}else{b.replaceChildren();delete b.dataset.equipped}
-b.setAttribute('aria-label',t+' '+(it?ITEM[it].name:'ว่าง'));b.setAttribute('aria-pressed',ITEM[pick]?.slot===s||pick==='slot:'+s)}
- const at=document.activeElement?.dataset?.id;cells.textContent=''
- L.forEach((k,i)=>{const t=ITEM[k],b=el('button',{type:'button',className:'cell'}),n=count(k);b.dataset.id=k;b.dataset.r=t.rank;tint(b,RANK[t.rank][1]);b.style.setProperty('--i',i);if(!fly)b.style.animation='none';b.innerHTML=`<img alt="" src="${pic90(k)}">`+(t.type!=='wear'?`<b>${n}</b>`:plus[k]?`<b class="plus t${plus[k]>=10?3:plus[k]>=7?2:1}">+${plus[k]}</b>`:'')+(wearing(k)?`<i>${svg(t.slot,2.200)}</i>`:'')+(fresh.has(k)?'<u></u>':'');b.setAttribute('aria-pressed',pick===k);b.setAttribute('aria-label',t.name+plusOf(k)+(t.type!=='wear'?' '+n+' ชิ้น':wearing(k)?' ใส่อยู่':''));b.onclick=()=>{if(!allowed(k))return;pick=k;read113(k);if(fresh.delete(k)){save();badge()}if(t.slot==='head'||(t.slot==='weapon'&&!wearing(k)))act();else paint()};cells.append(b);if(at===k)b.focus({preventScroll:true})})
- for(let i=L.length;i<CELLS;i++)cells.append(el('div',{className:'cell'}))
- card();status()
- const info=tell.querySelector('h3'),desc=tell.querySelector('p')
- tell.classList.remove('expanded')
- if(info&&desc&&!(PH&&String(pick).startsWith('slot:'))){
- const b=el('button',{type:'button',className:'info89',textContent:'ⓘ'})
- b.setAttribute('aria-label','รายละเอียดไอเทม');b.setAttribute('aria-expanded','false')
- const toggle=()=>{if(PH&&ITEM[pick]){reading=reading===pick?null:pick;tell113();b.setAttribute('aria-expanded',String(!!reading));return}b.setAttribute('aria-expanded',String(tell.classList.toggle('expanded')))}
- if(PH)b.setAttribute('aria-expanded',String(!!reading&&reading===pick))
- b.onclick=toggle;desc.onclick=toggle;info.after(b);info.onclick=toggle
- }
- tell113()
+ if(!L.length){
+  const clear=el('button',{type:'button',className:'bEmpty',textContent:'ไม่พบไอเทม · ดูทั้งหมด'})
+  clear.onclick=()=>{resetFilters();filter()};cells.append(clear)
+ }else for(let i=L.length;i<CELLS;i++)cells.append(el('div',{className:'cell'}))
+ cells.scrollTop=scroll;card();status()
 }
-/* ---- phones: what was touched is told on a card beside the bag: picture and name in the colour of its rank, what kind of thing it is, what it adds, how far it is refined, and the words about it ---- */
-let reading=null;const read113=k=>{reading=PH&&ITEM[k]?k:null},own113={}
-const WORTH={weapon:['พลังโจมตี','<path d="M20.500 3.500 9.800 14.200M20.500 3.500l-4.800.9-8.200 8.200 3.900 3.900 8.200-8.200zM5.300 10.800l7.900 7.900M8 16l-4.500 4.500"/>'],body:['เลือดสูงสุด','<path fill="currentColor" d="M12 20.300S3.700 15.400 3.700 9.400A4.600 4.600 0 0 1 12 6.700a4.600 4.600 0 0 1 8.300 2.700c0 6-8.300 10.900-8.300 10.900z"/>'],head:['โอกาสคริติคอล','<path fill="currentColor" d="m12 3 2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z"/>']}
-const TONE={common:['#93a9cb','#4c628c'],good:['#45c08e','#12775a'],rare:['#52a0f4','#1a53b2'],epic:['#ae77f5','#5d2ab0'],legend:['#ffb846','#d5600a']}
-const tip=PH?el('aside',{className:'tip113',hidden:true}):null
-if(PH){tip.setAttribute('aria-live','polite');win.querySelector('.bagCard').append(tip);tip.onclick=e=>{if(e.target.closest('.x113')||!e.target.closest('.in113')||e.target.closest('.in113').scrollHeight<=e.target.closest('.in113').clientHeight+1){reading=null;tell113()}}
-document.head.append(el('style',{textContent:`html #bagWin .stage canvas{transition:left .24s cubic-bezier(.3,.8,.4,1)}html #bagWin.tipped .stage canvas{left:35%}html #bagWin .worn{transition:opacity .18s}html #bagWin.tipped .worn:is([data-s=body],[data-s=hand],[data-s=foot],[data-s=cape]){opacity:0;pointer-events:none}
-html #bagWin .tip113{position:absolute;z-index:6;right:46.300%;top:12.400%;width:29.800%;min-width:198px;max-width:350px;max-height:84%;display:flex;flex-direction:column;border-radius:1.05em;font:500 var(--f)/1.4 NineUI,system-ui,sans-serif;color:#4a2a44;background:#fffaf1;box-shadow:0 0 0 2px #fff,0 0 0 4px #d99a34,0 0 0 5.500px #7a0f22,0 9px 24px #12052a8c;overflow:hidden;animation:tip113 .2s cubic-bezier(.2,.9,.3,1.15)}html #bagWin .tip113[hidden]{display:none}@keyframes tip113{0%{opacity:0;transform:translateX(16px) scale(.97)}}
-.tip113 *{box-sizing:border-box}.tip113 header{flex:none;position:relative;display:flex;align-items:center;gap:.72em;padding:.62em .75em .66em .68em;color:#fff;background:repeating-linear-gradient(118deg,#ffffff12 0 9px,#0000 9px 22px),linear-gradient(105deg,var(--a),var(--b));box-shadow:inset 0 -2px 0 #ffdb84,inset 0 1px 0 #ffffff70}
-.tip113 .ic113{flex:none;position:relative;width:3.55em;height:3.55em;border-radius:.62em;background:radial-gradient(circle at 50% 38%,#fff,#ffeccb 78%);box-shadow:0 0 0 2px #ffe3a0,0 0 0 3.500px var(--b),0 2px 5px #0006}html #bagWin .tip113 .ic113 b.plus{right:-5px;bottom:-5px;z-index:1}.tip113 .ic113 img{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 2px 2px #30104a59)}
-.tip113 h3{margin:0;padding-right:1.500em;font-weight:800;font-size:1.13em;line-height:1.28;text-shadow:0 1px 2px #0a0626b3}.tip113 header p{margin:.26em 0 0;display:flex;flex-wrap:wrap;gap:.3em}.tip113 header p span{padding:.06em .62em;border-radius:1em;font-weight:600;font-size:.76em;line-height:1.55;background:#0a062652}.tip113 header p .on113{background:#eafff0;color:#0f7a3c}
-.tip113 .x113{position:absolute;right:.2em;top:.18em;width:1.900em;height:1.900em;display:grid;place-items:center;font:600 1.35em/1 system-ui;font-style:normal;opacity:.92;cursor:pointer}
-.tip113 .in113{min-height:0;overflow:auto;touch-action:pan-y;padding:.5em .85em .8em;scrollbar-width:none}.tip113 h4{display:flex;align-items:center;gap:.55em;margin:.5em 0 .22em;font-weight:700;font-size:.8em;line-height:1.3;color:#b0522c}.tip113 h4:first-child{margin-top:.1em}.tip113 h4:after{content:"";flex:1;height:1.500px;border-radius:1px;background:linear-gradient(90deg,#e8bd85,#e8bd8500)}
-.tip113 dl{margin:0}.tip113 dl div{display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.12em 0}.tip113 dt{display:flex;align-items:center;gap:.4em;font-weight:600;font-size:.94em}.tip113 dt svg{width:1.18em;height:1.18em;color:#d8334a}.tip113 dd{margin:0;font-weight:800;font-size:1.08em;color:#1569c4;white-space:nowrap}.tip113 .zero113 dd{color:#a08c9c}.tip113 .next113 dt,.tip113 .next113 dd{font-size:.84em;color:#97808f}.tip113 .next113 dd{color:#2c9a4e}
-.tip113 .rail113{display:flex;align-items:center;justify-content:space-between;padding:.22em .15em .3em}.tip113 .rail113 i{width:.62em;height:.62em;transform:rotate(45deg);border-radius:.1em;background:#ead9c1;box-shadow:inset 0 0 0 1px #cdb190}.tip113 .rail113 i.f113{background:linear-gradient(135deg,#ffe58a,#f09a1c);box-shadow:inset 0 0 0 1px #a8560c,0 0 4px #ffb84a99}
-.tip113 h4.r114:after{order:1}.tip113 h4 em{order:2;font-style:normal;font-weight:600;color:#97808f}.tip113 h4 em b{font-weight:800;font-size:1.12em;color:#2c9a4e}
-.tip113 .gift114{display:flex;align-items:center;gap:.5em;padding:.13em 0;font-weight:600;font-size:.84em;line-height:1.3;color:#a797a2}.tip113 .gift114 b{flex:none;min-width:2.5em;padding:.12em .3em;border-radius:1em;font-weight:800;font-size:.86em;line-height:1.35;text-align:center;color:#fff;background:#c3b6bf}.tip113 .gift114.on114{color:#4a2a44}.tip113 .gift114.on114 b{box-shadow:inset 0 1px 0 #ffffffa6,0 1px 2px #0003}.tip113 .gift114.on114 b.t1{background:linear-gradient(#ffb84a,#dd6410)}.tip113 .gift114.on114 b.t2{background:linear-gradient(#5cb8ff,#1a56c8)}.tip113 .gift114.on114 b.t3{background:linear-gradient(#e08cff,#7a28c8)}
-html #bagWin .tip113 .in113{padding:.3em .85em .5em}html #bagWin .tip113 h4{margin:.38em 0 .16em}html #bagWin .tip113 h4:first-child{margin-top:.1em}
-html #bagWin .who,html #bagWin .turn89{transition:opacity .18s}html #bagWin.tipped .who,html #bagWin.tipped .turn89~.turn89{opacity:0;pointer-events:none}
-.tip113 .tail114{margin-top:.38em;padding-top:.32em;border-top:1.500px solid #ecd6b4;font-size:.82em}.tip113 .say113{margin:0;font-size:.88em;line-height:1.52;color:#735869}@media(prefers-reduced-motion:reduce){html #bagWin .tip113{animation:none}html #bagWin .stage canvas,html #bagWin .worn{transition:none}}`}))}
-const gift114=(n,text,on)=>`<div class="gift114${on?' on114':''}"><b class="t${n>=10?3:n>=7?2:1}">+${n}</b><span>${text}</span></div>`
-function tell113(){if(!PH)return;const k=reading,t=k&&ITEM[k],on=!!t&&k===pick&&count(k)>0;win.classList.toggle('tipped',on);if(!on){tip.hidden=true;tip.dataset.k='';return}
- const wear=t.type==='wear',n=plus[k]||0,[a,b]=TONE[t.rank],pct=m=>'+'+(own113.worth?own113.worth(k,m):0)+'%',row=(l,v,c='')=>`<div class="${c}"><dt>${l}</dt><dd>${v}</dd></div>`,type=wear?SLOT.find(q=>q[0]===t.slot)[1]:t.flask?'ยา':t.gem?'อัญมณี':t.type==='mat'?'ของตีบวก':'ของใช้'
- tip.innerHTML=`<header style="--a:${a};--b:${b}"><span class="ic113"><img alt="" src="${pic90(k)}">${n?`<b class="plus t${n>=10?3:n>=7?2:1}">+${n}</b>`:''}</span><div><h3>${t.name}</h3><p><span>${type}</span><span>${RANK[t.rank][0]}</span>${wear&&wearing(k)?`<span class="on113">${t.slot==='weapon'?'ถืออยู่':'ใส่อยู่'}</span>`:''}</p></div><i class="x113" role="button" aria-label="ปิด">×</i></header><div class="in113">`+(wear?`<h4>ค่าที่เพิ่ม</h4><dl class="top114">${row(`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${WORTH[t.slot][1]}</svg>`+WORTH[t.slot][0],pct(n),n?'':'zero113')}</dl><h4 class="r114">ตีบวก${n?' +'+n:''}<em>${n<TOP?`ขั้นต่อไป <b>${pct(n+1)}</b>`:'ครบแล้ว'}</em></h4><div class="rail113" aria-label="ตีบวกแล้ว ${n} จาก ${TOP}">${Array.from({length:TOP},(_,i)=>`<i class="${i<n?'f113':''}"></i>`).join('')}</div>`+(own113.gifts?`<h4>โบนัสประจำชิ้น</h4>${own113.gifts(k).map(g=>gift114(g.n,g.text,g.on)).join('')}<h4>ครบ 3 ชิ้น อาวุธ ชุด หมวก</h4>${(g=>gift114(g.n,g.text,g.on))(own113.suit())}`:''):`<dl>${row('มีอยู่',(have[k]||0).toLocaleString('en-US')+(t.flask?' ขวด':' ชิ้น'))}</dl>`)+(wear&&own113.gifts?`<p class="say113 tail114">${t.text}</p></div>`:`<h4>รายละเอียด</h4><p class="say113">${t.text}</p></div>`)
- tip.hidden=false;if(tip.dataset.k!==k){tip.dataset.k=k;tip.style.animation='none';void tip.offsetWidth;tip.style.animation=''}}
+const itemRow=(l,r,cls='')=>`<div><span>${l}</span><b class="${cls}">${r}</b></div>`
 function card(){
- const t=ITEM[pick];{const q=t?RANK[t.rank][1]:'#a9c0de';tell.style.setProperty('--hue',q);tell.style.setProperty('--t',[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)).join(' '))}
- if(!t){const s=SLOT.find(q=>'slot:'+q[0]===pick);tell.innerHTML=`<div class="none">${svg(s?s[0]:'bag')}</div><h3>${s?'ช่อง'+s[1]+(PH?' ยังไม่มีของ':''):'ยังไม่มีของ'}</h3><p>${s?'ยังไม่มีของสำหรับช่องนี้':'ปราบสไลม์แล้วเดินชนของที่ตกพื้น ของจะเข้ากระเป๋าเอง'}</p>`;return}
- const on=t.type==='wear'&&wearing(pick),full=pick==='crown'&&api.hp().now>=api.hp().max,only=on&&(t.slot==='body'||t.slot==='weapon'),gain=api.gain&&t.type==='wear'?api.gain(pick):''
- tell.innerHTML=`<img alt="" src="${pic90(pick)}"><h3>${t.name}${plusOf(pick)}<span>${RANK[t.rank][0]}</span></h3><p>${t.text}${gain?' <b class="gain">'+gain+'</b>':''}</p><button type="button" class="doit${on?' off':''}"${full||only?' disabled':''}>${t.gem?'ไปเหมืองเพชร':t.type==='mat'?'ไปหาช่างตีเหล็ก':t.type==='use'?full?'เลือดเต็มอยู่แล้ว':'ใช้ 1 ชิ้น':only?t.slot==='body'?'ใส่อยู่':'ถืออยู่':on?'ถอดออก':'สวมใส่'}</button>`
- if(t.flask&&api.flask){const F=api.flask(),w=Math.ceil(F.left(pick)),no=F.why(pick),d=tell.querySelector('.doit');d.textContent=w>0?`รออีก ${w} วิ`:no||'ดื่ม 1 ขวด';d.disabled=w>0||!!no}
- const action=tell.querySelector('.doit');action.onclick=act
+ const k=pick,t=ITEM[k]
+ if(!t){const s=SLOT.find(q=>'slot:'+q[0]===k);tell.dataset.type='';tell.dataset.r='common';tell.innerHTML=`<header>${svg(s?s[0]:'bag')}<h3>${s?'ช่อง'+s[1]:'ไม่มีไอเทม'}</h3></header><div class="bRead"><h4>รายละเอียด</h4><p>${s?'ยังไม่มีอุปกรณ์สำหรับช่องนี้':'ลองเปลี่ยนหมวดหรือล้างตัวกรอง'}</p></div>`;return}
+ const wear=t.type==='wear',on=wear&&wearing(k),only=on&&t.slot!=='head',full=k==='crown'&&api.hp().now>=api.hp().max
+ const n=plus[k]||0,bonus=worth(k),diff=wear?+(bonus-current(t.slot)).toFixed(1):0
+ const hero=`<header><div><small>${detailType(t)} · ${RANK[t.rank][0]}</small><h3>${t.name}</h3><div class="bStars">${'★'.repeat(score(k)+1)}</div></div><img src="${pic90(k)}" alt=""></header>`
+ const compare=!on&&wear&&!diff?itemRow('เทียบที่ใส่อยู่','เท่าเดิม'):diff?itemRow('เทียบที่ใส่อยู่',(diff>0?'▲ ':'▼ ')+Math.abs(diff)+'%',diff>0?'green':'red'):''
+ const stats=wear?itemRow(benefits[t.slot],'+'+bonus+'%')+compare+(PH&&n<TOP?itemRow('ถ้าตีถึง +'+(n+1),'+'+worth(k,n+1)+'%','green'):''):itemRow('จำนวน',fmt(count(k))+(t.flask?' ขวด':' ชิ้น'))+itemRow('ตลาดผู้เล่น',tradeIds.includes(k)?'ขายได้':'ขายไม่ได้')
+ const top=wear&&PH?`<div class="bMeter"><b>ระดับตีบวก</b><span>+${n} / ${TOP}</span></div><div class="bRail"><i style="width:${n*100/TOP}%"></i></div>`:''
+ const action=t.gem?'ไปเหมืองเพชร':t.type==='mat'?'ไปโรงตีเหล็ก':t.type==='use'?full?'เลือดเต็มแล้ว':'ใช้ 1 ชิ้น':only?t.slot==='body'?'ใส่อยู่':'ถืออยู่':on?'ถอดออก':t.slot==='weapon'?'เปลี่ยนอาวุธ':'สวมใส่'
+ tell.dataset.type=t.slot||t.type; tell.dataset.r=t.rank
+ const gift=g=>`<div class="gift115${g.on?' on':''}"><b class="t${g.n>=10?3:g.n>=7?2:1}">+${g.n}</b><span>${g.text}</span></div>`,gifts=wear&&PH&&own113.gifts?own113.gifts(k):null
+ tell.innerHTML=hero+`<div class="bRead">${top}${wear&&own113.book?own113.book.row(t.slot):''}<h4>${wear?'ค่าสถานะ':'ข้อมูลไอเทม'}</h4><div class="bStats">${stats}</div>${gifts&&gifts.length?`<h4>โบนัสตีบวก</h4>${gifts.map(gift).join('')}<h4>ครบ 3 ชิ้น อาวุธ ชุด หมวก</h4>${gift(own113.suit())}`:''}<h4>รายละเอียด</h4><p>${t.text}</p></div><footer>${wear&&PH&&api.smith?'<button class="bForge">เสริมพลัง</button>':tradeIds.includes(k)&&api.trade?'<button class="bTrade">ตลาด</button>':''}<button type="button" class="doit" ${full||only?'disabled':''}>${action}</button></footer>`
+ if(own113.book)own113.book.bind(tell)
+ const doIt=tell.querySelector('.doit')
+ if(t.flask&&api.flask){const F=api.flask(),w=Math.ceil(F.left(k)),no=F.why(k);doIt.textContent=w>0?'รอ '+w+' วิ':no||'ดื่ม 1 ขวด';doIt.disabled=w>0||!!no}
+ doIt.onclick=()=>{if(k===pick&&open&&count(k)>0)act()}
+ const forge=tell.querySelector('.bForge');if(forge)forge.onclick=()=>{hide();api.smith()}
+ const trade=tell.querySelector('.bTrade');if(trade)trade.onclick=()=>$('#open98').click()
 }
-function act(){const k=pick,t=ITEM[k];if(!t||!allowed(k)||t.slot==='body'||(t.slot==='weapon'&&wearing(k)))return
+function status(){
+ $('.bID strong').textContent=api.name()
+ $('.bID div').textContent='Lv. '+api.level()+'   ·   '+(api.power()>0?'พลังโจมตี ×1.5':'นักผจญภัย')
+ const h=api.hp(),hp=Math.ceil(h.now)
+ who.innerHTML=`<div class="bHP"><span>พลังชีวิต</span> <b>${fmt(hp)} / ${fmt(h.max)}</b></div><div class="bRail"><i style="width:${Math.max(0,Math.min(100,hp*100/h.max))}%"></i></div><div class="bBuff">${canSword()?itemRow('โจมตี','+'+current('weapon')+'%'):''}${itemRow('คริติคอล','+'+current('head')+'%')}${itemRow('เลือด','+'+current('body')+'%')}${itemRow('ใส่อยู่',ORDER.filter(k=>allowed(k)&&wearing(k)).length+' ชิ้น')}</div>`
+}
+let notice
+function showHint(message){
+ const hint=$('.bHints')
+ clearTimeout(notice)
+ hint.dataset.feedback=message?'1':'0'
+ if(message){hint.replaceChildren(el('span',{textContent:message}));notice=setTimeout(()=>showHint(),2000)}
+ else hint.innerHTML='<span>ลากตัวละครเพื่อหมุน</span><span>แตะไอเทมเพื่อดูรายละเอียด</span>'
+}
+
+function act(){const k=pick,t=ITEM[k];if(!t||!allowed(k)||!count(k)||t.slot==='body'||(t.slot==='weapon'&&wearing(k)))return
  if(t.type==='mat'){hide();if(t.gem)api.mine&&api.mine();else api.smith&&api.smith();return}
  if(t.flask){if(!api.flask||!api.flask().drink(k))return}
  else if(t.type==='use'){if(!have[k])return;have[k]--;if(!have[k])delete have[k];fresh.delete(k);api.use(k);api.used&&api.used()}
  else if(t.slot==='weapon'){weapon=pick;api.wield(weapon);api.chime('wear');api.wore&&api.wore('weapon',true)}else{api.hat.flip();api.chime('wear');api.wore&&api.wore(t.slot,wearing(k))}
- stage.classList.remove('lit');void stage.offsetWidth;stage.classList.add('lit');save();badge();if(!count(k)){const l=list();pick=l[0]||null}paint();const b=tell.querySelector('.doit');if(b&&!b.disabled)b.focus({preventScroll:true})}
-let shown=''
-function status(){const h=api.hp(),p=Math.ceil(api.power()),L=[api.name()+' Lv.'+api.level(),'เลือด '+Math.ceil(h.now)+'/'+h.max,...(p>0?['พลัง ×1.5 · '+p+' วิ']:[])];if(L.join()===shown)return;shown=L.join();who.style.setProperty('--hp',Math.max(0,Math.min(1,h.now/h.max)).toFixed(3));who.replaceChildren(...L.map((t,i)=>el('span',{textContent:t,className:i>1?'hot':''})))}
-// the world as it was, kept as one soft picture behind the window
-function behind(){cells.scrollTop=0}
-function show(){if(open||api.busy())return;open=true;api.opened();const l=ORDER.filter(k=>allowed(k)&&count(k)>0);kind='all';pick=l.find(k=>fresh.has(k))||l[0]||null;spin=.42;reading=null;api.shown&&api.shown();behind();win.hidden=false;cells.scrollTop=0;button.setAttribute('aria-expanded','true');if(pick&&fresh.delete(pick)){save();badge()}paint(true);frame(0);$('.bagCard').focus({preventScroll:true});api.chime('open')}
-function hide(){if(!open)return;if(daily101.active()){daily101.close();return}if(store98.active()){store98.close();return}open=false;if(win.contains(document.activeElement))document.activeElement.blur();win.hidden=true;button.setAttribute('aria-expanded','false');api.closed();button.blur()}
+ showHint((t.type==='use'?'ใช้แล้ว · ':wearing(k)?'สวมใส่แล้ว · ':'ถอดแล้ว · ')+t.name);stage.classList.remove('lit');void stage.offsetWidth;stage.classList.add('lit');save();badge();if(!count(k)){const l=list();pick=l[0]||null}paint();const b=tell.querySelector('.doit');if(b&&!b.disabled)b.focus({preventScroll:true})}
+function show(){
+ if(open||api.busy())return
+ open=true;api.opened();resetFilters();showHint()
+ const l=candidates();pick=l.find(k=>fresh.has(k))||(canSword()?'crystal':l.find(k=>k==='santa'))||l[0]||null
+ push=0;drag=press=null;spin=Math.PI;api.shown?.();win.hidden=false;cells.scrollTop=0;button.setAttribute('aria-expanded','true')
+ if(pick&&fresh.delete(pick)){save();badge()}
+ paint();frame(0);$('.bagCard').focus({preventScroll:true});api.chime('open')
+}
+function hide(){if(!open)return;if(own113.book&&own113.book.isOpen){own113.book.close();return}if(daily101.active()){daily101.close();return}if(store98.active()){store98.close();return}open=false;if(win.contains(document.activeElement))document.activeElement.blur();win.hidden=true;button.setAttribute('aria-expanded','false');api.closed();button.blur()}
 let owed=0
-function frame(dt){if(daily101.active()||store98.active())return; // he stands on the dial and breathes; thirty pictures a second are enough
+function frame(dt){if(daily101.active()||store98.active()||own113.book&&own113.book.isOpen)return; // he stands on the dial and breathes; thirty pictures a second are enough
  owed+=dt;if(dt&&owed<.031)return;const box=view.getBoundingClientRect();if(box.width<4)return
  if(drag===null&&Math.abs(push)>.01){spin+=push*owed;push*=Math.exp(-3.500*owed)}
- api.hero(view,box.width,box.height,spin,Math.min(.05,owed));owed=0}
+ pose();api.hero(view,box.width,box.height,spin,Math.min(.05,owed));owed=0}
 let push=0
 let press=null
 view.addEventListener('pointerdown',e=>{drag=[e.clientX,e.timeStamp];press=[e.clientX,e.clientY,e.timeStamp];push=0;view.setPointerCapture?.(e.pointerId)})
@@ -548,10 +751,14 @@ view.addEventListener('pointerup',e=>{const p=press;press=null;if(!p||!api.touch
 for(const n of ['pointerup','pointercancel'])view.addEventListener(n,()=>{drag=null;push=Math.max(-6,Math.min(6,push))})
 button.addEventListener('pointerdown',e=>e.stopPropagation());button.onclick=show
 for(const n of ['pointerdown','touchstart','wheel'])win.addEventListener(n,e=>e.stopPropagation(),{passive:true})
-win.onclick=e=>{if(e.target===win||e.target===still)hide()};$('.bagShut').onclick=hide
-addEventListener('resize',()=>{if(open)requestAnimationFrame(()=>{if(open){behind();frame(0)}})})
-const keys=e=>{e.stopPropagation();if(e.key==='Escape'||e.code==='KeyB'){e.preventDefault();hide()}else if(e.key==='Tab'){const L=[...win.querySelectorAll('button')].filter(b=>b.tabIndex>=0&&!b.disabled),i=L.indexOf(document.activeElement),n=e.shiftKey?i<=0?L.length-1:i-1:i===L.length-1?0:i+1;e.preventDefault();L[n].focus()}}
-win.addEventListener('keydown',keys)
+win.onclick=e=>{if(e.target===win)hide()};$('.bagShut').onclick=hide
+addEventListener('resize',()=>{if(open)requestAnimationFrame(()=>{if(open){frame(0)}})})
+const keys=e=>{e.stopPropagation();if(e.key==='Escape'||e.code==='KeyB'){e.preventDefault();hide()}else if(e.key==='Tab'){const L=[...win.querySelectorAll('button,input,select')].filter(b=>b.tabIndex>=0&&!b.disabled&&!b.closest('[inert]')&&b.getClientRects().length),i=L.indexOf(document.activeElement),n=e.shiftKey?i<=0?L.length-1:i-1:i===L.length-1?0:i+1;e.preventDefault();L[n].focus()}}
+win.addEventListener('keydown',e=>{
+ if(e.target.closest('.bTools')){e.stopPropagation();if(e.key==='Escape'){e.preventDefault();if(query.value){query.value='';filter()}else e.target.blur()}else if(e.key==='Tab')keys(e);return}
+ if(e.code==='KeyQ'||e.code==='KeyE'){e.preventDefault();e.stopPropagation();moveTab(e.code==='KeyQ'?-1:1);return}
+ keys(e)
+})
 window.addEventListener('keydown',e=>{if(open){if(!win.contains(e.target))keys(e)}else if(e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!/^(INPUT|TEXTAREA)$/.test(e.target?.tagName||'')){e.preventDefault();e.stopImmediatePropagation();show()}},true)
 /* ---- cards for what was picked up ---- */
 const live=new Map()
@@ -565,4 +772,4 @@ const take=(k,n=1)=>{if((have[k]||0)<n)return false;have[k]-=n;if(!have[k]){dele
 // what the smith needs to know, and what he changes. pay() leaves the mark for new things as it is
 const keepAll=()=>{save();badge()}
 return Object.defineProperties(own113,Object.getOwnPropertyDescriptors({get isOpen(){return open},attend:daily101.attend,open:show,close:hide,frame,add,take,got,read,get have(){return {...have}},get weapon(){return weapon},paint,
- item:k=>ITEM[k],pic:k=>pic90(k),count,plus:k=>plus[k]||0,heat:k=>heat[k]||0,wears:k=>!!ITEM[k]&&wearing(k),hat:()=>api.hat.on(),marked:k=>marks.includes(k),mark(k){if(!marks.includes(k)){marks.push(k);save()}},pay:(k,n)=>take(k,n),refine(k,n,h){if(n)plus[k]=Math.min(TOP,n);if(h>0)heat[k]=h;else delete heat[k];keepAll()}}))}
+ item:k=>ITEM[k],pic:k=>pic90(k),count,plus:k=>plus[k]||0,heat:k=>heat[k]||0,wears:k=>!!ITEM[k]&&wearing(k),hat:()=>api.hat.on(),marked:k=>marks.includes(k),mark(k){if(!marks.includes(k)){marks.push(k);save()}},pay:(k,n)=>take(k,n),cards(v){if(v){cards=v;save()}return cards},badge,refine(k,n,h){if(n)plus[k]=Math.min(TOP,n);if(h>0)heat[k]=h;else delete heat[k];keepAll()}}))}

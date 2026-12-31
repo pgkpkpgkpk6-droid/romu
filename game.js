@@ -986,6 +986,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     SFX.hurt();soul.hurt(P.x-x,P.z-z,.7+3.2*d/vital.max);S.link&&S.link.act('h',+(P.x-x).toFixed(2),+(P.z-z).toFixed(2),+(.7+3.2*d/vital.max).toFixed(2));S.shake=Math.max(S.shake,.3);ouch.classList.remove('show');void ouch.offsetWidth;ouch.classList.add('show')
     if(!S.act){const a=Math.atan2(P.x-x,P.z-z);for(let i=0;i<4;i++){const nx=P.x+sin(a)*.14,nz=P.z+cos(a)*.14;if(hitCol(nx,nz,.3)||abs(TY(nx,nz)-P.y)>.3)break;P.x=nx;P.z=nz}P.y=TY(P.x,P.z)}
     if(vital.hp<=0)fall()
+    else if(S.cards)S.cards.stung()
     paintHp();return true
   }
   downBox.setAttribute('role','dialog')
@@ -1274,7 +1275,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   }
   // twice in a fight the king lets hearts fall
   function spill(t){if(t.boss&&t.drops<2&&t.hp>0&&t.hp<t.maxHp*(t.drops?.35:.68)){t.drops++;const a=Math.atan2(P.x-t.x,P.z-t.z)+1.3;dropHeart(t.x+sin(a)*3.4,t.z+cos(a)*3.4,.3)}}
-  function trainHit(t,dmg,heavy,light,by=ME,h=null){const ember=!!(h&&h.burn);
+  function trainHit(t,dmg,heavy,light,by=ME,h=null){const ember=!!(h&&(h.burn||h.bane));
     const sh=shared();if(sh&&by===ME){if(sh.follow){sh.strike(t,dmg,heavy,light,h);return}sh.shown(t,dmg,heavy,light,h);t.prey=0;t.own=true;t.killer=S.link.pid}
     t.hp=Math.max(0,t.hp-dmg);t.hpBar.scale.x=Math.max(.001,t.hp/t.maxHp);t.hpBar.position.x=(t.hpBar.scale.x-1)*.5
     if(t.hp===0){die(t);return}
@@ -1525,8 +1526,9 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
     loot.push(o)
   }
   function drop(t){
-    const n=t.boss?14:t.mini?2:2+Math.floor(Math.random()*3),each=t.boss?8+t.lv:1+Math.ceil(t.lv*.5*(.7+.6*Math.random()))
-    for(let i=0;i<n;i++)toss('coin',t.x,t.z,each,i?0:n,t.boss?1.5:1)
+    const n=t.boss?14:t.mini?2:2+Math.floor(Math.random()*3),each=t.boss?8+t.lv:1+Math.ceil(t.lv*.5*(.7+.6*Math.random())),paid=S.cards?S.cards.coins:v=>v
+    if(S.cards)S.cards.fell(t)
+    for(let i=0;i<n;i++)toss('coin',t.x,t.z,paid(each),i?0:n,t.boss?1.5:1)
     if(t.boss){toss('crown',t.x,t.z,150+20*t.lv,0,1.1);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('gem',t.x,t.z,60+14*t.lv,0,1.3);toss('star',t.x,t.z,0,0,1.2);if(S.refine){for(const k of ['ore','jade'])toss(k,t.x,t.z,5+Math.floor(Math.random()*3),0,1.2);toss('coal',t.x,t.z,2,0,1.2);if(SMITH&&Math.random()<.34)toss('gavel',t.x,t.z,1,0,1.3)}if(S.potions){for(let i=0;i<3;i++)toss('red',t.x,t.z,1,0,1.25);for(let i=0;i<2;i++)toss('blue',t.x,t.z,1,0,1.25)}}
     else if(!t.mini){if(Math.random()<.34)toss('gem',t.x,t.z,18+5*t.lv);if(Math.random()<.10)toss('star',t.x,t.z,0);if(S.refine){const q=Math.random(),sea=t.x>2100;if(q<.40)toss(sea?'jade':'ore',t.x,t.z,1);else if(q<.65)toss(sea?'ore':'jade',t.x,t.z,1);if(Math.random()<.07)toss('coal',t.x,t.z,1)}if(S.potions){const q=Math.random();if(q<.24)toss('red',t.x,t.z,1);else if(q<.33)toss('blue',t.x,t.z,1)}}
     if(!taught){taught=true;setTimeout(()=>say('ของดรอป! เดินชนแล้วเก็บเข้ากระเป๋าเอง',3600),900);try{localStorage.setItem('nine.loot','1')}catch{}}
@@ -1552,6 +1554,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
   const hand=new T.Vector3(),lm=new T.Matrix4(),lq=new T.Quaternion(),le=new T.Euler(),lv=new T.Vector3(),ls=new T.Vector3()
   function lootFrame(dt,camera){
     flow.value=time
+    if(S.cards)S.cards.frame(dt,camera)
     if(gained&&(gainWait-=dt)<=0){S.bag.got('coin',gained);gained=0}
     hand.set(bodyX(),P.y+.95,bodyZ())
     if(!P.down&&loot.length)loot.filter(o=>(o.state==='rest'||o.state==='air'&&o.age>.65)&&hypot(o.x-hand.x,o.z-hand.z)<TOUCH&&abs(o.y-P.y)<1.9).forEach((o,i)=>{o.state='fly';o.t=-.03*i;o.fx=o.x;o.fy=o.y;o.fz=o.z})
@@ -1632,7 +1635,7 @@ body #gotList .gotCard:nth-last-child(n+3){display:none}
       if(!ok&&phase75>=4&&!h.demon&&S.act?.next&&d<2.75)ok=true
       if(!ok||t.hp<=0)continue;S.hitDone.add(key);any=true;
       const crit=Math.random()<0.18+(S.refine?S.refine.crit():0);if(crit)critAny=true;const dmg=Math.round((phase75?1.10:1)*(gifts?gifts.atk()*gifts.edge(art,crit):1)*(S.power>0?1.5:1)*(h.dmg+Math.min(80,level-1)*(h.lv===undefined?1:h.lv))*(h.mul?h.mul(t):1)*(0.9+Math.random()*0.25)*(crit?1.8:1));
-      drained+=Math.min(t.hp,dmg);trainHit(t,dmg,!!h.heavy,!h.heavy&&(h.pull||h.at),ME,S.act&&S.act.edge?h:null);if(!art&&!h.demon&&S.boon&&t.hp>0&&gifts.burns())kindle(t,dmg);if(S.act&&S.act.edge)S.edge.lift(t,h,unwarn);const hp=new THREE.Vector3(t.x,t.y+.52*(t.size||1)+(t.air||0),t.z),dir=new THREE.Vector3(dx,0,dz).normalize();
+      drained+=Math.min(t.hp,dmg);trainHit(t,dmg,!!h.heavy,!h.heavy&&(h.pull||h.at),ME,S.act&&S.act.edge?h:null);if(!art&&!h.demon&&S.boon&&t.hp>0&&gifts.burns())kindle(t,dmg);if(S.cards)S.cards.struck(t,dmg,!!h.demon);if(S.act&&S.act.edge)S.edge.lift(t,h,unwarn);const hp=new THREE.Vector3(t.x,t.y+.52*(t.size||1)+(t.air||0),t.z),dir=new THREE.Vector3(dx,0,dz).normalize();
       num(t,dmg,crit);const soft=!h.heavy&&(h.pull||h.at);if(!soft||Math.random()<.3)bladeFX.impact(hp.x,hp.y,hp.z,crit);spark(hp.clone().addScaledVector(dir,-0.3),h.heavy?22:soft?6:14,crit?[1,0.85,0.4]:[0.75,0.92,1],h.heavy?9:6);if(!soft)flash(hp.clone().addScaledVector(dir,-0.3),h.heavy?2.6:1.8);
       const imp=h.heavy?3.2:2.0;t.vx+=dir.x*imp*(h.pull?-.6:1);t.vz+=dir.z*imp*(h.pull?-.6:1);t.flash=soft?.05:.12;}
     if(any&&!h.demon)ascension.gain()
@@ -2612,6 +2615,13 @@ if(window.makePost&&!document.body.classList.contains('pc')){
   S.camp=makeCamp({T,s,cam,r,P,field,post:S.post,mates:S.mates,box:()=>S.party.box(),open:()=>S.party.open(),dusk:()=>field.hours.U.lamp.value,air:()=>S.forge&&S.forge.air,crack:v=>SFX.far(v,()=>SFX.crackle()),me:k=>{soul.stop();soul.gest=null;if(k)soul.play(k)}});S.post.folk.push(S.camp)
   S.party=makeParty({icon:k=>pictures[k],moving:()=>hypot(stick[0],stick[1])>.15||stickAttack||!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD),S,P,cam,field,link:S.link,mates:S.mates,share:S.share,camp:S.camp,T,H,me,faces:()=>santa.faces,say:(t,ms)=>CB.say(t,ms),sound:()=>SFX.tools,chime:()=>CB.chime(),name:()=>gate&&gate.name||'',busy:()=>shut()||talk.isOpen||S.mail.isOpen||S.guild.isOpen||S.refine.isOpen||S.redeem.isOpen||!!S.act||S.post.view.on,away:()=>vista||!!(gate&&gate.isOpen),stop,crest:window.realmCrest,
    opened(){stop();S.post.enter('party',S.camp)},closed(){S.post.exit()},signup:()=>gate.open('up'),walk:w=>{S.walkTo(w)},glass:r.domElement,travel(at){const a=Math.random()*6.283,o=.9+.7*Math.random(),dx=sin(a)*o,dz=cos(a)*o*.7,w=at==='field'?{to:'meadow',x:dx,z:47.6+dz,yaw:pi,name:'ทุ่งกังหันลม',sub:'ไปหาเพื่อน'}:at==='isle'?field.toCastle():at==='mine'?{...field.toMine(),x:1800+dx,z:26.6+dz}:at==='reef'?{...field.toReef(),x:2400+dx,z:128.4+dz}:{to:'village',x:608.7+dx,z:-35.4+dz,yaw:0,name:'หมู่บ้านโคมลอย',sub:'ไปหาเพื่อน'};S.goto=w},revive:()=>CB.revive(),down:()=>P.down})}
+ // monster cards (cards.js): what falls, what is worn, the book, and the news of a rare one. Phones only
+ if(PHONE&&window.CARDFILE){const e=document.createElement('script');e.src=CARDFILE.code;e.async=true;e.onerror=()=>e.remove();e.onload=()=>{e.remove();try{let line=null
+  const HERD={leaf:['slime',1],dew:['slime',2],venom:['slime',3],amber:['slime',4],page:['king'],king:['king'],puff:['puff'],fang:['fang'],blade:['sword'],pup:['boss'],lord:['boss']}
+  const C=window.makeCards({T,scene:s,S,P,CB,bag,files:window.CARDFILE,ground:H,body:()=>({x:P.x+S.offX,y:P.y+S.rootY+P.air,z:P.z+S.offZ}),earn:n=>CB.gain(n),changed(){CB.refit()},sync:()=>gate&&gate.sync&&gate.sync(),name:()=>gate&&gate.name||'นักดาบ',back(){if(bag.isOpen)bag.paint()},
+   say:k=>!!(S.link&&S.link.say('card115',k)),away:seen=>vista||menu.isOpen||bag.isOpen||hud.isOpen||!seen&&P.down||field.travelling||!!(gate&&gate.isOpen)||!!(S.post&&S.post.view.on)||document.hidden,gone:()=>vista||!!(gate&&gate.isOpen),
+   hunt:S.openChart?c=>{C.book.close();bag.close();const [id,no]=HERD[c.k],go=()=>{const s={type:'herd',id};if(no){const h=S.chart.herds('meadow').find(h=>h.id===id),L=h?[...new Set(h.spots.map(q=>q.lv))].sort((a,b)=>a-b):[],q=h&&h.spots.find(q=>q.lv===L[no-1]);if(q)s.i=q.i}S.chart.show(c.land,s)};if(S.chart)go();else S.openChart()}:null})
+  C.join(S.refine);bag.recall=C.read;const tick=C.frame;C.frame=(dt,cam)=>{if(S.link&&line!==S.link){line=S.link;line.listen('card115',(name,k,pid)=>{if(pid!==line.pid)C.news(name,k)})}tick(dt,cam)};S.cards=C;CB.refit();if(bag.isOpen)bag.paint()}catch(x){console.error('cards',x)}};document.head.append(e)}
  // the big map (chart.js): fetched a little after the game has begun, or at the first touch on the dial
  if(window.CHARTFILE){let coming=null;const fetchChart=()=>coming||=new Promise((ok,no)=>{const e=document.createElement('script');e.src=CHARTFILE.code;e.async=true;e.onload=()=>{e.remove();try{S.chart=window.makeChart({files:window.CHARTFILE,P,field,H,route,level:()=>CB.levelNow(),has:k=>k==='isle'?!!window.ISLEFILE:k==='mine'?!!window.MINEFILE:k==='reef'?!!window.REEFFILE:true,
    fish:()=>S.fish&&field.place==='reef'?S.fish.list:null,slimes:()=>field.place==='reef'?null:S.targets,nodes:()=>field.mine&&field.place==='mine'?field.mine.nodes:null,folk:()=>S.post?S.post.folk:[],shop:{x:shopX,z:shopZ},
